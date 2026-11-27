@@ -86,7 +86,7 @@
 #include "hp48.h"
 #include "hp48_emu.h"
 #include "device.h"
-#include "x48_x11.h"
+#include "x48_frontend.h"
 #include "timer.h"
 #include "debugger.h"
 #include "romio.h"
@@ -580,15 +580,13 @@ do_shutdown(void)
 do_shutdown()
 #endif
 {
-  int wake, alarms;
+  int wake;
   t1_t2_ticks ticks;
 
   if (device.display_touched) {
     device.display_touched = 0;
     update_display();
-#ifdef HAVE_XSHM
-    if (disp.display_update) refresh_display();
-#endif
+    lcd_core_present_if_dirty();
   }
   
   stop_timer(RUN_TIMER);
@@ -614,30 +612,27 @@ do_shutdown()
   else
     wake = 0;
 
-  alarms = 0;
-
   do {
 
-    pause();
+    interrupt_called = 0;
+    x48_fe_wait_event(20);
+    if (x48_fe_quit_requested()) {
+      wake = 1;
+      break;
+    }
 
-    if (got_alarm) {
-      got_alarm = 0;
-
-#ifdef HAVE_XSHM
-      if (disp.display_update) refresh_display();
-#endif
+    {
+      lcd_core_present_if_dirty();
 
       ticks = get_t1_t2();
       if (saturn.t2_ctrl & 0x01) {
         saturn.timer2 = ticks.t2_ticks;
       }
       saturn.timer1 = set_t1 - ticks.t1_ticks;
-      set_t1 = ticks.t1_ticks;
 
-      interrupt_called = 0;
-      if (GetEvent()) {
-        if (interrupt_called)
-          wake = 1;
+      x48_fe_poll_events();
+      if (interrupt_called) {
+        wake = 1;
       }
 
       if (saturn.timer2 <= 0)
@@ -675,8 +670,6 @@ do_shutdown()
         if (interrupt_called)
           wake = 1;
       }
-
-      alarms++;
     }
 
     if (enter_debugger)

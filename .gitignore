@@ -1,1 +1,36 @@
+# Editor & IDE
+.vscode/
+.idea/
+*~
+*.swp
+*.kate-swp
+.*.kate-swp
+
+# Build Artifacts
 *.o
+*.a
+*.so
+build/
+builddir/
+autom4te.cache/
+
+# Local AI Governance & Scratch (Never Commit)
+AI_RULES.md
+ai_rules.md
+AGENTS.md
+Agents.md
+agents.md
+GEMINI.md
+Gemini.md
+gemini.md
+AI_private/
+Next Steps*
+NEXT_STEPS*
+next_steps*
+
+# Local Assets & Dependencies
+screenshot.png
+deps/*
+!deps/README.md
+*.rom
+*.ROM

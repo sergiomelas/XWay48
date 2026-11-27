@@ -64,12 +64,10 @@
 #ifdef SUNOS
 #include <memory.h>
 #endif
-#include <X11/Xlib.h>
-
 #include "hp48.h"
 #include "device.h"
 #include "timer.h"
-#include "x48_x11.h"
+#include "x48_frontend.h"
 #include "debugger.h"
 #include "disasm.h"
 #include "rpl.h"
@@ -310,7 +308,7 @@ check_breakpoint (type, addr)
 #endif
 {
   struct breakpoint *bp;
-  int i, n;
+  int i = 0, n;
 
   bp = bkpt_tbl;
   n = num_bkpts;
@@ -847,7 +845,7 @@ do_exit (argc, argv)
   if (confirm ("Exit the emulator WITHOUT saving its state?"))
     {
       printf ("Exit.\n");
-      XCloseDisplay(dpy);
+      x48_fe_shutdown();
       exit (0);
     }
 }
@@ -930,10 +928,7 @@ do_load (argc, argv)
 	    }
 	  init_display ();
 	  update_display ();
-#ifdef HAVE_XSHM
-	  if (disp.display_update)
-	    refresh_display ();
-#endif
+	  lcd_core_present_if_dirty ();
 	}
       else
 	{
@@ -1004,7 +999,7 @@ do_quit (argc, argv)
     {
       printf ("Exit.\n");
       exit_emulator ();
-      XCloseDisplay(dpy);
+      x48_fe_shutdown();
       exit (0);
     }
 }
@@ -1540,7 +1535,7 @@ get_stack ()
   word_20 ram_base, ram_mask;
   char    dat[65536];
   char    typ[256];
-  int i, n;
+  int i = 0, n;
 
   ram_base = saturn.mem_cntl[1].config[0];
   ram_mask = saturn.mem_cntl[1].config[1];
@@ -1572,20 +1567,20 @@ get_stack ()
     {
       load_addr(&ent, sp, 5);
       decode_rpl_obj_2(ent, typ, dat);
-      printf("%d %p -> [%s] %s\n", i, ent, typ, dat);
+      printf("%d 0x%lx -> [%s] %s\n", i, (unsigned long)ent, typ, dat);
     }
 
   for (i = 0; i < n; i++)
     {
       load_addr(&ent, sp + (5 * i), 5);
       decode_rpl_obj_2(ent, typ, dat);
-      printf("%d %p -> [%s] %s\n", i, ent, typ, dat);
+      printf("%d 0x%lx -> [%s] %s\n", i, (unsigned long)ent, typ, dat);
     }
 
   saturn.mem_cntl[1].config[0] = ram_base;
   saturn.mem_cntl[1].config[1] = ram_mask;
 
-  return;
+  return NULL;
 }
 
 static void
@@ -1842,9 +1837,11 @@ debug ()
           saturn.PC = 0;
         }
       if (enter_debugger & USER_INTERRUPT)
-        if (verbose)
-          printf ("%s: user interrupt (SIGINT) ignored\n", progname);
-        exit_x48(1);
+        {
+          if (verbose)
+            printf ("%s: user interrupt (SIGINT) ignored\n", progname);
+          x48_core_request_quit();
+        }
       if (enter_debugger & BREAKPOINT_HIT)
         if (verbose)
           printf ("%s: breakpoint hit at 0x%.5lX ignored\n",
@@ -1864,10 +1861,7 @@ debug ()
     {
       device.display_touched = 0;
       update_display ();
-#ifdef HAVE_XSHM
-      if (disp.display_update)
-	refresh_display ();
-#endif
+      lcd_core_present_if_dirty ();
     }
 
   /*

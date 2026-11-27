@@ -91,7 +91,7 @@ struct objfunc {
   { "^",		0,	UM_POW,		dec_unit_op },
   { " ",		0,	UM_PRE,		dec_unit_op },
   { "_",		0,	UM_END,		dec_unit_op },
-  { 0, 0, 0 }
+  { 0, 0, 0, 0 }
 };
 
 char *
@@ -179,7 +179,7 @@ int      xl;
   hp_real r;
   long    re, xs;
   int     i;
-  char    fmt[20];
+  char    fmt[32];
   char    m[16];
   char   *p = string;
 
@@ -411,11 +411,12 @@ char    *string;
       for (i = len - 1; i >= 0; i--)
         {
           *p = hex[read_nibble(*addr + i)];
-          if (lead)
+          if (lead) {
             if ((i != 0) && (*p == '0'))
               p--;
             else
               lead = 0;
+          }
           p++;
         }
 

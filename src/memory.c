@@ -81,7 +81,6 @@
 #include "hp48.h"
 #include "device.h"
 #include "hp48_emu.h"
-#include "x48_x11.h"
 #include "romio.h"
 #include "resources.h"
 #include "mmu.h"
@@ -159,7 +158,6 @@ int val;
         saturn.disp_io = val;
         display.on = (val & 0x8) >> 3;
         display.offset = val & 0x7;
-        disp.offset = 2 * display.offset;
         if (display.offset > 3)
           display.nibs_per_line =
                   (NIBBLES_PER_ROW+saturn.line_offset+2) & 0xfff;
@@ -368,7 +366,6 @@ int val;
         display.lines = saturn.line_count & 0x3f;
 	if (display.lines == 0)
           display.lines = 63;
-        disp.lines = 2 * display.lines;
         display.disp_end = display.disp_start +
 		           (display.nibs_per_line * (display.lines + 1));
         device.display_touched = DISP_INSTR_OFF;
@@ -613,13 +610,13 @@ int val;
     case 8: case 9: case 0xa: case 0xb:
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0x80000)
         {
-          if (port1_is_ram)
+          if (port1_is_ram && saturn.port1)
             saturn.port1[(addr - 0x80000) & port1_mask] = val;
           return;
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0x80000)
         {
-          if (port2_is_ram)
+          if (port2_is_ram && saturn.port2)
             saturn.port2[(addr - 0x80000) & port2_mask] = val;
           return;
         }
@@ -631,13 +628,13 @@ int val;
     case 0xc: case 0xd: case 0xe:
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0xc0000)
         {
-          if (port1_is_ram)
+          if (port1_is_ram && saturn.port1)
             saturn.port1[(addr - 0xc0000) & port1_mask] = val;
           return;
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0xc0000)
         {
-          if (port2_is_ram)
+          if (port2_is_ram && saturn.port2)
             saturn.port2[(addr - 0xc0000) & port2_mask] = val;
           return;
         }
@@ -654,13 +651,13 @@ int val;
         }
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0xc0000)
         {
-          if (port1_is_ram)
+          if (port1_is_ram && saturn.port1)
             saturn.port1[(addr - 0xc0000) & port1_mask] = val;
           return;
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0xc0000)
         {
-          if (port2_is_ram)
+          if (port2_is_ram && saturn.port2)
             saturn.port2[(addr - 0xc0000) & port2_mask] = val;
           return;
         }
@@ -670,7 +667,7 @@ int val;
 #endif
       return;
   }
-  if (device.display_touched || !disp.mapped)
+  if (device.display_touched)
     return;
   if (addr >= display.disp_start && addr < display.disp_end)
     {
@@ -822,7 +819,7 @@ int val;
             }
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xa0000)
           {
-            if (port1_is_ram)
+            if (port1_is_ram && saturn.port1)
               saturn.port1[(addr - 0xa0000) & port1_mask] = val;
             return;
           }
@@ -840,7 +837,7 @@ int val;
             }
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xb0000)
           {
-            if (port2_is_ram)
+            if (port2_is_ram && saturn.port2)
               saturn.port2[((saturn.bank_switch << 18) + (addr - 0xb0000))
                            & port2_mask] = val;
 /*
@@ -878,13 +875,13 @@ int val;
           }
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xc0000)
           {
-            if (port1_is_ram)
+            if (port1_is_ram && saturn.port1)
               saturn.port1[(addr - 0xc0000) & port1_mask] = val;
             return;
           }
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xc0000)
           {
-            if (port2_is_ram)
+            if (port2_is_ram && saturn.port2)
               saturn.port2[((saturn.bank_switch << 18) + (addr - 0xc0000))
                            & port2_mask] = val;
 /*
@@ -912,14 +909,14 @@ int val;
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xc0000)
           if (saturn.mem_cntl[MCTL_PORT1_GX].config[1] == 0xc0000)
             {
-              if (port1_is_ram)
+              if (port1_is_ram && saturn.port1)
                 saturn.port1[(addr - 0xc0000) & port1_mask] = val;
               return;
             }
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xc0000)
           if (saturn.mem_cntl[MCTL_PORT2_GX].config[1] == 0xc0000)
             {
-              if (port2_is_ram)
+              if (port2_is_ram && saturn.port2)
                 saturn.port2[((saturn.bank_switch << 18) + (addr - 0xc0000))
                              & port2_mask] = val;
 /*
@@ -938,7 +935,7 @@ int val;
 #endif
         return;
     }
-  if (device.display_touched || !disp.mapped)
+  if (device.display_touched)
     return;
   if (addr >= display.disp_start && addr < display.disp_end)
     {
@@ -990,21 +987,21 @@ long addr;
     case 8: case 9: case 0xa: case 0xb:
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0x80000)
         {
-          return saturn.port1[(addr - 0x80000) & port1_mask];
+          return saturn.port1 ? saturn.port1[(addr - 0x80000) & port1_mask] : 0x00;
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0x80000)
         {
-          return saturn.port2[(addr - 0x80000) & port2_mask];
+          return saturn.port2 ? saturn.port2[(addr - 0x80000) & port2_mask] : 0x00;
         }
       return 0x00;
     case 0xc: case 0xd: case 0xe:
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0xc0000)
         {
-          return saturn.port1[(addr - 0xc0000) & port1_mask];
+          return saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00;
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0xc0000)
         {
-          return saturn.port2[(addr - 0xc0000) & port2_mask];
+          return saturn.port2 ? saturn.port2[(addr - 0xc0000) & port2_mask] : 0x00;
         }
       return 0x00;
     case 0xf:
@@ -1012,11 +1009,11 @@ long addr;
         return saturn.ram[addr - 0xf0000];
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0xc0000)
         {
-          return saturn.port1[(addr - 0xc0000) & port1_mask];
+          return saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00;
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0xc0000)
         {
-          return saturn.port2[(addr - 0xc0000) & port2_mask];
+          return saturn.port2 ? saturn.port2[(addr - 0xc0000) & port2_mask] : 0x00;
         }
       return 0x00;
   }
@@ -1137,7 +1134,7 @@ long addr;
             return saturn.ram[addr - 0x80000];
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xa0000)
           {
-            return saturn.port1[(addr - 0xa0000) & port1_mask];
+            return saturn.port1 ? saturn.port1[(addr - 0xa0000) & port1_mask] : 0x00;
           }
         return saturn.rom[addr];
       case 0xb:
@@ -1146,8 +1143,8 @@ long addr;
             return saturn.ram[addr - 0x80000];
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xb0000)
           {
-            return saturn.port2[((saturn.bank_switch << 18) + (addr - 0xb0000))
-                                & port2_mask];
+            return saturn.port2 ? saturn.port2[((saturn.bank_switch << 18) + (addr - 0xb0000))
+                                & port2_mask] : 0x00;
 /*
             if (port2_size > (saturn.bank_switch << 18))
               {
@@ -1171,12 +1168,12 @@ long addr;
           }
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xc0000)
           {
-            return saturn.port1[(addr - 0xc0000) & port1_mask];
+            return saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00;
           }
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xc0000)
           {
-            return saturn.port2[((saturn.bank_switch << 18) + (addr - 0xc0000))
-                                & port2_mask];
+            return saturn.port2 ? saturn.port2[((saturn.bank_switch << 18) + (addr - 0xc0000))
+                                & port2_mask] : 0x00;
 /*
             if (port2_size > (saturn.bank_switch << 18))
               {
@@ -1194,13 +1191,13 @@ long addr;
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xc0000)
           if (saturn.mem_cntl[MCTL_PORT1_GX].config[1] == 0xc0000)
             {
-              return saturn.port1[(addr - 0xc0000) & port1_mask];
+              return saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00;
             }
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xc0000)
           if (saturn.mem_cntl[MCTL_PORT2_GX].config[1] == 0xc0000)
             {
-              return saturn.port2[((saturn.bank_switch << 18) +
-                                  (addr - 0xc0000)) & port2_mask];
+              return saturn.port2 ? saturn.port2[((saturn.bank_switch << 18) +
+                                  (addr - 0xc0000)) & port2_mask] : 0x00;
 /*
               if (port2_size > (saturn.bank_switch << 18))
                 {
@@ -1252,21 +1249,21 @@ long addr;
     case 8: case 9: case 0xa: case 0xb:
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0x80000)
         {
-          return calc_crc(saturn.port1[(addr - 0x80000) & port1_mask]);
+          return calc_crc(saturn.port1 ? saturn.port1[(addr - 0x80000) & port1_mask] : 0x00);
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0x80000)
         {
-          return calc_crc(saturn.port2[(addr - 0x80000) & port2_mask]);
+          return calc_crc(saturn.port2 ? saturn.port2[(addr - 0x80000) & port2_mask] : 0x00);
         }
       return 0x00;
     case 0xc: case 0xd: case 0xe:
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0xc0000)
         {
-          return calc_crc(saturn.port1[(addr - 0xc0000) & port1_mask]);
+          return calc_crc(saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00);
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0xc0000)
         {
-          return calc_crc(saturn.port2[(addr - 0xc0000) & port2_mask]);
+          return calc_crc(saturn.port2 ? saturn.port2[(addr - 0xc0000) & port2_mask] : 0x00);
         }
       return 0x00;
     case 0xf:
@@ -1274,11 +1271,11 @@ long addr;
         return calc_crc(saturn.ram[addr - 0xf0000]);
       if (saturn.mem_cntl[MCTL_PORT1_SX].config[0] == 0xc0000)
         {
-          return calc_crc(saturn.port1[(addr - 0xc0000) & port1_mask]);
+          return calc_crc(saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00);
         }
       if (saturn.mem_cntl[MCTL_PORT2_SX].config[0] == 0xc0000)
         {
-          return calc_crc(saturn.port2[(addr - 0xc0000) & port2_mask]);
+          return calc_crc(saturn.port2 ? saturn.port2[(addr - 0xc0000) & port2_mask] : 0x00);
         }
       return 0x00;
   }
@@ -1399,7 +1396,7 @@ long addr;
             return calc_crc(saturn.ram[addr - 0x80000]);
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xa0000)
           {
-            return calc_crc(saturn.port1[(addr - 0xa0000) & port1_mask]);
+            return calc_crc(saturn.port1 ? saturn.port1[(addr - 0xa0000) & port1_mask] : 0x00);
           }
         return calc_crc(saturn.rom[addr]);
       case 0xb:
@@ -1408,8 +1405,8 @@ long addr;
             return calc_crc(saturn.ram[addr - 0x80000]);
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xb0000)
           {
-            return calc_crc(saturn.port2[((saturn.bank_switch << 18) +
-                                         (addr - 0xb0000)) & port2_mask]);
+            return calc_crc(saturn.port2 ? saturn.port2[((saturn.bank_switch << 18) +
+                                         (addr - 0xb0000)) & port2_mask] : 0x00);
 /*
             if (port2_size > (saturn.bank_switch << 18))
               {
@@ -1433,12 +1430,12 @@ long addr;
           }
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xc0000)
           {
-            return calc_crc(saturn.port1[(addr - 0xc0000) & port1_mask]);
+            return calc_crc(saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00);
           }
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xc0000)
           {
-            return calc_crc(saturn.port2[((saturn.bank_switch << 18) +
-                                         (addr - 0xc0000)) & port2_mask]);
+            return calc_crc(saturn.port2 ? saturn.port2[((saturn.bank_switch << 18) +
+                                         (addr - 0xc0000)) & port2_mask] : 0x00);
 /*
             if (port2_size > (saturn.bank_switch << 18))
               {
@@ -1456,13 +1453,13 @@ long addr;
         if (saturn.mem_cntl[MCTL_PORT1_GX].config[0] == 0xc0000)
           if (saturn.mem_cntl[MCTL_PORT1_GX].config[1] == 0xc0000)
             {
-              return calc_crc(saturn.port1[(addr - 0xc0000) & port1_mask]);
+              return calc_crc(saturn.port1 ? saturn.port1[(addr - 0xc0000) & port1_mask] : 0x00);
             }
         if (saturn.mem_cntl[MCTL_PORT2_GX].config[0] == 0xc0000)
           if (saturn.mem_cntl[MCTL_PORT2_GX].config[1] == 0xc0000)
             {
-              return calc_crc(saturn.port2[((saturn.bank_switch << 18) +
-                                  (addr - 0xc0000)) & port2_mask]);
+              return calc_crc(saturn.port2 ? saturn.port2[((saturn.bank_switch << 18) +
+                                  (addr - 0xc0000)) & port2_mask] : 0x00);
 /*
               if (port2_size > (saturn.bank_switch << 18))
                 {

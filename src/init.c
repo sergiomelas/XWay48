@@ -83,6 +83,12 @@
 #include "resources.h"
 #include "romio.h"
 
+/* Canonical x48 binary state file format version (>= 0.4.0, compatible with x48 0.6.4) */
+#define X48_STATE_VER_MAJOR 0
+#define X48_STATE_VER_MINOR 6
+#define X48_STATE_VER_PATCH 4
+#define X48_STATE_VER_COMP  0
+
 #define X48_MAGIC 0x48503438
 #define NR_CONFIG 8
 
@@ -243,10 +249,10 @@ saturn_config_init(void)
 saturn_config_init()
 #endif
 {
-  saturn.version[0] = VERSION_MAJOR;
-  saturn.version[1] = VERSION_MINOR;
-  saturn.version[2] = PATCHLEVEL;
-  saturn.version[3] = COMPILE_VERSION;
+  saturn.version[0] = X48_STATE_VER_MAJOR;
+  saturn.version[1] = X48_STATE_VER_MINOR;
+  saturn.version[2] = X48_STATE_VER_PATCH;
+  saturn.version[3] = X48_STATE_VER_COMP;
   memset(&device, 0, sizeof(device));
   device.display_touched = 1;
   device.contrast_touched = 1;
@@ -272,10 +278,10 @@ init_saturn()
   saturn.t1_tick = 8192;
   saturn.t2_tick = 16;
   saturn.i_per_s = 0;
-  saturn.version[0] = VERSION_MAJOR;
-  saturn.version[1] = VERSION_MINOR;
-  saturn.version[2] = PATCHLEVEL;
-  saturn.version[3] = COMPILE_VERSION;
+  saturn.version[0] = X48_STATE_VER_MAJOR;
+  saturn.version[1] = X48_STATE_VER_MINOR;
+  saturn.version[2] = X48_STATE_VER_PATCH;
+  saturn.version[3] = X48_STATE_VER_COMP;
   saturn.hexmode = HEX;
   saturn.rstkp = -1;
   saturn.intenable = 1;
@@ -1063,7 +1069,7 @@ const char *fname;
 {
   int ram_size;
 
-  if (!read_rom_file(romFileName, &saturn.rom, &rom_size))
+  if (!read_rom_file(romFileName, &saturn.rom, (int *)&rom_size))
     return 0;
   dev_memory_init();
 
@@ -1161,7 +1167,7 @@ read_files()
   saturn.rom = (word_4 *)NULL;
   strcpy(fnam, path);
   strcat(fnam, "rom");
-  if (!read_rom_file(fnam, &saturn.rom, &rom_size))
+  if (!read_rom_file(fnam, &saturn.rom, (int *)&rom_size))
     return 0;
 
   rom_is_new = 0;
@@ -1199,10 +1205,10 @@ read_files()
         saturn.t1_tick = 8192;
         saturn.t2_tick = 16;
         saturn.i_per_s = 0;
-        saturn.version[0] = VERSION_MAJOR;
-        saturn.version[1] = VERSION_MINOR;
-        saturn.version[2] = PATCHLEVEL;
-        saturn.version[3] = COMPILE_VERSION;
+        saturn.version[0] = X48_STATE_VER_MAJOR;
+        saturn.version[1] = X48_STATE_VER_MINOR;
+        saturn.version[2] = X48_STATE_VER_PATCH;
+        saturn.version[3] = X48_STATE_VER_COMP;
       } else {
         /*
          * no, initialize
@@ -1229,10 +1235,10 @@ read_files()
         v1 |= ((int)saturn.version[1] & 0xff) << 16;
         v1 |= ((int)saturn.version[2] & 0xff) << 8;
         v1 |= ((int)saturn.version[3] & 0xff);
-        v2 = ((int)VERSION_MAJOR & 0xff) << 24;
-        v2 |= ((int)VERSION_MINOR & 0xff) << 16;
-        v2 |= ((int)PATCHLEVEL & 0xff) << 8;
-        v2 |= ((int)COMPILE_VERSION & 0xff);
+        v2 = ((int)X48_STATE_VER_MAJOR & 0xff) << 24;
+        v2 |= ((int)X48_STATE_VER_MINOR & 0xff) << 16;
+        v2 |= ((int)X48_STATE_VER_PATCH & 0xff) << 8;
+        v2 |= ((int)X48_STATE_VER_COMP & 0xff);
   
         if ((v1 & 0xffffff00) < (v2 & 0xffffff00)) {
           if (!quiet)
@@ -1723,7 +1729,7 @@ write_files()
   write_16(fp, (word_16 *)&saturn.t1_tick);
   write_16(fp, (word_16 *)&saturn.t2_tick);
   write_32(fp, &saturn.i_per_s);
-  write_16(fp, &saturn.bank_switch);
+  write_16(fp, (word_16 *)&saturn.bank_switch);
   for (i = 0; i < NR_MCTL; i++)
     {
       write_16(fp, &saturn.mem_cntl[i].unconfigured);

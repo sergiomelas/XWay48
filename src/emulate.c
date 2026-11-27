@@ -52,8 +52,9 @@
 #include "hp48_emu.h"
 #include "device.h"
 #include "timer.h"
-#include "x48_x11.h"
+#include "x48_frontend.h"
 #include "debugger.h"
+#include <time.h>
 
 extern int throttle;
 
@@ -2414,12 +2415,18 @@ schedule()
 
   schedule_event--;
 
-  if (got_alarm) {
-    got_alarm = 0;
-#ifdef HAVE_XSHM
-    if (disp.display_update) refresh_display();
-#endif
-    GetEvent();
+  {
+    static struct timespec last_poll = { 0, 0 };
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    long elapsed_ms = (now.tv_sec - last_poll.tv_sec) * 1000L +
+                      (now.tv_nsec - last_poll.tv_nsec) / 1000000L;
+    if (last_poll.tv_sec == 0 || elapsed_ms >= 20 || got_alarm) {
+      got_alarm = 0;
+      last_poll = now;
+      lcd_core_present_if_dirty();
+      x48_fe_poll_events();
+    }
   }
 }
 
@@ -2485,7 +2492,7 @@ emulate()
       {
         schedule();
       }
-  } while (!enter_debugger);
+  } while (!enter_debugger && !x48_fe_quit_requested());
 
   return 0;
 }

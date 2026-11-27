@@ -503,7 +503,7 @@ get_t1_t2()
   diff_time = saturn.timer2;
 
   adj_time = access_time - diff_time;
-  delta = abs(adj_time);
+  delta = llabs((long long)adj_time);
 
   if (delta > 0x3c000)	/* Half a minute */
     {

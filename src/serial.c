@@ -61,6 +61,10 @@
  */
 
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
 #include "global.h"
 
 #include <stdio.h>
@@ -84,7 +88,7 @@
 #include "device.h"
 #include "hp48_emu.h"
 #include "resources.h"
-#include "x48_x11.h"
+#include "x48_frontend.h"
 
 static int wire_fd;
 static int ir_fd;
@@ -114,7 +118,7 @@ update_connection_display()
       if (ir_name) free(ir_name);
       ir_name = (char *)0;
     }
-  ShowConnections(wire_name, ir_name);
+  x48_fe_set_connections(wire_name, ir_name);
 }
 
 int
@@ -124,7 +128,9 @@ serial_init(void)
 serial_init()
 #endif
 {
+#if defined(IRIX) || defined(SOLARIS)
   char *p;
+#endif
   int   c;
   int   n;
   char  tty_dev_name[128];

@@ -72,7 +72,7 @@ char **argv;
     exit (1);
   }
 
-  if (!read_rom_file(argv[1], &rom, &rom_size))
+  if (!read_rom_file(argv[1], &rom, (int *)&rom_size))
     {
       fprintf(stderr, "%s: can\'t read ROM from %s\n", argv[0], argv[1]);
       exit (1);
