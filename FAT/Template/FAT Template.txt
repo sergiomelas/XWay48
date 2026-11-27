@@ -1,0 +1,160 @@
+================================================================================
+                XWAY48 MULTI-COMPOSITOR WAYLAND TEST PROTOCOL (FAT)
+================================================================================
+Date: YYYY-MM-DD
+Milestone: V0.X.X (Native Wayland HP 48 SX/GX Saturn Emulator — GTK3 + Cairo)
+Author & Tester: Sergio Melas
+Platform Validation Status & Qualification Scoreboard (3 Linux Wayland Platforms):
+  - LINUX KDE PLASMA 6 (KWin Backend):
+      [NOT STARTED] | [  ] [ok] | [  ] [ko->ok] | [  ] [NA] | [  ] Open
+  - LINUX GNOME SHELL (Mutter Backend):
+      [NOT STARTED] | [  ] [ok] | [  ] [ko->ok] | [  ] [NA] | [  ] Open
+  - LINUX LABWC (wlroots Backend):
+      [NOT STARTED] | [  ] [ok] | [  ] [ko->ok] | [  ] [NA] | [  ] Open
+  - TOTAL SCOREBOARD (3 COMPOSITORS):
+      [  ] Tests Executed | [  ] [ok] | [  ] Bugs Squashed | [  ] Open Defects
+
+Test Status Legend (ISA-88 Qualification Standard):
+  - [ok]        : Compliant / Passed (Verified live by human tester)
+  - [  ]        : Pending test execution / Open test point
+  - [ko]        : Non-conformance / Defect logged
+  - [ko->test]  : Remediation built; awaiting human live re-test
+  - [ko->ok]    : Remediation verified / Passed on re-test
+  - [ko->imp]   : Verified functional; minor polish pending
+  - [NA]        : Not Applicable / Deferred scope
+
+================================================================================
+SESSION 1: LINUX KDE PLASMA 6 (KWin Wayland Backend)
+================================================================================
+
+0. Crashes, Freezes & Native Wayland Verification
+   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [  ] 0.2 Native Wayland verification:
+        - Confirm xway48 runs under native Wayland (zero XWayland window)
+        - Confirm ldd build/linux/xway48 has zero libX11 / libXext linkage
+
+1. STARTUP, ROM LOADING & STATE PERSISTENCE
+   [  ] 1.1 Fresh ROM Initialization (HP 48GX & HP 48SX):
+        - Launch with --initialize --rom <rom>; calculator boots cleanly to
+          RPL stack with zero memory corruption
+   [  ] 1.2 State Save & Resume on Clean Window Close:
+        - Push values onto stack, close window via CSD close button ->
+          relaunch xway48 -> stack, flags, and RAM restored intact
+   [  ] 1.3 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Verify first run copies rom/hp48/ram/port1/port2 into
+          ~/.local/share/xway48/ without modifying or deleting ~/.hp48/
+   [  ] 1.4 Warm Reset & CLI Options:
+        - Verify --reset, --home, --throttle, --version, --help
+
+2. LIVE LCD DISPLAY & ANNUNCIATORS
+   [  ] 2.1 131x64 LCD Pixel Fidelity:
+        - Crisp, non-blurry pixel rendering (CAIRO_FILTER_NEAREST) with no
+          tearing, clipped rows, or missing menu softkey labels
+   [  ] 2.2 All 6 Top Annunciators:
+        - Verify LEFT, RIGHT, ALPHA, BATTERY, BUSY, and IO annunciators
+          illuminate and clear accurately
+   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Verify contrast levels 0..31 visibly lighten/darken LCD ink
+   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Turn calculator OFF (Right-Shift + ON) -> LCD blanks cleanly and
+          host CPU usage drops near 0%; press ON to wake instantaneously
+
+3. KEYBOARD & FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [  ] 3.1 PC Keyboard Mapping:
+        - Verify digits 0-9, '.', +-*/, Return (ENTER), BackSpace, Delete,
+          Escape (ON), Arrow keys, F1-F6 (A-F menu), and Alpha typing
+   [  ] 3.2 Full 49-Button Mouse Faceplate Hit-Testing:
+        - Click every button on SX & GX faceplates; verify visual pressed
+          depression and accurate Saturn key matrix response
+   [  ] 3.3 Focus-Out Stuck-Key Safety:
+        - Hold a key, Alt+Tab away -> verify key is released cleanly on
+          focus-out with zero stuck key repeat
+
+4. HIDPI, FRACTIONAL SCALING & WINDOW RESIZE
+   [  ] 4.1 Dynamic Window Resize (Aspect-Ratio Preserved):
+        - Resize window smaller and larger -> faceplate and LCD stay sharp
+          and button hit-testing remains pixel-accurate
+   [  ] 4.2 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Verify crisp LCD pixels, sharp button labels, and exact pointer
+          hit-testing across monitor scale changes
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [  ] 5.1 HP 48 Beeper Audio (e.g. 440 .2 BEEP):
+        - Audible clean tone via PipeWire/PulseAudio with zero UI stutter
+   [  ] 5.2 Clipboard Copy / Paste:
+        - Copy Level 1 stack text to Wayland clipboard; paste number/text
+          from host into HP 48
+   [  ] 5.3 File Dialog & Drag-and-Drop Object/ROM Loading:
+        - Load binary HP 48 object via GtkFileChooserNative and via DnD
+   [  ] 5.4 Unix98 PTY Wire Serial Link (--terminal):
+        - Verify /dev/pts/N allocation and connection indicator update
+
+================================================================================
+SESSION 2: LINUX GNOME SHELL (Mutter Wayland Backend)
+================================================================================
+
+0. Crashes, Freezes & Native Wayland Verification
+   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [  ] 0.2 Native Wayland verification (zero XWayland, zero libX11)
+
+1. STARTUP, ROM LOADING & STATE PERSISTENCE
+   [  ] 1.1 Fresh ROM Initialization (HP 48GX & HP 48SX)
+   [  ] 1.2 State Save & Resume on Clean Window Close
+   [  ] 1.3 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [  ] 1.4 Warm Reset & CLI Options
+
+2. LIVE LCD DISPLAY & ANNUNCIATORS
+   [  ] 2.1 131x64 LCD Pixel Fidelity
+   [  ] 2.2 All 6 Top Annunciators
+   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage
+
+3. KEYBOARD & FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [  ] 3.1 PC Keyboard Mapping
+   [  ] 3.2 Full 49-Button Mouse Faceplate Hit-Testing
+   [  ] 3.3 Focus-Out Stuck-Key Safety
+
+4. HIDPI, FRACTIONAL SCALING & WINDOW RESIZE
+   [  ] 4.1 Dynamic Window Resize (Aspect-Ratio Preserved)
+   [  ] 4.2 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [  ] 5.1 HP 48 Beeper Audio (440 .2 BEEP)
+   [  ] 5.2 Clipboard Copy / Paste
+   [  ] 5.3 File Dialog & Drag-and-Drop Object/ROM Loading
+   [  ] 5.4 Unix98 PTY Wire Serial Link (--terminal)
+
+================================================================================
+SESSION 3: LINUX LABWC (wlroots Wayland Backend)
+================================================================================
+
+0. Crashes, Freezes & Native Wayland Verification
+   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [  ] 0.2 Native Wayland verification (zero XWayland, zero libX11)
+
+1. STARTUP, ROM LOADING & STATE PERSISTENCE
+   [  ] 1.1 Fresh ROM Initialization (HP 48GX & HP 48SX)
+   [  ] 1.2 State Save & Resume on Clean Window Close
+   [  ] 1.3 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [  ] 1.4 Warm Reset & CLI Options
+
+2. LIVE LCD DISPLAY & ANNUNCIATORS
+   [  ] 2.1 131x64 LCD Pixel Fidelity
+   [  ] 2.2 All 6 Top Annunciators
+   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage
+
+3. KEYBOARD & FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [  ] 3.1 PC Keyboard Mapping
+   [  ] 3.2 Full 49-Button Mouse Faceplate Hit-Testing
+   [  ] 3.3 Focus-Out Stuck-Key Safety
+
+4. HIDPI, FRACTIONAL SCALING & WINDOW RESIZE
+   [  ] 4.1 Dynamic Window Resize (Aspect-Ratio Preserved)
+   [  ] 4.2 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [  ] 5.1 HP 48 Beeper Audio (440 .2 BEEP)
+   [  ] 5.2 Clipboard Copy / Paste
+   [  ] 5.3 File Dialog & Drag-and-Drop Object/ROM Loading
+   [  ] 5.4 Unix98 PTY Wire Serial Link (--terminal)
