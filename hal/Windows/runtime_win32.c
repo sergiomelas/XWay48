@@ -12,13 +12,18 @@
  */
 
 #include "x48_runtime_hal.h"
+#include "xway48_ver.h"
 
 #include <direct.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wchar.h>
 #include <windows.h>
+#include <objbase.h>
+#include <shellapi.h>
+#include <shlwapi.h>
 #include <mmsystem.h>
 #include <winhttp.h>
 #include <zlib.h>
@@ -182,7 +187,7 @@ x48_hal_download_file(const char *url, const char *dst_path)
     if (!WinHttpCrackUrl(wurl, 0, 0, &uc))
         return false;
 
-    HINTERNET hSession = WinHttpOpen(L"XWay48/0.0.3",
+    HINTERNET hSession = WinHttpOpen(L"XWay48/" XWAY48_VER_WSTR,
                                      WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                      WINHTTP_NO_PROXY_NAME,
                                      WINHTTP_NO_PROXY_BYPASS, 0);
@@ -402,6 +407,87 @@ x48_hal_extract_zip(const char *zip_path, const char *dst_dir)
 
     free(zbuf);
     return extracted_count > 0;
+}
+
+static HANDLE g_single_instance_mutex = NULL;
+
+static BOOL CALLBACK
+win32_focus_xway48_cb(HWND hwnd, LPARAM lparam)
+{
+    (void)lparam;
+    if (!IsWindowVisible(hwnd))
+        return TRUE;
+    wchar_t title[128] = { 0 };
+    if (GetWindowTextW(hwnd, title, 128) > 0 && wcsncmp(title, L"XWay48", 6) == 0) {
+        if (IsIconic(hwnd))
+            ShowWindow(hwnd, SW_RESTORE);
+        SetForegroundWindow(hwnd);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+bool
+x48_hal_acquire_single_instance(void)
+{
+    if (g_single_instance_mutex != NULL)
+        return true;
+
+    HANDLE h = CreateMutexW(NULL, TRUE, L"Local\\XWay48_SingleInstance");
+    DWORD err = GetLastError();
+    if (h == NULL)
+        return true;
+
+    if (err == ERROR_ALREADY_EXISTS) {
+        CloseHandle(h);
+        EnumWindows(win32_focus_xway48_cb, 0);
+        return false;
+    }
+
+    g_single_instance_mutex = h;
+    return true;
+}
+
+void
+x48_hal_release_single_instance(void)
+{
+    if (g_single_instance_mutex != NULL) {
+        ReleaseMutex(g_single_instance_mutex);
+        CloseHandle(g_single_instance_mutex);
+        g_single_instance_mutex = NULL;
+    }
+}
+
+bool
+x48_hal_open_uri(const char *uri)
+{
+    if (!uri || !uri[0])
+        return false;
+
+    int wlen = MultiByteToWideChar(CP_UTF8, 0, uri, -1, NULL, 0);
+    if (wlen <= 0)
+        return false;
+    wchar_t *wuri = (wchar_t *)malloc((size_t)wlen * sizeof(wchar_t));
+    if (!wuri)
+        return false;
+    MultiByteToWideChar(CP_UTF8, 0, uri, -1, wuri, wlen);
+
+    const wchar_t *target = wuri;
+    wchar_t local_path[4096];
+    if (wcsncmp(wuri, L"file://", 7) == 0) {
+        DWORD out_len = (DWORD)(sizeof(local_path) / sizeof(local_path[0]));
+        if (SUCCEEDED(PathCreateFromUrlW(wuri, local_path, &out_len, 0))) {
+            target = local_path;
+        }
+    }
+
+    HRESULT hr = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    HINSTANCE res = ShellExecuteW(NULL, L"open", target, NULL, NULL, SW_SHOWNORMAL);
+    if (SUCCEEDED(hr))
+        CoUninitialize();
+
+    free(wuri);
+    return ((INT_PTR)res > 32);
 }
 
 /*

@@ -7,6 +7,10 @@
  */
 
 namespace XWay48 {
+    public unowned string _ (string msgid) {
+        return X48Native.i18n_get (msgid);
+    }
+
     private enum Btn {
         A = 0, B, C, D, E, F,
         MTH, PRG, CST, VAR, UP, NXT,
@@ -26,13 +30,11 @@ namespace XWay48 {
         private Gtk.ApplicationWindow? window = null;
         private FaceplateView? view = null;
         private Settings settings;
+        private EasterEgg easter_egg = new EasterEgg ();
 
-        private SimpleAction? act_frameless = null;
-        private SimpleAction? act_throttle = null;
-        private SimpleAction? act_mute = null;
         private GLib.Menu? m_switch_rom = null;
 
-        private bool frameless_syncing = false;
+        private bool quit_dialog_open = false;
         private int saved_chrome_h = 28;
         private string conn_wire = "None";
         private string conn_ir = "None";
@@ -42,6 +44,7 @@ namespace XWay48 {
         }
 
         public int init (int argc, [CCode (array_length = false)] string[] argv, X48Hal.Model model) {
+            X48Native.i18n_init ();
             Environment.set_prgname ("xway48");
             Environment.set_application_name ("XWay48");
 
@@ -56,7 +59,13 @@ namespace XWay48 {
             X48Hal.audio_init ();
             X48Hal.audio_set_muted (settings.mute_beeper);
 
-            app = new Gtk.Application ("io.github.sergiomelas.xway48", ApplicationFlags.NON_UNIQUE);
+            app = new Gtk.Application ("io.github.sergiomelas.xway48", ApplicationFlags.FLAGS_NONE);
+            app.activate.connect (() => {
+                if (window != null) {
+                    window.deiconify ();
+                    window.present ();
+                }
+            });
             try {
                 app.register ();
             } catch (Error e) {}
@@ -110,7 +119,14 @@ namespace XWay48 {
             window.set_geometry_hints (view, geom,
                                        Gdk.WindowHints.MIN_SIZE | Gdk.WindowHints.ASPECT);
 
+            view.demo_interrupt_requested.connect (() => {
+                easter_egg.stop ();
+            });
             view.lcd_right_clicked.connect (() => {
+                if (easter_egg.running) {
+                    easter_egg.stop ();
+                    return;
+                }
                 set_frameless_mode (!settings.frameless);
             });
             view.bezel_drag_requested.connect ((ev) => {
@@ -125,7 +141,7 @@ namespace XWay48 {
                 return false;
             });
             window.delete_event.connect (() => {
-                X48Hal.core_request_quit ();
+                request_quit_with_confirmation ();
                 return true;
             });
 
@@ -142,7 +158,10 @@ namespace XWay48 {
 
         private void setup_menubar () {
             var act_save = new SimpleAction ("save-state", null);
-            act_save.activate.connect (() => X48Hal.core_save_state ());
+            act_save.activate.connect (() => {
+                easter_egg.stop ();
+                X48Hal.core_save_state ();
+            });
             app.add_action (act_save);
 
             var act_rom = new SimpleAction ("load-rom", null);
@@ -161,19 +180,26 @@ namespace XWay48 {
             app.add_action (act_switch);
 
             var act_warm = new SimpleAction ("warm-reset", null);
-            act_warm.activate.connect (() => X48Hal.core_warm_reset ());
+            act_warm.activate.connect (() => {
+                easter_egg.stop ();
+                X48Hal.core_warm_reset ();
+            });
             app.add_action (act_warm);
 
             var act_cold = new SimpleAction ("cold-reset", null);
             act_cold.activate.connect (() => on_cold_reset ());
             app.add_action (act_cold);
 
+            var act_prefs = new SimpleAction ("preferences", null);
+            act_prefs.activate.connect (() => on_preferences ());
+            app.add_action (act_prefs);
+
             var act_dir = new SimpleAction ("open-state-dir", null);
             act_dir.activate.connect (() => on_open_state_dir ());
             app.add_action (act_dir);
 
             var act_quit = new SimpleAction ("quit", null);
-            act_quit.activate.connect (() => X48Hal.core_request_quit ());
+            act_quit.activate.connect (() => request_quit_with_confirmation ());
             app.add_action (act_quit);
 
             var act_copy = new SimpleAction ("copy-stack", null);
@@ -184,101 +210,64 @@ namespace XWay48 {
             act_paste.activate.connect (() => on_paste_numbers ());
             app.add_action (act_paste);
 
-            var act_serial = new SimpleAction ("serial-info", null);
-            act_serial.activate.connect (() => on_serial_info ());
-            app.add_action (act_serial);
+            var act_guide = new SimpleAction ("user-guide", null);
+            act_guide.activate.connect (() => UserGuide.open (window));
+            app.add_action (act_guide);
 
             var act_keys = new SimpleAction ("shortcuts", null);
             act_keys.activate.connect (() => on_shortcuts ());
             app.add_action (act_keys);
 
             var act_about = new SimpleAction ("about", null);
-            act_about.activate.connect (() => AboutDialog.show (window));
+            act_about.activate.connect (() => {
+                if (AboutDialog.show (window)) {
+                    easter_egg.start (view);
+                }
+            });
             app.add_action (act_about);
-
-            act_frameless = new SimpleAction.stateful ("frameless", null,
-                                                       new Variant.boolean (settings.frameless));
-            act_frameless.change_state.connect ((val) => {
-                if (!frameless_syncing)
-                    set_frameless_mode (val.get_boolean ());
-            });
-            app.add_action (act_frameless);
-
-            act_throttle = new SimpleAction.stateful ("throttle", null,
-                                                      new Variant.boolean (X48Hal.core_get_throttle ()));
-            act_throttle.change_state.connect ((val) => {
-                bool en = val.get_boolean ();
-                act_throttle.set_state (new Variant.boolean (en));
-                X48Hal.core_set_throttle (en);
-                settings.throttle = en;
-                save_settings ();
-            });
-            app.add_action (act_throttle);
-
-            act_mute = new SimpleAction.stateful ("mute", null,
-                                                  new Variant.boolean (X48Hal.audio_is_muted ()));
-            act_mute.change_state.connect ((val) => {
-                bool en = val.get_boolean ();
-                act_mute.set_state (new Variant.boolean (en));
-                X48Hal.audio_set_muted (en);
-                settings.mute_beeper = en;
-                save_settings ();
-            });
-            app.add_action (act_mute);
 
             var menubar = new GLib.Menu ();
 
             /* File */
             var m_file = new GLib.Menu ();
             var s_f1 = new GLib.Menu ();
-            s_f1.append ("_Save State", "app.save-state");
+            s_f1.append (_("_Save State"), "app.save-state");
 
             m_switch_rom = new GLib.Menu ();
             RomManager.ensure_active_rom_indexed ();
             rebuild_rom_submenu ();
-            s_f1.append_submenu ("S_witch ROM", m_switch_rom);
+            s_f1.append_submenu (_("S_witch ROM"), m_switch_rom);
             m_file.append_section (null, s_f1);
 
             var s_f2 = new GLib.Menu ();
-            s_f2.append ("_Warm Reset", "app.warm-reset");
-            s_f2.append ("_Cold Reset (Initialize Memory)", "app.cold-reset");
+            s_f2.append (_("_Warm Reset"), "app.warm-reset");
+            s_f2.append (_("_Cold Reset (Initialize Memory)"), "app.cold-reset");
             m_file.append_section (null, s_f2);
 
             var s_f3 = new GLib.Menu ();
-            s_f3.append ("_Open State Folder", "app.open-state-dir");
-            s_f3.append ("_Quit", "app.quit");
+            s_f3.append (_("_Preferences…"), "app.preferences");
+            s_f3.append (_("_Open State Folder"), "app.open-state-dir");
+            s_f3.append (_("_Quit"), "app.quit");
             m_file.append_section (null, s_f3);
-            menubar.append_submenu ("_File", m_file);
+            menubar.append_submenu (_("_File"), m_file);
 
             /* Edit */
             var m_edit = new GLib.Menu ();
-            m_edit.append ("_Copy Stack Level 1", "app.copy-stack");
-            m_edit.append ("_Paste Numbers", "app.paste-numbers");
-            menubar.append_submenu ("_Edit", m_edit);
-
-            /* View */
-            var m_view = new GLib.Menu ();
-            var s_v1 = new GLib.Menu ();
-            s_v1.append ("_Frameless Mode", "app.frameless");
-            s_v1.append ("_Throttle CPU (Real Hardware PLL)", "app.throttle");
-            s_v1.append ("_Mute Beeper", "app.mute");
-            m_view.append_section (null, s_v1);
-
-            var s_v2 = new GLib.Menu ();
-            s_v2.append ("_Serial / Wire PTY Info…", "app.serial-info");
-            m_view.append_section (null, s_v2);
-            menubar.append_submenu ("_View", m_view);
+            m_edit.append (_("_Copy Stack Level 1"), "app.copy-stack");
+            m_edit.append (_("_Paste Numbers"), "app.paste-numbers");
+            menubar.append_submenu (_("_Edit"), m_edit);
 
             /* Help */
             var m_help = new GLib.Menu ();
-            m_help.append ("_Keyboard Shortcuts…", "app.shortcuts");
-            m_help.append ("_About XWay48", "app.about");
-            menubar.append_submenu ("_Help", m_help);
+            m_help.append (_("_User Guide…"), "app.user-guide");
+            m_help.append (_("_Keyboard Shortcuts…"), "app.shortcuts");
+            m_help.append (_("_About XWay48"), "app.about");
+            menubar.append_submenu (_("_Help"), m_help);
 
             app.menubar = menubar;
         }
 
-        private void save_settings () {
+        private void save_settings (bool explicit_user_edit = false) {
             if (view != null) {
                 int dw = view.get_allocated_width ();
                 int dh = view.get_allocated_height ();
@@ -295,7 +284,7 @@ namespace XWay48 {
             }
             settings.throttle = X48Hal.core_get_throttle ();
             settings.mute_beeper = X48Hal.audio_is_muted ();
-            settings.save ();
+            settings.save (explicit_user_edit);
         }
 
         private void set_frameless_mode (bool enabled) {
@@ -313,12 +302,6 @@ namespace XWay48 {
 
             settings.frameless = enabled;
 
-            if (act_frameless != null) {
-                frameless_syncing = true;
-                act_frameless.set_state (new Variant.boolean (enabled));
-                frameless_syncing = false;
-            }
-
             if (window != null) {
                 window.show_menubar = !enabled;
                 window.decorated = !enabled;
@@ -330,7 +313,7 @@ namespace XWay48 {
                 }
                 apply_geometry_hints ();
             }
-            save_settings ();
+            save_settings (true);
         }
 
         private void apply_geometry_hints () {
@@ -415,11 +398,15 @@ namespace XWay48 {
         }
 
         private bool on_key_event (Gdk.EventKey ev, bool pressed) {
+            if (pressed && easter_egg.running) {
+                easter_egg.stop ();
+                return true;
+            }
             if (pressed &&
                 (ev.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)) ==
                 (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK) &&
                 (ev.keyval == Gdk.Key.Q || ev.keyval == Gdk.Key.q)) {
-                X48Hal.core_request_quit ();
+                request_quit_with_confirmation ();
                 return true;
             }
 
@@ -442,29 +429,120 @@ namespace XWay48 {
             return false;
         }
 
+        private void on_preferences () {
+            easter_egg.stop ();
+            PreferencesDialog.show (
+                window,
+                settings,
+                conn_wire,
+                conn_ir,
+                (p) => {
+                    settings.on_rom_switch = p;
+                    save_settings (true);
+                },
+                (p) => {
+                    settings.on_exit = p;
+                    save_settings (true);
+                },
+                (en) => {
+                    set_frameless_mode (en);
+                },
+                (en) => {
+                    X48Hal.core_set_throttle (en);
+                    settings.throttle = en;
+                    save_settings (true);
+                },
+                (en) => {
+                    X48Hal.audio_set_muted (en);
+                    settings.mute_beeper = en;
+                    save_settings (true);
+                }
+            );
+        }
+
+        private void request_quit_with_confirmation () {
+            if (quit_dialog_open)
+                return;
+            easter_egg.stop ();
+
+            if (settings.on_exit == StatePolicy.SAVE) {
+                X48Hal.core_request_quit_ex (true);
+                return;
+            }
+            if (settings.on_exit == StatePolicy.DISCARD) {
+                X48Hal.core_request_quit_ex (false);
+                return;
+            }
+
+            quit_dialog_open = true;
+            string model_name = (view != null && view.model == X48Hal.Model.GX) ? "HP 48GX" : "HP 48SX";
+            var confirm = new Gtk.MessageDialog (
+                window, Gtk.DialogFlags.DESTROY_WITH_PARENT | Gtk.DialogFlags.MODAL,
+                Gtk.MessageType.QUESTION, Gtk.ButtonsType.NONE,
+                _("Save calculator RAM state before quitting?")
+            );
+            confirm.secondary_text =
+                _("Your current %s RAM and registers will be preserved for the next launch and across ROM switches.").printf (model_name);
+            confirm.add_button (_("_Cancel"), Gtk.ResponseType.CANCEL);
+            confirm.add_button (_("_Quit Without Saving"), Gtk.ResponseType.NO);
+            confirm.add_button (_("_Save & Quit"), Gtk.ResponseType.YES);
+            confirm.set_default_response (Gtk.ResponseType.YES);
+
+            int resp = confirm.run ();
+            confirm.destroy ();
+            quit_dialog_open = false;
+
+            if (resp == Gtk.ResponseType.YES) {
+                X48Hal.core_request_quit_ex (true);
+            } else if (resp == Gtk.ResponseType.NO) {
+                X48Hal.core_request_quit_ex (false);
+            }
+        }
+
         private void apply_rom_switch (string path) {
             if (path.length == 0)
                 return;
+            easter_egg.stop ();
 
-            var confirm = new Gtk.MessageDialog (
-                window, Gtk.DialogFlags.DESTROY_WITH_PARENT,
-                Gtk.MessageType.QUESTION, Gtk.ButtonsType.YES_NO,
-                "Load ROM and initialize calculator memory?"
-            );
-            confirm.secondary_text = "Selected ROM:\n%s\n\nCurrent RAM state will be reset to a fresh boot.".printf (path);
-            int resp = confirm.run ();
-            confirm.destroy ();
-            if (resp != Gtk.ResponseType.YES)
-                return;
+            bool save_current = true;
+            if (settings.on_rom_switch == StatePolicy.DISCARD) {
+                save_current = false;
+            } else if (settings.on_rom_switch == StatePolicy.ASK) {
+                bool has_saved = X48Hal.core_rom_has_saved_state (path);
+                string base_name = Path.get_basename (path);
+
+                var confirm = new Gtk.MessageDialog (
+                    window, Gtk.DialogFlags.DESTROY_WITH_PARENT | Gtk.DialogFlags.MODAL,
+                    Gtk.MessageType.QUESTION, Gtk.ButtonsType.NONE,
+                    _("Switch ROM?")
+                );
+                if (has_saved) {
+                    confirm.secondary_text =
+                        _("Target ROM: %s\n\nA saved RAM state was found for this ROM and will be restored automatically.\nDo you want to save the current calculator RAM before switching?").printf (base_name);
+                } else {
+                    confirm.secondary_text =
+                        _("Target ROM: %s\n\nNo saved state exists yet for this ROM (it will start with a fresh boot).\nDo you want to save the current calculator RAM before switching?").printf (base_name);
+                }
+                confirm.add_button (_("_Cancel"), Gtk.ResponseType.CANCEL);
+                confirm.add_button (_("_Don't Save & Switch"), Gtk.ResponseType.NO);
+                confirm.add_button (_("_Save & Switch"), Gtk.ResponseType.YES);
+                confirm.set_default_response (Gtk.ResponseType.YES);
+
+                int resp = confirm.run ();
+                confirm.destroy ();
+                if (resp != Gtk.ResponseType.YES && resp != Gtk.ResponseType.NO)
+                    return;
+                save_current = (resp == Gtk.ResponseType.YES);
+            }
 
             X48Hal.Model new_model;
-            if (!X48Hal.core_load_rom (path, out new_model)) {
+            if (!X48Hal.core_load_rom (path, save_current, out new_model)) {
                 var err = new Gtk.MessageDialog (
                     window, Gtk.DialogFlags.DESTROY_WITH_PARENT,
                     Gtk.MessageType.ERROR, Gtk.ButtonsType.CLOSE,
-                    "Failed to load HP 48 ROM image"
+                    _("Failed to load HP 48 ROM image")
                 );
-                err.secondary_text = "The file could not be parsed as a valid HP 48SX or HP 48GX ROM:\n%s".printf (path);
+                err.secondary_text = _("The file could not be parsed as a valid HP 48SX or HP 48GX ROM:\n%s").printf (path);
                 err.run ();
                 err.destroy ();
                 return;
@@ -492,12 +570,12 @@ namespace XWay48 {
                     item.set_action_and_target_value ("app.switch-rom", new Variant.string (r.path));
                     s_roms.append_item (item);
                 }
-                m_switch_rom.append_section ("Installed ROMs", s_roms);
+                m_switch_rom.append_section (_("Installed ROMs"), s_roms);
             }
 
             var s_actions = new GLib.Menu ();
-            s_actions.append ("_Download ROMs from hpcalc.org…", "app.download-roms");
-            s_actions.append ("_Import Local ROM File…", "app.load-rom");
+            s_actions.append (_("_Download ROMs from hpcalc.org…"), "app.download-roms");
+            s_actions.append (_("_Import Local ROM File…"), "app.load-rom");
             m_switch_rom.append_section (null, s_actions);
         }
 
@@ -519,12 +597,13 @@ namespace XWay48 {
         }
 
         private void on_cold_reset () {
+            easter_egg.stop ();
             var confirm = new Gtk.MessageDialog (
                 window, Gtk.DialogFlags.DESTROY_WITH_PARENT,
                 Gtk.MessageType.WARNING, Gtk.ButtonsType.YES_NO,
-                "Cold Reset (Initialize Memory)?"
+                _("Cold Reset (Initialize Memory)?")
             );
-            confirm.secondary_text = "This clears calculator RAM and reboots from the loaded ROM (same as --initialize).";
+            confirm.secondary_text = _("This clears calculator RAM and reboots from the loaded ROM (same as --initialize).");
             int resp = confirm.run ();
             confirm.destroy ();
             if (resp == Gtk.ResponseType.YES)
@@ -564,26 +643,12 @@ namespace XWay48 {
             });
         }
 
-        private void on_serial_info () {
-            var dlg = new Gtk.MessageDialog (
-                window, Gtk.DialogFlags.DESTROY_WITH_PARENT,
-                Gtk.MessageType.INFO, Gtk.ButtonsType.CLOSE,
-                "Serial / Wire Connection Info"
-            );
-            dlg.secondary_text =
-                "Wire Serial (PTY):  %s\n".printf (conn_wire) +
-                "IR Serial Device:   %s\n\n".printf (conn_ir) +
-                "Use the Wire PTY path with Kermit or XMODEM tools for file transfers.";
-            dlg.run ();
-            dlg.destroy ();
-        }
-
         private void on_open_state_dir () {
             uint8[] dir_buf = new uint8[1024];
             X48Hal.resolve_state_dir (dir_buf);
             try {
                 string uri = Filename.to_uri ((string) dir_buf);
-                Gtk.show_uri_on_window (window, uri, Gdk.CURRENT_TIME);
+                X48Hal.open_uri (uri);
             } catch (Error e) {}
         }
 
@@ -591,21 +656,21 @@ namespace XWay48 {
             var dlg = new Gtk.MessageDialog (
                 window, Gtk.DialogFlags.DESTROY_WITH_PARENT,
                 Gtk.MessageType.INFO, Gtk.ButtonsType.CLOSE,
-                "XWay48 Keyboard Shortcuts"
+                _("XWay48 Keyboard Shortcuts")
             );
             dlg.secondary_text =
-                "0–9, . + - * /   Digits & operators (PC Shift stays pure)\n" +
-                "Enter / Return   ENTER\n" +
-                "BackSpace / Del  DROP/BS and DEL\n" +
-                "Escape           ON / CANCEL\n" +
-                "F1 – F6          Soft menu keys A – F\n" +
-                "Arrow Keys       Cursor Up / Down / Left / Right\n" +
-                "Tab              NXT\n" +
-                "[ or Left Ctrl   Orange / Purple Left-Shift\n" +
-                "] or Right Ctrl  Blue / Green Right-Shift\n" +
-                "Alt              Alpha (then A–Z to type)\n" +
-                "Right-Click LCD  Toggle Frameless Mode\n" +
-                "Ctrl+Shift+Q     Save state & quit";
+                _("0–9, . + - * /   Digits & operators (PC Shift stays pure)\n") +
+                _("Enter / Return   ENTER\n") +
+                _("BackSpace / Del  DROP/BS and DEL\n") +
+                _("Escape           ON / CANCEL\n") +
+                _("F1 – F6          Soft menu keys A – F\n") +
+                _("Arrow Keys       Cursor Up / Down / Left / Right\n") +
+                _("Tab              NXT\n") +
+                _("[ or Left Ctrl   Orange / Purple Left-Shift\n") +
+                _("] or Right Ctrl  Blue / Green Right-Shift\n") +
+                _("Alt              Alpha (then A–Z to type)\n") +
+                _("Right-Click LCD  Toggle Frameless Mode\n") +
+                _("Ctrl+Shift+Q     Save state & quit");
             dlg.run ();
             dlg.destroy ();
         }
@@ -628,8 +693,8 @@ namespace XWay48 {
 
         public static string? prompt_rom_file_dialog (Gtk.Window? parent) {
             var native = new Gtk.FileChooserNative (
-                "Select HP 48SX or HP 48GX ROM Image (e.g. sxrom-j / gxrom-r)",
-                parent, Gtk.FileChooserAction.OPEN, "_Open", "_Cancel"
+                _("Select HP 48SX or HP 48GX ROM Image (e.g. sxrom-j / gxrom-r)"),
+                parent, Gtk.FileChooserAction.OPEN, _("_Open"), _("_Cancel")
             );
             string? result = null;
             if (native.run () == Gtk.ResponseType.ACCEPT) {
@@ -675,6 +740,7 @@ namespace XWay48 {
         }
 
         public void shutdown () {
+            easter_egg.stop ();
             save_settings ();
             X48Hal.audio_shutdown ();
             if (window != null) {
@@ -682,9 +748,6 @@ namespace XWay48 {
                 window = null;
                 view = null;
             }
-            act_frameless = null;
-            act_throttle = null;
-            act_mute = null;
             m_switch_rom = null;
             app = null;
             while (Gtk.events_pending ())
@@ -760,4 +823,14 @@ public bool x48_vala_fe_prompt_rom_file ([CCode (array_length_type = "size_t")] 
     Memory.copy (out_path, picked.data, n);
     out_path[n] = 0;
     return true;
+}
+
+[CCode (cname = "x48_fe_notify_running_instance")]
+public void x48_fe_notify_running_instance () {
+    var remote = new GLib.Application ("io.github.sergiomelas.xway48", ApplicationFlags.FLAGS_NONE);
+    try {
+        if (remote.register () && remote.get_is_remote ()) {
+            remote.activate ();
+        }
+    } catch (Error e) {}
 }

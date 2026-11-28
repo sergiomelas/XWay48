@@ -52,6 +52,12 @@ main(int argc, char **argv)
     if (cli_rc < 0)
         return 1;
 
+    if (!x48_hal_acquire_single_instance()) {
+        x48_fe_notify_running_instance();
+        fprintf(stderr, "%s: another instance is already running.\n", progname);
+        return 0;
+    }
+
     x48_hal_install_quit_signals(x48_core_request_quit);
 
     init_emulator();
@@ -59,6 +65,7 @@ main(int argc, char **argv)
     x48_model_t model = opt_gx ? X48_MODEL_GX : X48_MODEL_SX;
     if (x48_fe_init(argc, argv, model) < 0) {
         fprintf(stderr, "%s: failed to initialize frontend\n", progname);
+        x48_hal_release_single_instance();
         return 1;
     }
 
@@ -76,5 +83,6 @@ main(int argc, char **argv)
 
     exit_emulator();
     x48_fe_shutdown();
+    x48_hal_release_single_instance();
     return 0;
 }

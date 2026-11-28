@@ -8,12 +8,22 @@
 namespace XWay48 {
     public class AboutDialog {
         private static KeyFile? open_release_metadata () {
+            var kf = new KeyFile ();
+            try {
+                var bytes = GLib.resources_lookup_data ("/io/github/sergiomelas/xway48/meta/VERSION",
+                                                        GLib.ResourceLookupFlags.NONE);
+                if (bytes != null) {
+                    string txt = (string) bytes.get_data ();
+                    if (kf.load_from_data (txt, -1, KeyFileFlags.NONE))
+                        return kf;
+                }
+            } catch (Error e) {}
+
             string[] candidates = {
                 "VERSION",
                 "/usr/share/doc/xway48/VERSION",
                 "/usr/local/share/doc/xway48/VERSION"
             };
-            var kf = new KeyFile ();
             foreach (var p in candidates) {
                 try {
                     if (kf.load_from_file (p, KeyFileFlags.NONE))
@@ -71,9 +81,99 @@ namespace XWay48 {
         }
 
         private static void open_uri (string uri, Gtk.Window? parent) {
-            try {
-                Gtk.show_uri_on_window (parent, uri, Gdk.CURRENT_TIME);
-            } catch (Error e) {}
+            X48Hal.open_uri (uri);
+        }
+
+        private static string translate_credit_heading (string heading) {
+            if (heading == "Lead Architect/Programmer")
+                return _("Lead Architect/Programmer");
+            if (heading == "Translated by")
+                return _("Translated by");
+            return _(heading);
+        }
+
+        private static string format_credit_entry (string entry, string layout) {
+            string[] parts = entry.split ("|");
+            string name  = parts.length > 0 ? parts[0].strip () : "";
+            string desc  = parts.length > 1 ? parts[1].strip () : "";
+            string url   = parts.length > 2 ? parts[2].strip () : "";
+            string email = parts.length > 3 ? parts[3].strip () : "";
+            if (name.length == 0)
+                return "";
+
+            string esc_name = Markup.escape_text (name);
+            string name_mk = (url.length > 0)
+                ? "<a href=\"%s\">%s</a>".printf (Markup.escape_text (url), esc_name)
+                : esc_name;
+
+            if (layout == "stacked") {
+                var sb = new StringBuilder ();
+                if (email.length > 0) {
+                    string esc_email = Markup.escape_text (email);
+                    sb.append_printf ("%s &lt;<a href=\"mailto:%s\">%s</a>&gt;", name_mk, esc_email, esc_email);
+                } else {
+                    sb.append (name_mk);
+                }
+                if (desc.length > 0)
+                    sb.append_printf ("\n<span size=\"small\">%s</span>", Markup.escape_text (desc));
+                return sb.str;
+            }
+            if (desc.length > 0)
+                return "%s — <span size=\"small\">%s</span>".printf (name_mk, Markup.escape_text (desc));
+            return name_mk;
+        }
+
+        private static void populate_xway48_credits (Gtk.Grid grid, KeyFile? kf, Gtk.Window dlg) {
+            int row = 0;
+            bool populated = false;
+
+            if (kf != null) {
+                string groups_raw = read_key (kf, "Credits", "Groups", "");
+                foreach (string raw_id in groups_raw.split (";")) {
+                    string gid = raw_id.strip ();
+                    if (gid.length == 0)
+                        continue;
+                    string sec = "Credits:%s".printf (gid);
+                    if (!kf.has_group (sec))
+                        continue;
+
+                    string heading = read_key (kf, sec, "Heading", "");
+                    string layout  = read_key (kf, sec, "Layout", "inline");
+                    var lines = new StringBuilder ();
+                    for (int i = 1; ; i++) {
+                        string key = "Entry%d".printf (i);
+                        string val = read_key (kf, sec, key, "");
+                        if (val.length == 0)
+                            break;
+                        string line = format_credit_entry (val, layout);
+                        if (line.length > 0) {
+                            if (lines.len > 0)
+                                lines.append ("\n");
+                            lines.append (line);
+                        }
+                    }
+
+                    if (heading.length > 0 && lines.len > 0) {
+                        add_credit_row (grid, ref row, translate_credit_heading (heading), lines.str, dlg);
+                        populated = true;
+                        if (gid == "lead") {
+                            add_credit_row (grid, ref row, _("Documented & Packaged by"),
+                                "<a href=\"https://github.com/sergiomelas\">Sergio Melas</a> " +
+                                "&lt;<a href=\"mailto:sergiomelas@gmail.com\">sergiomelas@gmail.com</a>&gt;", dlg);
+                        }
+                    }
+                }
+            }
+
+            if (!populated) {
+                add_credit_row (grid, ref row, _("Lead Architect/Programmer"),
+                    "<a href=\"https://github.com/sergiomelas\">Sergio Melas</a> " +
+                    "&lt;<a href=\"mailto:sergiomelas@gmail.com\">sergiomelas@gmail.com</a>&gt;\n" +
+                    "<span size=\"small\">Wayland HAL, 3-Zone Core Engine, Multi-OS Architecture &amp; Vala GTK3 UI</span>", dlg);
+                add_credit_row (grid, ref row, _("Documented & Packaged by"),
+                    "<a href=\"https://github.com/sergiomelas\">Sergio Melas</a> " +
+                    "&lt;<a href=\"mailto:sergiomelas@gmail.com\">sergiomelas@gmail.com</a>&gt;", dlg);
+            }
         }
 
         private static void add_credit_row (Gtk.Grid grid, ref int row, string heading, string markup, Gtk.Window parent) {
@@ -100,7 +200,8 @@ namespace XWay48 {
             row++;
         }
 
-        public static void show (Gtk.Window? parent) {
+        public static bool show (Gtk.Window? parent) {
+            bool easter_egg_triggered = false;
             uint8[] ver_buf = new uint8[32];
             X48Hal.core_get_version (ver_buf);
             string compiled_ver = (string) ver_buf;
@@ -120,7 +221,7 @@ namespace XWay48 {
             string tab_title  = read_key (kf, "Credits", "TabTitle", "🚀 XWay48 (2026)");
 
             var dlg = new Gtk.Dialog ();
-            dlg.title = "About %s".printf (prog_name);
+            dlg.title = _("About %s").printf (prog_name);
             dlg.modal = true;
             if (parent != null)
                 dlg.transient_for = parent;
@@ -147,8 +248,23 @@ namespace XWay48 {
 
             var logo_img = new Gtk.Image.from_pixbuf (X48Native.render_app_icon (96));
             logo_img.halign = Gtk.Align.CENTER;
-            logo_img.margin_bottom = 4;
-            main_page.pack_start (logo_img, false, false, 0);
+            var logo_eb = new Gtk.EventBox ();
+            logo_eb.visible_window = false;
+            logo_eb.halign = Gtk.Align.CENTER;
+            logo_eb.margin_bottom = 4;
+            logo_eb.add (logo_img);
+            logo_eb.button_press_event.connect ((ev) => {
+                Gdk.ModifierType combo = Gdk.ModifierType.CONTROL_MASK |
+                                         Gdk.ModifierType.MOD1_MASK |
+                                         Gdk.ModifierType.SHIFT_MASK;
+                if (ev.button == 1 && (ev.state & combo) == combo) {
+                    easter_egg_triggered = true;
+                    dlg.response (Gtk.ResponseType.CLOSE);
+                    return true;
+                }
+                return false;
+            });
+            main_page.pack_start (logo_eb, false, false, 0);
 
             var title_lbl = new Gtk.Label (null);
             title_lbl.set_markup ("<b><span size=\"x-large\">%s</span></b>".printf (Markup.escape_text (prog_name)));
@@ -162,10 +278,10 @@ namespace XWay48 {
             main_page.pack_start (ver_lbl, false, false, 0);
 
             var comments_lbl = new Gtk.Label (
-                "%s — Native Wayland & Multi-OS HP 48SX / HP 48GX Saturn Emulator.\n".printf (prog_name) +
-                "Supported operating systems: %s\n".printf (supp_os) +
-                "Fully supported compositors: %s\n".printf (full_comp) +
-                "Partially supported compositors: %s".printf (part_comp)
+                _("%s — Native Wayland & Multi-OS HP 48SX / HP 48GX Saturn Emulator.\n").printf (prog_name) +
+                _("Supported operating systems: %s\n").printf (supp_os) +
+                _("Fully supported compositors: %s\n").printf (full_comp) +
+                _("Partially supported compositors: %s").printf (part_comp)
             );
             comments_lbl.justify = Gtk.Justification.CENTER;
             comments_lbl.halign = Gtk.Align.CENTER;
@@ -175,7 +291,7 @@ namespace XWay48 {
             main_page.pack_start (comments_lbl, false, false, 0);
 
             var web_lbl = new Gtk.Label (null);
-            web_lbl.set_markup ("<a href=\"%s\">Website</a>".printf (Markup.escape_text (home_url)));
+            web_lbl.set_markup ("<a href=\"%s\">%s</a>".printf (Markup.escape_text (home_url), Markup.escape_text (_("Website"))));
             web_lbl.track_visited_links = false;
             web_lbl.halign = Gtk.Align.CENTER;
             web_lbl.margin_top = 4;
@@ -196,8 +312,10 @@ namespace XWay48 {
 
             var short_lic = new Gtk.Label (null);
             short_lic.set_markup (
-                "<span size=\"x-small\">This program comes with absolutely no warranty. " +
-                "See the <a href=\"license\">GNU General Public License, version 3 or later</a> for details.</span>"
+                "<span size=\"x-small\">%s <a href=\"license\">%s</a></span>".printf (
+                    Markup.escape_text (_("This program comes with absolutely no warranty.")),
+                    Markup.escape_text (_("GNU General Public License, version 3 or later"))
+                )
             );
             short_lic.track_visited_links = false;
             short_lic.justify = Gtk.Justification.CENTER;
@@ -213,7 +331,7 @@ namespace XWay48 {
             });
             main_page.pack_start (short_lic, false, false, 0);
 
-            top_stack.add_titled (main_page, "main", "About");
+            top_stack.add_titled (main_page, "main", _("About"));
 
             // ── Tab 2: Credits ───────────────────────────────────────────
             var credits_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 8);
@@ -241,14 +359,7 @@ namespace XWay48 {
             xw_grid.margin_top = 10;
             xw_grid.margin_start = 8;
             xw_grid.margin_end = 8;
-            int xw_row = 0;
-            add_credit_row (xw_grid, ref xw_row, "Lead Architect/Programmer",
-                "<a href=\"https://github.com/sergiomelas\">Sergio Melas</a> " +
-                "&lt;<a href=\"mailto:sergiomelas@gmail.com\">sergiomelas@gmail.com</a>&gt;\n" +
-                "<span size=\"small\">Wayland HAL, 3-Zone Core Engine, Multi-OS Architecture &amp; Vala GTK3 UI</span>", dlg);
-            add_credit_row (xw_grid, ref xw_row, "Documented & Packaged by",
-                "<a href=\"https://github.com/sergiomelas\">Sergio Melas</a> " +
-                "&lt;<a href=\"mailto:sergiomelas@gmail.com\">sergiomelas@gmail.com</a>&gt;", dlg);
+            populate_xway48_credits (xw_grid, kf, dlg);
 
             var hist_grid = new Gtk.Grid ();
             hist_grid.row_spacing = 8;
@@ -257,13 +368,13 @@ namespace XWay48 {
             hist_grid.margin_start = 8;
             hist_grid.margin_end = 8;
             int h_row = 0;
-            add_credit_row (hist_grid, ref h_row, "Original x48 Author",
+            add_credit_row (hist_grid, ref h_row, _("Original x48 Author"),
                 "Eddie C. Dost &lt;ecd@dressler.de&gt;\n" +
                 "<span size=\"small\">Original 1994 HP 48SX/48GX Saturn CPU Emulator</span>", dlg);
-            add_credit_row (hist_grid, ref h_row, "Upstream Maintainer",
+            add_credit_row (hist_grid, ref h_row, _("Upstream Maintainer"),
                 "G. Allen Morris III", dlg);
-            add_credit_row (hist_grid, ref h_row, "Upstream Tribute",
-                "Modernized for native Wayland, FreeBSD &amp; Windows from the classic X11 x48 project (GPL).", dlg);
+            add_credit_row (hist_grid, ref h_row, _("Upstream Tribute"),
+                _("Modernized for native Wayland, FreeBSD & Windows from the classic X11 x48 project (GPL)."), dlg);
 
             credits_stack.add_titled (xw_grid, "xway48", tab_title);
             credits_stack.add_titled (hist_grid, "x48_historic", "🏛️ x48 (Historic)");
@@ -276,7 +387,7 @@ namespace XWay48 {
             credits_sw.add (credits_stack);
             credits_page.pack_start (credits_sw, true, true, 0);
 
-            top_stack.add_titled (credits_page, "credits", "Credits");
+            top_stack.add_titled (credits_page, "credits", _("Credits"));
 
             // ── Tab 3: License ───────────────────────────────────────────
             var lic_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 8);
@@ -328,7 +439,7 @@ namespace XWay48 {
             });
             lic_page.pack_end (lic_footer, false, true, 0);
 
-            top_stack.add_titled (lic_page, "license", "License");
+            top_stack.add_titled (lic_page, "license", _("License"));
             content.pack_start (top_stack, true, true, 0);
 
             // ── Bottom Switcher + Close ──────────────────────────────────
@@ -342,7 +453,7 @@ namespace XWay48 {
             top_switcher.stack = top_stack;
             bottom_bar.pack_start (top_switcher, false, false, 0);
 
-            var close_btn = new Gtk.Button.with_mnemonic ("_Close");
+            var close_btn = new Gtk.Button.with_mnemonic (_("_Close"));
             close_btn.clicked.connect (() => dlg.response (Gtk.ResponseType.CLOSE));
             bottom_bar.pack_end (close_btn, false, false, 0);
 
@@ -351,6 +462,7 @@ namespace XWay48 {
             dlg.show_all ();
             dlg.run ();
             dlg.destroy ();
+            return easter_egg_triggered;
         }
     }
 }

@@ -28,5 +28,8 @@ void    x48_hal_join_user_rel_path(const char *rel, char *out_path, size_t out_s
 void    x48_hal_install_quit_signals(void (*on_quit)(void));
 bool    x48_hal_download_file(const char *url, const char *dst_path);
 bool    x48_hal_extract_zip(const char *zip_path, const char *dst_dir);
+bool    x48_hal_acquire_single_instance(void);
+void    x48_hal_release_single_instance(void);
+bool    x48_hal_open_uri(const char *uri);
 
 #endif /* X48_RUNTIME_HAL_H */

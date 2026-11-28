@@ -1,0 +1,1 @@
+option('embedded_langs', type : 'string', value : '', description : 'Colon-separated list of embedded GResource locale codes')

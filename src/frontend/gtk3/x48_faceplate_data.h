@@ -9,6 +9,7 @@
 #define X48_FACEPLATE_DATA_H
 
 #include "x48_frontend.h"
+#include "x48_i18n.h"
 #include <cairo.h>
 #include <gtk/gtk.h>
 

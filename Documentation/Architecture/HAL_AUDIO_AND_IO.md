@@ -2,7 +2,7 @@
 
 > **Canonical Specification for Zone 2 Contracts `x48_audio_hal.h`, `x48_serial_hal.h` & `x48_runtime_hal.h` Across Linux, FreeBSD & Windows**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-IO-004` • **Revision `2.1`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Added `sleep_ns`, `download_file` & `extract_zip` 3-OS Contracts)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-IO-004` • **Revision `2.3`** (`2026-11-28` • `MOC-0.0.4-IO-003` — Added 3-OS Single-Instance Lock Contracts `x48_hal_{acquire,release}_single_instance` and Native URI Opener `x48_hal_open_uri`)  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [SATURN_CORE_ENGINE.md](SATURN_CORE_ENGINE.md) • [HAL_LINUX_BACKEND.md](HAL_LINUX_BACKEND.md) • [HAL_BSD_BACKEND.md](HAL_BSD_BACKEND.md) • [HAL_WINDOWS_BACKEND.md](HAL_WINDOWS_BACKEND.md)
 
 ---
@@ -85,3 +85,5 @@ flowchart TD
 | 9 | `x48_hal_sleep_ns` | `nanosleep()` | `nanosleep()` | `timeBeginPeriod(1)` + `Sleep()` |
 | 10 | `x48_hal_download_file` | `fork`/`execvp` (`curl` / `wget`) | `fork`/`execvp` (`fetch` / `curl`) | Native in-process **`WinHTTP`** (`WINHTTP.DLL`, zero child processes) |
 | 11 | `x48_hal_extract_zip` | `fork`/`execvp` (`unzip` / `tar`) | `fork`/`execvp` (`unzip` / `tar`) | Native in-process **`zlib`** (`inflateInit2`, zero child processes) |
+| 12 | `x48_hal_acquire_single_instance` / `release_single_instance` | Kernel `flock(LOCK_EX \| LOCK_NB)` on `${XDG_RUNTIME_DIR:-/tmp}/xway48-<uid>.lock` (zero `/proc`) | Kernel `flock(LOCK_EX \| LOCK_NB)` on `${XDG_RUNTIME_DIR:-/tmp}/xway48-<uid>.lock` (zero `/proc`, zero `/sys`) | `CreateMutexW(L"Local\\XWay48_SingleInstance")` + `EnumWindows`/`ShowWindow`/`SetForegroundWindow` (`KERNEL32` + `USER32` only) |
+| 13 | `x48_hal_open_uri` | Double-`fork` + `setsid()` + `execvp("xdg-open")` (fallback `gio open`, zero zombies) | Double-`fork` + `setsid()` + `execvp("xdg-open")` (fallback `gio open`, zero zombies) | `PathCreateFromUrlW()` + `ShellExecuteW(NULL, L"open", ...)` (`SHELL32` + `SHLWAPI` + `OLE32`, zero `gspawn-win64-helper.exe`) |

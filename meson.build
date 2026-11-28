@@ -1,11 +1,15 @@
 project('xway48', 'c', 'vala',
-  version : '0.0.3',
+  version : run_command('awk', '-F=', '/^Version=/{gsub(/[[:space:]]/, "", $2); print $2; exit}', 'VERSION', check : true).stdout().strip(),
   license : 'GPL-3.0-or-later',
   default_options : [
     'c_std=gnu11',
     'warning_level=2',
   ],
 )
+
+fs = import('fs')
+_version_file_dep = fs.read('VERSION')
+_ver_parts = meson.project_version().split('.')
 
 cc = meson.get_compiler('c')
 
@@ -15,9 +19,9 @@ have_readline = readline_dep.found() and cc.has_header('readline/readline.h')
 
 # Generate clean config.h in Meson build directory (never touches legacy root config.h)
 conf = configuration_data()
-conf.set('VERSION_MAJOR', 0)
-conf.set('VERSION_MINOR', 0)
-conf.set('PATCHLEVEL', 3)
+conf.set('VERSION_MAJOR', _ver_parts[0].to_int())
+conf.set('VERSION_MINOR', _ver_parts[1].to_int())
+conf.set('PATCHLEVEL', _ver_parts[2].to_int())
 conf.set('COMPILE_VERSION', 1)
 conf.set_quoted('COMPILE_TIME', '2026-11-28')
 conf.set_quoted('COMPILE_BY', 'Sergio Melas')
@@ -103,7 +107,9 @@ m_dep = cc.find_library('m', required : false)
 
 inc_fe = include_directories('src', 'src/core', 'hal/Interfaces', 'src/frontend/gtk3')
 
+embedded_langs = get_option('embedded_langs')
 fe_c_args = [
+  '-DXWAY48_EMBEDDED_LANGS="' + embedded_langs + '"',
   '-Wno-unused-variable',
   '-Wno-unused-but-set-variable',
   '-Wno-unused-function',
@@ -120,19 +126,39 @@ if pulse_dep.found()
   fe_deps += pulse_dep
 endif
 
-frontend_sources = files(
-  'src/main_xway48.c',
-  'src/frontend/gtk3/x48_faceplate_data.c',
-  'src/frontend/gtk3/Settings.vala',
-  'src/frontend/gtk3/RomManager.vala',
-  'src/frontend/gtk3/AboutDialog.vala',
-  'src/frontend/gtk3/FaceplateView.vala',
-  'src/frontend/gtk3/XWay48Frontend.vala',
-  'src/frontend/gtk3/vapi/x48_hal.vapi',
-  'hal/Linux/audio_linux.c',
-  'hal/Linux/serial_linux.c',
-  'hal/Linux/runtime_linux.c',
-)
+gnome = import('gnome')
+if embedded_langs != ''
+  xway48_resources = gnome.compile_resources('xway48-resources',
+    meson.current_build_dir() / 'xway48.gresource.xml',
+    source_dir : ['Documentation', '.', meson.current_build_dir()],
+  )
+else
+  xway48_resources = gnome.compile_resources('xway48-resources',
+    'data/xway48.gresource.xml',
+    source_dir : ['Documentation', '.'],
+  )
+endif
+
+frontend_sources = [
+  files(
+    'src/main_xway48.c',
+    'src/frontend/gtk3/x48_faceplate_data.c',
+    'src/frontend/gtk3/x48_i18n.c',
+    'src/frontend/gtk3/Settings.vala',
+    'src/frontend/gtk3/RomManager.vala',
+    'src/frontend/gtk3/AboutDialog.vala',
+    'src/frontend/gtk3/PreferencesDialog.vala',
+    'src/frontend/gtk3/UserGuide.vala',
+    'src/frontend/gtk3/EasterEgg.vala',
+    'src/frontend/gtk3/FaceplateView.vala',
+    'src/frontend/gtk3/XWay48Frontend.vala',
+    'src/frontend/gtk3/vapi/x48_hal.vapi',
+    'hal/Linux/audio_linux.c',
+    'hal/Linux/serial_linux.c',
+    'hal/Linux/runtime_linux.c',
+  ),
+  xway48_resources,
+]
 
 executable('xway48',
   frontend_sources,

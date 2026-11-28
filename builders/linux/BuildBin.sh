@@ -59,11 +59,33 @@ if grep -rnE 'hal/BSD|hal/Windows|<windows\.h>|<sys/soundcard\.h>|<gtk/|<gdk/|<c
 fi
 echo "[Firewall] Gates 1-4 GREEN (Zone 1, Zone 2, Zone 3A & Zone 3B Linux pure)"
 
+echo "[i18n] Generating and compiling embedded localization dictionaries..."
+mkdir -p "$MESON_DIR"
+if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT_DIR/po/generate_translations.py" ]; then
+  python3 "$ROOT_DIR/po/generate_translations.py"
+fi
+rm -rf "$MESON_DIR/locale"
+EMBEDDED_LANGS=""
+LOCALE_XML_ENTRIES=""
+for po in "$ROOT_DIR"/po/*.po; do
+  [ -f "$po" ] || continue
+  lang="$(basename "$po" .po)"
+  mkdir -p "$MESON_DIR/locale/${lang}"
+  msgfmt "$po" -o "$MESON_DIR/locale/${lang}/xway48.mo"
+  EMBEDDED_LANGS="${EMBEDDED_LANGS:+${EMBEDDED_LANGS}:}${lang}"
+  LOCALE_XML_ENTRIES="${LOCALE_XML_ENTRIES}    <file compressed=\"true\">locale/${lang}/xway48.mo</file>\n"
+done
+echo "[i18n] Encoded binary languages: ${EMBEDDED_LANGS}"
+awk -v entries="$LOCALE_XML_ENTRIES" '
+  /<gresource prefix="\/io\/github\/sergiomelas\/xway48">/ { print; printf "%s", entries; next }
+  { print }
+' "$ROOT_DIR/data/xway48.gresource.xml" > "$MESON_DIR/xway48.gresource.xml"
+
 # Build via Meson + Ninja in isolated scratch builddir/
 if [ ! -f "$MESON_DIR/build.ninja" ]; then
-  meson setup "$MESON_DIR" --buildtype=release
+  meson setup "$MESON_DIR" --buildtype=release -Dembedded_langs="$EMBEDDED_LANGS"
 else
-  meson configure "$MESON_DIR" --buildtype=release >/dev/null
+  meson configure "$MESON_DIR" --buildtype=release -Dembedded_langs="$EMBEDDED_LANGS" >/dev/null
 fi
 
 ninja -C "$MESON_DIR"

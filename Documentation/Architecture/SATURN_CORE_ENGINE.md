@@ -2,7 +2,7 @@
 
 > **Canonical Specification for Zone 1 — The 100% OS- & Display-Agnostic HP 48SX/48GX Saturn Emulator Core (`src/core/` ➔ `libx48core.a`)**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-CORE-002` • **Revision `2.1`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Purified Core, 200 Hz PI-DPLL, 8192 Hz Wall-Clock Lock & Win32 Binary I/O)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-CORE-002` • **Revision `2.2`** (`2026-11-28` • `MOC-0.0.4-CORE-002` — Per-ROM Persistent State Slots, Quit Save Policy, Atomic RAM Snapshot & Single-Instance Entry Guard)  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [HAL_FRONTEND_GTK3.md](HAL_FRONTEND_GTK3.md) • [HAL_AUDIO_AND_IO.md](HAL_AUDIO_AND_IO.md)
 
 ---
@@ -129,3 +129,4 @@ stateDiagram-v2
 2. **Binary State Format Compatibility (`init.c`):** Saved state files are always stamped with `X48_STATE_VER = 0.6.4` (`>= 0.4.0`), completely decoupled from XWay48's own application version (`0.0.1`, `0.1.0`, etc.), preventing `read_files()` from misinterpreting modern states as 1994 `0.3.x` structs and guaranteeing 100% binary interoperability with classic `x48`.
 3. **ROM Detection & Win32 CRT Binary I/O (`romio.c`, `init.c`, `dump2rom.c`, `mkcard.c`):** Fixed upstream assignment typo `four[1] = 0x49` $\rightarrow$ `four[1] == 0x49`. All binary `fopen()` calls strictly use `"rb"` / `"wb"` (preventing Win32 CRT `0x1A` EOF truncation and `0x0A` CRLF corruption) with balanced `fclose(fp)` (preventing Windows file-locking errors on `ram`).
 4. **64-Bit Timer & 200 Hz PI-DPLL Safety (`timer.c`, `emulate.c`):** Uses `llabs((long long)adj_time)` to prevent 32-bit truncation, locks `Timer 1`/`Timer 2` directly to 8192 Hz host wall time (`0.0 s` drift), and paces active execution via a 200 Hz sleep-controlled PI-DPLL (`x48_pll_reset()` on `SHUTDN` wake and hot ROM switch).
+5. **Per-ROM Content-Hashed State Slots & Non-Destructive Snapshots (`init.c`, `core_input.c`, `main_xway48.c`):** Every ROM is hashed (FNV-1a 64-bit over unpacked nibbles) to an isolated slot `<data_dir>/states/<sx|gx>-<hash>/{hp48,ram,port1,port2}` while keeping `<data_dir>/{rom,hp48,ram}` synced to the active ROM. Switching ROMs preserves each calculator's RAM independently and resyncs `Timer 1`/`Timer 2` to live host wall clock on restore. `main_xway48.c` acquires `x48_hal_acquire_single_instance()` before `init_emulator()` so concurrent launches cannot corrupt `ram`/`hp48`. `x48_core_snapshot_{save,restore}()` provides an atomic in-RAM save/restore barrier for the non-destructive Easter Egg.

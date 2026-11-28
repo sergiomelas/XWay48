@@ -46,14 +46,18 @@ namespace X48Hal {
     public void core_release_all_keys ();
     [CCode (cname = "x48_core_request_quit")]
     public void core_request_quit ();
+    [CCode (cname = "x48_core_request_quit_ex")]
+    public void core_request_quit_ex (bool save_state);
     [CCode (cname = "x48_core_save_state")]
     public void core_save_state ();
     [CCode (cname = "x48_core_warm_reset")]
     public void core_warm_reset ();
     [CCode (cname = "x48_core_cold_reset")]
     public void core_cold_reset ();
+    [CCode (cname = "x48_core_rom_has_saved_state")]
+    public bool core_rom_has_saved_state (string rom_path);
     [CCode (cname = "x48_core_load_rom")]
-    public bool core_load_rom (string rom_path, out Model out_model);
+    public bool core_load_rom (string rom_path, bool save_current, out Model out_model);
     [CCode (cname = "x48_core_get_throttle")]
     public bool core_get_throttle ();
     [CCode (cname = "x48_core_set_throttle")]
@@ -62,6 +66,14 @@ namespace X48Hal {
     public void core_get_version ([CCode (array_length_type = "size_t")] uint8[] out_buf);
     [CCode (cname = "x48_core_get_stack_top")]
     public bool core_get_stack_top ([CCode (array_length_type = "size_t")] uint8[] out_buf);
+    [CCode (cname = "x48_core_snapshot_save")]
+    public bool core_snapshot_save ();
+    [CCode (cname = "x48_core_snapshot_restore")]
+    public void core_snapshot_restore ();
+    [CCode (cname = "x48_core_is_idle")]
+    public bool core_is_idle ();
+    [CCode (cname = "x48_core_get_kbd_scans")]
+    public uint32 core_get_kbd_scans ();
     [CCode (cname = "x48_resolve_state_dir")]
     public void resolve_state_dir ([CCode (array_length_type = "size_t")] uint8[] out_path);
 
@@ -80,6 +92,8 @@ namespace X48Hal {
     public bool download_file (string url, string dst_path);
     [CCode (cname = "x48_hal_extract_zip")]
     public bool extract_zip (string zip_path, string dst_dir);
+    [CCode (cname = "x48_hal_open_uri")]
+    public bool open_uri (string uri);
 }
 
 [CCode (cheader_filename = "x48_faceplate_data.h")]
@@ -113,4 +127,10 @@ namespace X48Native {
 
     [CCode (cname = "x48_native_render_app_icon")]
     public Gdk.Pixbuf render_app_icon (int size);
+
+    [CCode (cname = "x48_i18n_init")]
+    public void i18n_init ();
+
+    [CCode (cname = "x48_i18n_get")]
+    public unowned string i18n_get (string msgid);
 }

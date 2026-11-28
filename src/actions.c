@@ -98,6 +98,8 @@ int		got_alarm;
 
 int		conf_bank1 = 0x00000;
 int		conf_bank2 = 0x00000;
+volatile int	x48_core_in_shutdown = 0;
+volatile uint32_t x48_kbd_scan_count = 0;
 
 void
 #ifdef __FunctionProto__
@@ -117,6 +119,8 @@ do_in()
   for (i = 0; i < 9; i++)
     if (out & (1 << i))
       in |= saturn.keybuf.rows[i];
+  if (in != 0)
+    x48_kbd_scan_count++;
 #ifdef DEBUG_INOUT
   fprintf(stderr, "saturn.OUT=%.3x, saturn.IN=%.4x\n", out, in);
 #endif
@@ -612,6 +616,7 @@ do_shutdown()
   else
     wake = 0;
 
+  x48_core_in_shutdown = 1;
   do {
 
     interrupt_called = 0;
@@ -677,6 +682,7 @@ do_shutdown()
         wake = 1;
       }
   } while (wake == 0);
+  x48_core_in_shutdown = 0;
 
   stop_timer(IDLE_TIMER);
   start_timer(RUN_TIMER);

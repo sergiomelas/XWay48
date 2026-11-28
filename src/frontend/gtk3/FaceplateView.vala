@@ -20,6 +20,9 @@ namespace XWay48 {
 
         public X48Hal.Model model { get; set; default = X48Hal.Model.SX; }
         public bool event_occurred { get; set; default = false; }
+        public bool demo_active { get; set; default = false; }
+        public bool is_busy { get { return (current_annunciators & X48Hal.ANN_BUSY) != 0; } }
+        public bool is_alpha { get { return (current_annunciators & X48Hal.ANN_ALPHA) != 0; } }
 
         private Cairo.ImageSurface lcd_surface;
         private AnnGlyph[] ann_glyphs;
@@ -34,6 +37,7 @@ namespace XWay48 {
 
         public signal void lcd_right_clicked ();
         public signal void bezel_drag_requested (Gdk.EventButton ev);
+        public signal void demo_interrupt_requested ();
 
         public FaceplateView (X48Hal.Model initial_model) {
             this.model = initial_model;
@@ -398,6 +402,11 @@ namespace XWay48 {
         }
 
         private bool on_button_press (Gdk.EventButton ev) {
+            if (demo_active) {
+                demo_interrupt_requested ();
+                return true;
+            }
+
             if (ev.button == 3 && ev.type == Gdk.EventType.BUTTON_PRESS) {
                 if (hit_test_lcd (ev.x, ev.y)) {
                     lcd_right_clicked ();

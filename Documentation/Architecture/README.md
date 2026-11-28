@@ -3,7 +3,7 @@
 > **Canonical Top-Level Engineering Blueprint for the Unified 3-OS / 7-Platform XWay48 HP 48 Saturn Emulator**  
 > **Pedigree:** Classic `x48` (Legacy X11/Xlib — Eddie C. Dost / G. Allen Morris III) ➔ **XWay48** (Native Wayland GTK3 + Cairo + PangoCairo: KWin / Mutter / Labwc) ➔ Unified Multi-OS Engine (**Linux** / **FreeBSD** / **Windows `7 ⟷ 11+`**)  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-MASTER-001` • **Revision `2.1`** (`2026-11-28` • **`MOC-0.0.1-HAL-001`** Deep 3-Zone Dichotomic HAL Topology + Modular Vala Zone 3A Frontend + 200 Hz PI-DPLL)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-MASTER-001` • **Revision `2.2`** (`2026-11-28` • **`MOC-0.0.4-ARCH-002`** M4 Finalization: Monolithic `GResource` i18n/Offline Illustrated Guide, Compact Preferences, Per-ROM RAM Slots, 3-OS Single-Instance & Legacy Upstream Archive)  
 > **Unified Brand & Executables:** **XWay48** (`build/linux/xway48` on Linux • `build/bsd/xway48` on FreeBSD • `build/windows/xway48.exe` on Windows `7 ⟷ 11+`)  
 > **Quick Links:** [User Guide (`USER_GUIDE.md`)](../USER_GUIDE.md) • [Historic X11 Audit](../Historic/x48_x11_to_wayland_report_en.md) • [Builders Guide](../../builders/README.md) • [Prebuilt Deliverables](../../build/README.md) • [Lifetime Bug Register](../../FAT/XWAY48_LIFETIME_BUG_REGISTER.md)
 
@@ -46,6 +46,7 @@ Every structural change in XWay48 is governed under **ISA-88 Management of Chang
 | **`1.0`** | `2026-11-28` | Sergio Melas | Initial `MOC-0.1.0-ARCH-001` Design-Before-Build baseline for Linux Wayland M0–M2 bring-up (`x48_frontend.h`, GTK3 + Cairo + PangoCairo). |
 | **`2.0`** | `2026-11-28` | Sergio Melas | **`MOC-0.0.1-HAL-001` Deep 3-Zone Multi-OS Topology:** Partitioned Zone 2 into **4 pure C11 boundary translator headers** (`x48_display_hal.h`, `x48_audio_hal.h`, `x48_serial_hal.h`, `x48_runtime_hal.h` + umbrella `x48_frontend.h`), formally split Zone 3 into **Zone 3A (Shared Portable GTK3/Cairo/PangoCairo UI)** + **Zone 3B (`hal/Linux/`)** + **Zone 3C (`hal/BSD/`)** + **Zone 3D (`hal/Windows/`)**, added full Mermaid architecture/sequence/state diagrams across all 7 specs, and formalized the 6-Gate Dual-Zone HAL Purity Firewall. |
 | **`2.1`** | `2026-11-28` | Sergio Melas | **M3 Completion Sync:** Modularized Zone 3A into Vala (`XWay48Frontend.vala`, `FaceplateView.vala`, `RomManager.vala`, `Settings.vala`, `AboutDialog.vala`, `vapi/x48_hal.vapi`) + thin C11 helper `x48_faceplate_data.{h,c}`, added `Gtk.Application` + `GLib.Menu` Global Menu, official Wayland `gdk_wayland_window_announce_csd/ssd()`, 200 Hz PI-DPLL (`x48_hal_sleep_ns`), exact 8192 Hz wall-clock T1/T2 timers, and `xway48-*` packaged CLI namespacing. |
+| **`2.2`** | `2026-11-28` | Sergio Melas | **M4 Finalization (`MOC-0.0.4-ARCH-002`):** Added 3-OS Single-Instance kernel lock (`flock` / `CreateMutexW`), content-hashed per-ROM RAM state slots (`states/<sx\|gx>-<hash>/`), compact `File → Preferences…` (`PreferencesDialog.vala`) & streamlined `File \| Edit \| Help` menu, monolithic 8-language `GResource` i18n (`x48_i18n.{h,c}`, `po/`), offline-illustrated 31-chapter `UserGuide.vala` (embedding 58 headless LCD PNGs + `alpha_banner.jpg`), non-destructive `EasterEgg.vala`, and archived legacy `x48` Autotools/X11 files into `Documentation/Historic/x48_upstream/`. |
 
 ### 1.2 Zero-Hack Engineering Mandate (Official APIs & Typed Contracts Only)
 
@@ -305,7 +306,8 @@ xway48/
 │       ├── audio_win32.c           # WinMM / Beep worker thread + QueryPerformanceCounter
 │       ├── serial_win32.c          # Clean Win32 serial stub / future Named Pipe bridge
 │       └── runtime_win32.c         # QPC, GetSystemTimeAsFileTime, _mkdir, signal, %USERPROFILE%
-├── data/                           # Desktop integration assets (xway48.desktop, xway48.svg)
+├── data/                           # Desktop assets & GResource bundle (xway48.desktop, xway48.svg, alpha_banner.jpg, xway48.gresource.xml)
+├── po/                             # Zero-hardcode Python i18n generator & 8-language catalog (en, ca, de, es, fr, it, uk, zh_CN)
 ├── builders/                       # 1:1 Per-OS Non-Interactive Builders
 │   ├── README.md                   # Builder matrix & quick commands
 │   ├── linux/                      # BuildBin.sh, BuildDeb.sh, BuildRpm.sh
@@ -317,11 +319,12 @@ xway48/
 │   ├── bsd/                        # xway48, dump2rom, mkcard, checkrom, .pkg
 │   └── windows/                    # xway48.exe (Zero-DLL), XWay48-<ver>-Setup.exe
 ├── Changelogs/                     # Per-milestone technical changelogs (CHANGELOG_v*.md)
-├── FAT/                            # ISA-88 3-Compositor/7-Platform FAT Templates & Lifetime Bug Register
+├── FAT/                            # ISA-88 3-Compositor/7-Platform FAT Protocols, Test Helpers & Lifetime Bug Register
 └── Documentation/
-    ├── USER_GUIDE.md               # End-user manual & keyboard reference
+    ├── USER_GUIDE.md               # 31-chapter illustrated end-user manual & verified command dictionary
+    ├── User Guide Generated Pictures/ # 58 lossless headless LCD PNGs, provenance README.md & Scraper Code/
     ├── Architecture/               # Living ISA-88 Architecture Specification Suite (7 .md specs)
-    └── Historic/                   # Upstream x48 X11-to-Wayland forensic audit archive
+    └── Historic/                   # Upstream x48 X11-to-Wayland audit & archived legacy x48_upstream/ sources
 ```
 
 ### 4.3 Dichotomic Separation: Zone 1 Core vs. Zone 2 Translators vs. Zone 3 Drivers
@@ -366,7 +369,8 @@ xway48/
 - [x] **M1 (`902552b`):** Saturn Core X11 excision (`libx48core.a`), GCC 16 fixes, `0.6.4` state compatibility, real-time Timer 1 fix & first live native Wayland GTK3 LCD + Smart Hybrid keyboard.
 - [x] **M2 (`bba18e6`):** Full interactive 49-button HP 48SX & HP 48GX Cairo + PangoCairo faceplate, inverse mouse hit-testing, HiDPI scaling & flush 1:2 aspect-ratio snap.
 - [x] **M3 (`MOC-0.0.1-HAL-001`):** Split Zone 2 into 4 pure C11 headers (`x48_{display,audio,serial,runtime}_hal.h`), purified remaining POSIX calls out of Zone 1, modularized Zone 3A into Vala (`XWay48Frontend`, `FaceplateView`, `RomManager`, `Settings`, `AboutDialog`), added 200 Hz PI-DPLL + exact 8192 Hz T1/T2 wall-clock lock, completed Zone 3B (`hal/Linux/`), Zone 3C (`hal/BSD/`), and Zone 3D (`hal/Windows/`), and verified all 7 builder scripts (`BuildDeb`, `BuildRpm`, `BuildPkg`, `BuildNsis`) with 6-Gate HAL Purity Firewall GREEN.
-- [ ] **M4 (Qualification):** Live multi-compositor & multi-OS ISA-88 FAT sign-off across all 7 platforms.
+- [x] **M4 (`v0.0.4` — Interface & Backend Gluing and Finalization):** Consolidated `File → Preferences…` & `File | Edit | Help`, added 3-OS Single-Instance lock, per-ROM FNV-1a hashed RAM state slots, monolithic 8-language `GResource` i18n (`100/100`), non-destructive `EasterEgg`, complete 31-chapter offline-illustrated `USER_GUIDE.md` with 58 reproducible headless LCD PNGs, archived legacy upstream `x48` Autotools/X11 files into `Documentation/Historic/x48_upstream/`, and synced all 3-OS `0.0.4` deliverables.
+- [ ] **M5 (Qualification):** Live multi-compositor & multi-OS ISA-88 FAT sign-off across all 7 platforms.
 
 ### 6.3 Automated 6-Gate Dual-Zone HAL Purity Firewall (Enforced in All Builders)
 

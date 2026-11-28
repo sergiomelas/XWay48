@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/sergiomelas/xway48/doc">
+    <file compressed="true">USER_GUIDE.md</file>
+    <file alias="alpha_banner.jpg">data/alpha_banner.jpg</file>
+    <file>User Guide Generated Pictures/ch06_rpn_step1_inputs.png</file>
+    <file>User Guide Generated Pictures/ch06_rpn_step2_result.png</file>
+    <file>User Guide Generated Pictures/ch08_interactive_stack.png</file>
+    <file>User Guide Generated Pictures/ch08_stack_step1_before.png</file>
+    <file>User Guide Generated Pictures/ch08_stack_step2_rot_depth.png</file>
+    <file>User Guide Generated Pictures/ch09_object_types.png</file>
+    <file>User Guide Generated Pictures/ch09_tagged_bytes_mem.png</file>
+    <file>User Guide Generated Pictures/ch10_algebraic_eval_num.png</file>
+    <file>User Guide Generated Pictures/ch10_directories_path.png</file>
+    <file>User Guide Generated Pictures/ch11_math_prob_frac.png</file>
+    <file>User Guide Generated Pictures/ch11_user_defined_fn.png</file>
+    <file>User Guide Generated Pictures/ch12_complex_rect_polar.png</file>
+    <file>User Guide Generated Pictures/ch12_vectors_dot_cross.png</file>
+    <file>User Guide Generated Pictures/ch13_units_step1_catalog.png</file>
+    <file>User Guide Generated Pictures/ch13_units_step2_convert.png</file>
+    <file>User Guide Generated Pictures/ch14_binary_hex_bitwise.png</file>
+    <file>User Guide Generated Pictures/ch15_custom_cst_menu.png</file>
+    <file>User Guide Generated Pictures/ch16_eqw_step1_stack.png</file>
+    <file>User Guide Generated Pictures/ch16_eqw_step2_2d_view.png</file>
+    <file>User Guide Generated Pictures/ch17_solve_root_cmd.png</file>
+    <file>User Guide Generated Pictures/ch17_solve_step1_solvr.png</file>
+    <file>User Guide Generated Pictures/ch17_solve_step2_solved.png</file>
+    <file>User Guide Generated Pictures/ch18_pict_grob_draw.png</file>
+    <file>User Guide Generated Pictures/ch18_plot_conic_ellipse.png</file>
+    <file>User Guide Generated Pictures/ch18_plot_func_step1_menu.png</file>
+    <file>User Guide Generated Pictures/ch18_plot_func_step2_cubic.png</file>
+    <file>User Guide Generated Pictures/ch18_plot_param_fig8.png</file>
+    <file>User Guide Generated Pictures/ch18_plot_polar_cardioid.png</file>
+    <file>User Guide Generated Pictures/ch18_plot_truth_hyperbola.png</file>
+    <file>User Guide Generated Pictures/ch19_matrix_step1_writer.png</file>
+    <file>User Guide Generated Pictures/ch19_matrix_step2_solve.png</file>
+    <file>User Guide Generated Pictures/ch20_prob_utpn.png</file>
+    <file>User Guide Generated Pictures/ch20_stat_step1_lr.png</file>
+    <file>User Guide Generated Pictures/ch20_stat_step2_scatter.png</file>
+    <file>User Guide Generated Pictures/ch21_algebra_isol_expan.png</file>
+    <file>User Guide Generated Pictures/ch21_calculus_deriv_taylr_int.png</file>
+    <file>User Guide Generated Pictures/ch22_date_time_math.png</file>
+    <file>User Guide Generated Pictures/ch23_rpl_program_bytes.png</file>
+    <file>User Guide Generated Pictures/ch24_cookbook_fib.png</file>
+    <file>User Guide Generated Pictures/ch25_io_iopar_ports.png</file>
+    <file>User Guide Generated Pictures/ch26_sx_modes_version.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_3d_pcontour.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_3d_slopefield.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_3d_step1_form.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_3d_step2_saddle.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_chars_browser.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_choose_dialog.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_eqnlib_step1_domains.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_eqnlib_step2_ohmslaw.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_flag_browser.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_input_form_plot.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_lists_seq_sort.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_modes_form.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_msgbox_dialog.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_proot_egvl_fft.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_tvm_step1_menu.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_tvm_step2_solved.png</file>
+    <file>User Guide Generated Pictures/ch27_gx_version_mem.png</file>
+  </gresource>
+  <gresource prefix="/io/github/sergiomelas/xway48/meta">
+    <file compressed="true">VERSION</file>
+  </gresource>
+  <gresource prefix="/io/github/sergiomelas/xway48">
+  </gresource>
+</gresources>

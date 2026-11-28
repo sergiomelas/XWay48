@@ -61,6 +61,8 @@
 
 #include "global.h"
 
+#include <stdbool.h>
+#include <stddef.h>
 #include "hp48.h"
 
 extern void		push_return_addr __ProtoType__((long addr));
@@ -69,6 +71,17 @@ extern long		pop_return_addr __ProtoType__((void));
 extern void		init_annunc __ProtoType__((void));
 
 extern void		init_saturn __ProtoType__((void));
+
+extern void		x48_compute_rom_slot_id(const unsigned char *rom_nibbles,
+                                                size_t nibbles_len, int is_gx,
+                                                char *out_id, size_t out_sz);
+extern void		x48_get_rom_slot_dir(const char *slot_id,
+                                             char *out_dir, size_t out_sz);
+extern int		x48_read_state_from_dir(const char *dir);
+extern int		x48_write_state_to_dir(const char *dir, int include_rom);
+extern int		x48_save_current_slot(void);
+extern int		x48_write_active_files_only(void);
+extern bool		x48_core_should_save_on_exit(void);
 
 extern void		check_timer __ProtoType__((void));
 

@@ -1,6 +1,6 @@
 [Release]
-Version=0.0.3
-Decoration=M3 Bring-Up
+Version=0.0.4
+Decoration=M4 Finalization
 Year=2026
 ProgramName=XWay48
 CopyrightHolder=Sergio Melas
@@ -14,7 +14,7 @@ PartiallySupportedCompositors=wlroots-compatible compositors
 
 [Credits]
 TabTitle=🚀 XWay48 (2026)
-Groups=lead
+Groups=lead;translators
 
 [Credits:lead]
 Heading=Lead Architect/Programmer
@@ -22,4 +22,12 @@ Layout=stacked
 Author1=Sergio Melas <sergiomelas@gmail.com>
 Documenter1=Sergio Melas <sergiomelas@gmail.com>
 Artist1=Sergio Melas <sergiomelas@gmail.com>
-Entry1=Sergio Melas | Wayland HAL, Core Engine, Multi-OS Architecture & GTK3 UI | https://github.com/sergiomelas | sergiomelas@gmail.com
+Entry1=Sergio Melas | Wayland HAL, 3-Zone Core Engine, Multi-OS Architecture & Vala GTK3 UI | https://github.com/sergiomelas | sergiomelas@gmail.com
+
+[Credits:translators]
+Heading=Translated by
+Layout=inline
+Entry1=Sergio Melas | English, Italiano, Español, Français, Català | https://github.com/sergiomelas
+Entry2=史有虎 (IFtiger-hu) | 简体中文 (zh_CN) | https://github.com/IFtiger-hu-hub
+Entry3=Renate Schwiedernoch (@reni001) | Deutsch (de) | https://github.com/reni001
+Entry4=Michailo Buchko (@Gabenoh) | Українська (uk) | https://github.com/Gabenoh

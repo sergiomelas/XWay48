@@ -75,7 +75,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **`hal/Windows/audio_win32.c`** | `x48_audio_hal.h` | `CreateThread`, `QueryPerformanceCounter`, `QueryPerformanceFrequency`, `Beep` / `WinMM` |
 | **`hal/Windows/serial_win32.c`** | `x48_serial_hal.h` | Clean non-blocking stub (future Named Pipe `\\.\pipe\xway48-wire` / COM port) |
-| **`hal/Windows/runtime_win32.c`** | `x48_runtime_hal.h` | `QueryPerformanceCounter`, `timeBeginPeriod(1)` + `Sleep`, `GetSystemTimeAsFileTime`, `_mkdir`, `signal(SIGINT/SIGTERM)`, in-process **`WinHTTP`** (`WINHTTP.DLL`) + **`zlib`** ZIP extraction (zero child processes), `g_libintl_*` static bridge |
+| **`hal/Windows/runtime_win32.c`** | `x48_runtime_hal.h` | `QueryPerformanceCounter`, `timeBeginPeriod(1)` + `Sleep`, `GetSystemTimeAsFileTime`, `_mkdir`, `signal(SIGINT/SIGTERM)`, in-process **`WinHTTP`** (`WINHTTP.DLL`) + **`zlib`** ZIP extraction (zero child processes), `CreateMutexW` single-instance lock, `PathCreateFromUrlW` + **`ShellExecuteW`** native URI/folder opener (zero `gspawn-win64-helper.exe`), `g_libintl_*` static bridge |
 | **`hal/Windows/xway48.rc` & `xway48.manifest`** | PE32+ Resources | Per-Monitor V2 HiDPI + UTF-8 + Win 7–11 manifest (`1 24`), 7-resolution `xway48.ico` (`101 ICON`), `VS_VERSION_INFO` compiled via `x86_64-w64-mingw32-windres` |
 
 ---

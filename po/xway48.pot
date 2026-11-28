@@ -1,0 +1,461 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR Sergio Melas <sergiomelas@gmail.com>
+# This file is distributed under the same license as the xway48 package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: xway48 0.0.4\n"
+"Report-Msgid-Bugs-To: sergiomelas@gmail.com\n"
+"POT-Creation-Date: 2026-11-28 15:51+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/frontend/gtk3/AboutDialog.vala:89 src/frontend/gtk3/AboutDialog.vala:169
+msgid "Lead Architect/Programmer"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:91
+msgid "Translated by"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:160
+#: src/frontend/gtk3/AboutDialog.vala:173
+msgid "Documented & Packaged by"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:224
+#, c-format
+msgid "About %s"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:281
+#, c-format
+msgid "%s — Native Wayland & Multi-OS HP 48SX / HP 48GX Saturn Emulator.\n"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:282
+#, c-format
+msgid "Supported operating systems: %s\n"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:283
+#, c-format
+msgid "Fully supported compositors: %s\n"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:284
+#, c-format
+msgid "Partially supported compositors: %s"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:294
+msgid "Website"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:316
+msgid "This program comes with absolutely no warranty."
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:317
+msgid "GNU General Public License, version 3 or later"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:334
+msgid "About"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:371
+msgid "Original x48 Author"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:374
+msgid "Upstream Maintainer"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:376
+msgid "Upstream Tribute"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:377
+msgid ""
+"Modernized for native Wayland, FreeBSD & Windows from the classic X11 x48 "
+"project (GPL)."
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:390
+msgid "Credits"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:442
+msgid "License"
+msgstr ""
+
+#: src/frontend/gtk3/AboutDialog.vala:456
+#: src/frontend/gtk3/PreferencesDialog.vala:192
+msgid "_Close"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:25
+msgid "XWay48 Preferences"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:61
+msgid "State & RAM Persistence"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:68
+msgid "On ROM switch:"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:78
+msgid "Save current RAM automatically"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:79
+#: src/frontend/gtk3/PreferencesDialog.vala:100
+msgid "Ask every time"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:80
+msgid "Discard unsaved changes"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:89
+msgid "On exit:"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:99
+msgid "Save RAM automatically"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:101
+msgid "Quit without saving"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:118
+msgid "Display, CPU & Audio"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:123
+msgid "Frameless mode (right-click LCD also toggles)"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:130
+msgid "Throttle CPU (200 Hz real hardware PLL)"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:137
+msgid "Mute beeper audio"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:152
+msgid "Serial / Wire I/O"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:159
+msgid "Wire PTY:"
+msgstr ""
+
+#: src/frontend/gtk3/PreferencesDialog.vala:173
+msgid "IR Device:"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:195
+#, c-format
+msgid "Could not download %s (check network connection)."
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:203
+msgid "Downloaded archive could not be extracted."
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:213
+msgid "Download HP 48 ROMs from hpcalc.org"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:216 src/frontend/gtk3/RomManager.vala:321
+#: src/frontend/gtk3/XWay48Frontend.vala:486
+#: src/frontend/gtk3/XWay48Frontend.vala:526
+#: src/frontend/gtk3/XWay48Frontend.vala:697
+msgid "_Cancel"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:217
+msgid "_Download & Install"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:229
+msgid ""
+"Download official HP 48 ROM archives directly from hpcalc.org\n"
+"and install them into your XWay48 ROM library:"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:235
+msgid "HP 48GX — Revision R (gxrom-r.zip, 321 KB)"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:239
+msgid "HP 48SX — Revision J (sxrom-j.zip, 187 KB)"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:266
+msgid "Downloading HP 48GX (Rev R) from hpcalc.org…"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:278
+msgid "Downloading HP 48SX (Rev J) from hpcalc.org…"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:296
+msgid "Partial ROM Download"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:296
+msgid "ROM Download Failed"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:317
+msgid "XWay48 — HP 48 ROM Setup"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:322
+msgid "Import _Local File…"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:323
+msgid "_Download from hpcalc.org…"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:334
+msgid "No HP 48 ROM Found"
+msgstr ""
+
+#: src/frontend/gtk3/RomManager.vala:339
+msgid ""
+"XWay48 requires an HP 48SX or HP 48GX ROM image to boot.\n"
+"\n"
+"• Download & Auto-Install official HP 48GX (Rev R) / 48SX (Rev J) ROMs from "
+"hpcalc.org\n"
+"• Or import an existing ROM file (.rom / sxrom-j / gxrom-r / .zip) from your "
+"computer."
+msgstr ""
+
+#: src/frontend/gtk3/UserGuide.vala:70
+#, c-format
+msgid "Embedded User Guide resource missing: %s"
+msgstr ""
+
+#: src/frontend/gtk3/UserGuide.vala:532
+#, c-format
+msgid "Unable to open User Guide: %s"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:234
+msgid "_Save State"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:239
+msgid "S_witch ROM"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:243
+msgid "_Warm Reset"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:244
+msgid "_Cold Reset (Initialize Memory)"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:248
+msgid "_Preferences…"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:249
+msgid "_Open State Folder"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:250
+msgid "_Quit"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:252
+msgid "_File"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:256
+msgid "_Copy Stack Level 1"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:257
+msgid "_Paste Numbers"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:258
+msgid "_Edit"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:262
+msgid "_User Guide…"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:263
+msgid "_Keyboard Shortcuts…"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:264
+msgid "_About XWay48"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:265
+msgid "_Help"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:482
+msgid "Save calculator RAM state before quitting?"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:485
+#, c-format
+msgid ""
+"Your current %s RAM and registers will be preserved for the next launch and "
+"across ROM switches."
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:487
+msgid "_Quit Without Saving"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:488
+msgid "_Save & Quit"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:517
+msgid "Switch ROM?"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:521
+#, c-format
+msgid ""
+"Target ROM: %s\n"
+"\n"
+"A saved RAM state was found for this ROM and will be restored "
+"automatically.\n"
+"Do you want to save the current calculator RAM before switching?"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:524
+#, c-format
+msgid ""
+"Target ROM: %s\n"
+"\n"
+"No saved state exists yet for this ROM (it will start with a fresh boot).\n"
+"Do you want to save the current calculator RAM before switching?"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:527
+msgid "_Don't Save & Switch"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:528
+msgid "_Save & Switch"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:543
+msgid "Failed to load HP 48 ROM image"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:545
+#, c-format
+msgid ""
+"The file could not be parsed as a valid HP 48SX or HP 48GX ROM:\n"
+"%s"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:573
+msgid "Installed ROMs"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:577
+msgid "_Download ROMs from hpcalc.org…"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:578
+msgid "_Import Local ROM File…"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:604
+msgid "Cold Reset (Initialize Memory)?"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:606
+msgid ""
+"This clears calculator RAM and reboots from the loaded ROM (same as --"
+"initialize)."
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:659
+msgid "XWay48 Keyboard Shortcuts"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:662
+msgid "0–9, . + - * /   Digits & operators (PC Shift stays pure)\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:663
+msgid "Enter / Return   ENTER\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:664
+msgid "BackSpace / Del  DROP/BS and DEL\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:665
+msgid "Escape           ON / CANCEL\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:666
+msgid "F1 – F6          Soft menu keys A – F\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:667
+msgid "Arrow Keys       Cursor Up / Down / Left / Right\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:668
+msgid "Tab              NXT\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:669
+msgid "[ or Left Ctrl   Orange / Purple Left-Shift\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:670
+msgid "] or Right Ctrl  Blue / Green Right-Shift\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:671
+msgid "Alt              Alpha (then A–Z to type)\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:672
+msgid "Right-Click LCD  Toggle Frameless Mode\n"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:673
+msgid "Ctrl+Shift+Q     Save state & quit"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:696
+msgid "Select HP 48SX or HP 48GX ROM Image (e.g. sxrom-j / gxrom-r)"
+msgstr ""
+
+#: src/frontend/gtk3/XWay48Frontend.vala:697
+msgid "_Open"
+msgstr ""

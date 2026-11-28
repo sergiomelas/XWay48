@@ -2,7 +2,7 @@
 
 > **Canonical Specification for Zone 2 (`hal/Interfaces/x48_display_hal.h`) & Zone 3A Shared Portable Modular Vala + GTK3 + Cairo + PangoCairo Frontend (`src/frontend/gtk3/`)**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-FE-003` • **Revision `2.3`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Modular Vala Zone 3A, 3D Keycaps, In-Memory Cairo App Icon & `MIN_SIZE | ASPECT` Maximize Contract)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-FE-003` • **Revision `2.5`** (`2026-11-28` • `MOC-0.0.4-FE-003` — Monolithic `GResource` i18n/Guide/58 Offline LCD PNGs/Banner/VERSION, Compact `File → Preferences…`, Per-ROM State UI, Single-Instance Focus & Non-Destructive Easter Egg)  
 > **Target Platforms (7):** Linux (`KWin`, `Mutter`, `Labwc`) • FreeBSD (`KWin`, `Mutter`, `Labwc`) • Windows (`7 ⟷ 11+` Win32/DWM)  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [SATURN_CORE_ENGINE.md](SATURN_CORE_ENGINE.md) • [HAL_AUDIO_AND_IO.md](HAL_AUDIO_AND_IO.md)
 
@@ -32,27 +32,34 @@ Zone 3A (`src/frontend/gtk3/`) communicates with Zone 1 (`src/core/`) **exclusiv
 | `x48_fe_poll_events()` / `x48_fe_wait_event(ms)` | Core $\rightarrow$ UI | Cooperative GLib/GTK main-context dispatch (`MainContext.default().iteration()`); zero `SIGALRM`, ~0% idle CPU in `SHUTDN`. |
 | `x48_fe_set_connections(wire, ir)` | Core $\rightarrow$ UI | Stores active wire/IR endpoint names for status display. |
 | `x48_fe_prompt_rom_file(out, size)` | Core $\rightarrow$ UI | Opens the First-Run ROM Setup Wizard (*Download from hpcalc.org…* or *Import Local File…*) when no ROM exists in `<data_dir>/roms/` or legacy `~/.hp48/`. |
+| `x48_fe_notify_running_instance()` | Core $\rightarrow$ UI | Notifies an already-running XWay48 instance via `GLib.Application.activate()` to deiconify and present its window before secondary instance exits cleanly. |
 | `x48_core_key_event(btn, pressed)` | UI $\rightarrow$ Core | Updates `saturn.keybuf.rows[0..8]` and fires `do_kbd_int()` when appropriate. |
 | `x48_core_release_all_keys()` | UI $\rightarrow$ Core | Clears entire key matrix on `focus-out-event` (zero stuck keys after Alt+Tab). |
-| `x48_core_save_state()` / `x48_core_warm_reset()` / `x48_core_cold_reset()` | UI $\rightarrow$ Core | Invoked by `File` / `View` menu actions (*Save State*, *Warm Reset*, *Cold Reset*). |
-| `x48_core_load_rom(path)` | UI $\rightarrow$ Core | Hot-switches or imports an HP 48SX/GX ROM image and restarts cleanly into the new model. |
+| `x48_core_save_state()` / `x48_core_warm_reset()` / `x48_core_cold_reset()` | UI $\rightarrow$ Core | Invoked by `File` menu actions (*Save State*, *Warm Reset*, *Cold Reset*). |
+| `x48_core_rom_has_saved_state(path)` / `x48_core_load_rom(path, save_cur, &model)` | UI $\rightarrow$ Core | Queries per-ROM slot existence and hot-switches HP 48SX/GX ROMs while saving/restoring per-ROM RAM & resyncing host clock. |
+| `x48_core_request_quit_ex(save_state)` | UI $\rightarrow$ Core | Requests clean shutdown honoring the user's `On exit` persistence policy (`save`, `ask`, `discard`). |
 | `x48_core_get_throttle()` / `x48_core_set_throttle(en)` | UI $\rightarrow$ Core | Toggles the 200 Hz Sleep-Controlled PI-DPLL (`True Speed (1x)` vs. `Unthrottled`). |
+| `x48_core_snapshot_save()` / `restore()` / `is_idle()` / `get_kbd_scans()` | UI $\rightarrow$ Core | Atomic in-RAM state snapshot/restore (with PC clock resync) and deterministic Saturn `SHUTDN` + `do_in()` handshake for `EasterEgg.vala`. |
 | `x48_core_get_stack_top()` / `x48_core_get_version()` | UI $\rightarrow$ Core | Reads Level 1 RPL stack string for clipboard copy and `VERSION` for `AboutDialog`. |
 
 ---
 
 ## 2. Zone 3A Modular Vala Rendering & Event Pipeline (Mermaid Architecture)
 
-Zone 3A is decomposed into focused, OS-agnostic Vala modules plus a minimal C11 bridge (`x48_faceplate_data.{h,c}`):
+Zone 3A is decomposed into focused, OS-agnostic Vala modules plus thin ISO C11 bridges (`x48_faceplate_data.{h,c}`, `x48_i18n.{h,c}`) and a standard GLib `GResource` bundle (`data/xway48.gresource.xml` embedding `USER_GUIDE.md`, `58` lossless headless LCD PNG figures, `data/alpha_banner.jpg`, `VERSION`, and compiled `po/*.mo` catalogs in RAM):
 
 | File (`src/frontend/gtk3/`) | Responsibility |
 | :--- | :--- |
-| **`XWay48Frontend.vala`** | `Gtk.Application`, `Gtk.ApplicationWindow`, `GLib.Menu` Global Menu (`File \| Edit \| View \| Help`), official Wayland CSD/SSD frameless toggle, geometry hints, Smart Hybrid keymap, clipboard & DnD. |
-| **`FaceplateView.vala`** | `Gtk.DrawingArea` (`334×672` logical 1:2 canvas), HP 48SX/GX dark graphite chassis, 49 beveled matte-charcoal keys, PangoCairo Unicode typography, `CAIRO_FILTER_NEAREST` LCD, inverse hit-testing, bezel drag-to-move, right-click LCD frameless toggle. |
+| **`XWay48Frontend.vala`** | `Gtk.Application` (unique ID `io.github.sergiomelas.xway48` with `activate` → `present()`), `Gtk.ApplicationWindow`, `GLib.Menu` Global Menu (**`File \| Edit \| Help`**), official Wayland CSD/SSD frameless toggle, geometry hints, Smart Hybrid keymap, clipboard & DnD. |
+| **`FaceplateView.vala`** | `Gtk.DrawingArea` (`334×672` logical 1:2 canvas), HP 48SX/GX dark graphite chassis, 49 beveled matte-charcoal keys, PangoCairo Unicode typography, `CAIRO_FILTER_NEAREST` LCD, inverse hit-testing, bezel drag-to-move, right-click LCD frameless toggle, and top-level demo interrupt interception. |
+| **`PreferencesDialog.vala`** | Compact single-card `File → Preferences…` dialog consolidating **State & RAM Persistence** (`On ROM switch`, `On exit` policies), **Display, CPU & Audio** toggles (`Frameless`, `Throttle CPU`, `Mute beeper`), and **Serial / Wire I/O** read-only endpoints. |
 | **`RomManager.vala`** | `<data_dir>/roms/` library scanner, First-Run Setup Wizard (*Download from hpcalc.org…* `gxrom-r.zip` & `sxrom-j.zip` + *Import Local File…* `.rom`/raw/`.zip`), and dynamic `File → Switch ROM ▸` submenu. |
-| **`Settings.vala`** | Key-file persistence (`~/.config/xway48/settings.ini` on Unix, `%LOCALAPPDATA%\xway48\settings.ini` on Windows) for `frameless`, `throttle`, `mute_beeper`, and window geometry. |
-| **`AboutDialog.vala`** | 3-Tab About Dialog (`About` \| `Credits` with XWay48 2026 & Historic x48 \| `License` GPLv3+) reading `VERSION` via `x48_core_get_version()`. |
-| **`vapi/x48_hal.vapi`** | Pure Vala bindings to Zone 2 `x48_frontend.h` and `x48_faceplate_data.h`. |
+| **`Settings.vala`** | Non-destructive fault-tolerant key-file persistence (`~/.config/xway48/settings.ini` on Unix, `%LOCALAPPDATA%\xway48\settings.ini` on Windows) validating existence, types, enum values (`save`/`ask`/`discard`), and numeric ranges. |
+| **`AboutDialog.vala`** | 3-Tab About Dialog (`About` \| `Credits` dynamically parsed from embedded `VERSION` `[Credits]` groups + Historic x48 \| `License` GPLv3+) and `Ctrl+Alt+Shift+Click` Easter Egg emblem trigger. |
+| **`UserGuide.vala`** | Renders embedded `USER_GUIDE.md` from `GResource` into adaptive dark/light HTML, dynamically extracts all `58` embedded lossless LCD PNGs + `alpha_banner.jpg` into `<cache_dir>/` for 100% offline rendering, and supports system-locale auto-translation via `Help → User Guide…`. |
+| **`EasterEgg.vala`** | Non-destructive looping HP 48SX/48GX demo using pure hardware keys, RPN, native softkeys, deterministic Saturn handshake, act title banners, and wrapped `VERSION` credits (with Pinyin ASCII transliteration). |
+| **`x48_i18n.{h,c}`** | Zero-hardcode monolithic in-memory `.mo` binary search resolver reading `/io/github/sergiomelas/xway48/locale/<lang>/xway48.mo` from `GResource` (8 languages: `en`, `ca`, `de`, `es`, `fr`, `it`, `uk`, `zh_CN`; zero external `/usr/share/locale` files). |
+| **`vapi/x48_hal.vapi`** | Pure Vala bindings to Zone 2 `x48_frontend.h`, `x48_faceplate_data.h`, and `x48_i18n.h`. |
 | **`x48_faceplate_data.{h,c}`** | Thin ISO C11 helper exposing `faceplate_layout.h`, XBM annunciators, RGB24 LCD blit, in-memory Cairo app icon (`x48_native_render_app_icon()`), official `gdk_wayland_window_announce_csd/ssd()` (`#ifdef GDK_WINDOWING_WAYLAND`), and C11 `bool`/`const` ABI shims. |
 | **`faceplate_layout.h`** | Declarative 49-button HP 48SX & HP 48GX logical coordinates, shift legends, and SX `boxed_left` flags. |
 
@@ -114,7 +121,7 @@ XWay48 enforces the `334:672` (`1:2`) faceplate aspect ratio strictly through na
 
 ## 5. ROM Library Manager, First-Run Wizard & Global Menu
 
-- **Global Menu (`Gtk.Application` + `GLib.Menu`):** Exposes standard top-level menus (`File | Edit | View | Help`) that integrate natively with KDE Plasma 6 Global Menu, GNOME, Labwc, and Windows in-window menubars (`show_menubar = !frameless`).
+- **Global Menu (`Gtk.Application` + `GLib.Menu`):** Exposes standard top-level menus (**`File | Edit | Help`**) that integrate natively with KDE Plasma 6 Global Menu, GNOME, Labwc, and Windows in-window menubars (`show_menubar = !frameless`). Display, CPU throttle, audio mute, RAM persistence policies, and Serial PTY info live inside **`File → Preferences…`**.
 - **ROM Library (`<data_dir>/roms/`):**
   - On first launch (when no ROM exists in `<data_dir>/roms/` and no legacy `~/.hp48/` migration applies), `RomManager` presents a 2-option Setup Wizard:
     1. **Download from hpcalc.org…** — downloads and auto-installs official `gxrom-r.zip` (HP 48GX Rev R) and/or `sxrom-j.zip` (HP 48SX Rev J) into `<data_dir>/roms/`.

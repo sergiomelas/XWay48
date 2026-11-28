@@ -1114,40 +1114,68 @@ char *path;
   x48_resolve_state_dir(path, 1024);
 }
 
-int
-#ifdef __FunctionProto__
-read_files(void)
-#else
-read_files()
-#endif
+void
+x48_compute_rom_slot_id(const unsigned char *rom_nibbles, size_t nibbles_len,
+                        int is_gx, char *out_id, size_t out_sz)
 {
-  char           path[1024];
-  char           fnam[1024];
+  uint64_t h = 14695981039346656037ULL;
+  for (size_t i = 0; i < nibbles_len; i++) {
+    h ^= (uint64_t)(rom_nibbles[i] & 0x0f);
+    h *= 1099511628211ULL;
+  }
+  snprintf(out_id, out_sz, "%s-%016llx", is_gx ? "gx" : "sx", (unsigned long long)h);
+}
+
+void
+x48_get_rom_slot_dir(const char *slot_id, char *out_dir, size_t out_sz)
+{
+  char base[1024];
+  get_home_directory(base);
+  snprintf(out_dir, out_sz, "%s/states/%s", base, slot_id);
+}
+
+static int
+x48_file_readable(const char *path)
+{
+  FILE *fp = fopen(path, "rb");
+  if (!fp)
+    return 0;
+  fclose(fp);
+  return 1;
+}
+
+int
+x48_read_state_from_dir(const char *dir)
+{
+  char           path[1088];
+  char           fnam[1120];
   unsigned long  v1, v2;
   int            i, read_version;
-  int            ram_size;
+  int            cur_ram_size;
   struct stat    st;
   FILE          *fp;
 
-  get_home_directory(path);
-  strcat(path, "/");
-
-  saturn.rom = (word_4 *)NULL;
-  strcpy(fnam, path);
-  strcat(fnam, "rom");
-  if (!read_rom_file(fnam, &saturn.rom, (int *)&rom_size))
+  if (!dir || !dir[0])
     return 0;
 
-  rom_is_new = 0;
-
-  strcpy(fnam, path);
-  strcat(fnam, "hp48");
+  snprintf(path, sizeof(path), "%s/", dir);
+  snprintf(fnam, sizeof(fnam), "%shp48", path);
   if (NULL == (fp = fopen(fnam, "rb")))
     {
       if (!quiet)
         fprintf(stderr, "%s: can\'t open %s\n", progname, fnam);
       return 0;
     }
+
+  /* Ensure RAM file exists before mutating live saturn struct */
+  snprintf(fnam, sizeof(fnam), "%sram", path);
+  if (!x48_file_readable(fnam)) {
+    fclose(fp);
+    if (!quiet)
+      fprintf(stderr, "%s: can\'t open %s\n", progname, fnam);
+    return 0;
+  }
+  snprintf(fnam, sizeof(fnam), "%shp48", path);
 
   /*
    * ok, file is open, try to read the MAGIC number
@@ -1156,15 +1184,9 @@ read_files()
 
   if (X48_MAGIC != saturn.magic)
     {
-      /*
-       * no MAGIC number, try to read old format file
-       */
       fseek(fp, 0, SEEK_SET);
       if (fread((char *)&old_saturn, 1, sizeof(old_saturn), fp)
             == sizeof(old_saturn)) {
-        /*
-         * seems to work
-         */
         copy_old_saturn(&old_saturn, &saturn);
         if (!quiet)
           fprintf(stderr, "%s: %s seems to be an old version file\n",
@@ -1178,17 +1200,11 @@ read_files()
         saturn.version[2] = X48_STATE_VER_PATCH;
         saturn.version[3] = X48_STATE_VER_COMP;
       } else {
-        /*
-         * no, initialize
-         */
         if (!quiet)
           fprintf(stderr, "%s: can\'t handle %s\n", progname, fnam);
         init_saturn();
       }
     } else {
-      /*
-       * MAGIC ok, read and compare the version
-       */
       read_version = 1;
       for (i = 0; i < 4; i++) {
         if (!read_char(fp, &saturn.version[i])) {
@@ -1197,8 +1213,8 @@ read_files()
           read_version = 0;
         }
       }
-      
-    if (read_version) {
+
+      if (read_version) {
         v1 = ((int)saturn.version[0] & 0xff) << 24;
         v1 |= ((int)saturn.version[1] & 0xff) << 16;
         v1 |= ((int)saturn.version[2] & 0xff) << 8;
@@ -1207,7 +1223,7 @@ read_files()
         v2 |= ((int)X48_STATE_VER_MINOR & 0xff) << 16;
         v2 |= ((int)X48_STATE_VER_PATCH & 0xff) << 8;
         v2 |= ((int)X48_STATE_VER_COMP & 0xff);
-  
+
         if ((v1 & 0xffffff00) < (v2 & 0xffffff00)) {
           if (!quiet)
             fprintf(stderr, "%s: %s is a version %d.%d.%d file, converting\n",
@@ -1219,12 +1235,9 @@ read_files()
                     progname, fnam,
                     saturn.version[0], saturn.version[1], saturn.version[2]);
         }
-    
+
         if (v1 < 0x00040000)
           {
-            /*
-             * read version < 0.4 file
-             */
             if (!read_version_0_3_0_file(fp))
               {
                 if (!quiet)
@@ -1239,9 +1252,6 @@ read_files()
               }
           }
         else if (v1 <= v2) {
-          /*
-           * read latest version file
-           */
           if (!read_version_0_4_0_file(fp))
             {
               if (!quiet)
@@ -1253,9 +1263,6 @@ read_files()
               printf("%s: read %s\n", progname, fnam);
             }
         } else {
-          /*
-           * try to read latest version file
-           */
           if (!read_version_0_4_0_file(fp))
             {
               if (!quiet)
@@ -1272,56 +1279,48 @@ read_files()
   fclose(fp);
 
   dev_memory_init();
-
   saturn_config_init();
 
-  if (opt_gx)
-    ram_size = RAM_SIZE_GX;
-  else
-    ram_size = RAM_SIZE_SX;
-
-  saturn.ram = (word_4 *)NULL;
-  if (NULL == (saturn.ram = (word_4 *)malloc(ram_size)))
+  cur_ram_size = opt_gx ? RAM_SIZE_GX : RAM_SIZE_SX;
+  free(saturn.ram);
+  saturn.ram = (word_4 *)malloc((size_t)cur_ram_size);
+  if (NULL == saturn.ram)
     {
       if (!quiet)
-        fprintf(stderr, "%s: can\'t malloc RAM[%d]\n",
-                progname, ram_size);
-      exit (1);
+        fprintf(stderr, "%s: can\'t malloc RAM[%d]\n", progname, cur_ram_size);
+      exit(1);
     }
 
-  strcpy(fnam, path);
-  strcat(fnam, "ram");
-  if ((fp = fopen(fnam, "rb")) == NULL) {
-    if (!quiet)
-      fprintf(stderr, "%s: can\'t open %s\n", progname, fnam);
+  snprintf(fnam, sizeof(fnam), "%sram", path);
+  if (!read_mem_file(fnam, saturn.ram, cur_ram_size)) {
+    free(saturn.ram);
+    saturn.ram = NULL;
     return 0;
   }
-  fclose(fp);
-  if (!read_mem_file(fnam, saturn.ram, ram_size))
-    return 0;
 
   saturn.card_status = 0;
 
+  free(saturn.port1);
   port1_size = 0;
   port1_mask = 0;
   port1_is_ram = 0;
   saturn.port1 = (unsigned char *)0;
 
-  strcpy(fnam, path);
-  strcat(fnam, "port1");
+  snprintf(fnam, sizeof(fnam), "%sport1", path);
   if (stat(fnam, &st) >= 0)
     {
       port1_size = 2 * st.st_size;
       if ((port1_size == 0x10000) || (port1_size == 0x40000))
         {
-          if (NULL == (saturn.port1 = (word_4 *)malloc(port1_size)))
+          if (NULL == (saturn.port1 = (word_4 *)malloc((size_t)port1_size)))
             {
               if (!quiet)
-                fprintf(stderr, "%s: can\'t malloc PORT1[%ld]\n",
-                        progname, port1_size);
+                fprintf(stderr, "%s: can\'t malloc PORT1[%ld]\n", progname, port1_size);
             }
           else if (!read_mem_file(fnam, saturn.port1, port1_size))
             {
+              free(saturn.port1);
+              saturn.port1 = NULL;
               port1_size = 0;
               port1_is_ram = 0;
             }
@@ -1344,27 +1343,28 @@ read_files()
       saturn.card_status |= port1_is_ram ? 4 : 0;
     }
 
+  free(saturn.port2);
   port2_size = 0;
   port2_mask = 0;
   port2_is_ram = 0;
   saturn.port2 = (unsigned char *)0;
 
-  strcpy(fnam, path);
-  strcat(fnam, "port2");
+  snprintf(fnam, sizeof(fnam), "%sport2", path);
   if (stat(fnam, &st) >= 0)
     {
       port2_size = 2 * st.st_size;
       if ((opt_gx && ((port2_size % 0x40000) == 0)) ||
           (!opt_gx && ((port2_size == 0x10000) || (port2_size == 0x40000))))
         {
-          if (NULL == (saturn.port2 = (word_4 *)malloc(port2_size)))
+          if (NULL == (saturn.port2 = (word_4 *)malloc((size_t)port2_size)))
             {
               if (!quiet)
-                fprintf(stderr, "%s: can\'t malloc PORT2[%ld]\n",
-                        progname, port2_size);
+                fprintf(stderr, "%s: can\'t malloc PORT2[%ld]\n", progname, port2_size);
             }
           else if (!read_mem_file(fnam, saturn.port2, port2_size))
             {
+              free(saturn.port2);
+              saturn.port2 = NULL;
               port2_size = 0;
               port2_is_ram = 0;
             }
@@ -1386,6 +1386,44 @@ read_files()
       saturn.card_status |= (port2_size > 0) ? 2 : 0;
       saturn.card_status |= port2_is_ram ? 8 : 0;
     }
+
+  return 1;
+}
+
+int
+#ifdef __FunctionProto__
+read_files(void)
+#else
+read_files()
+#endif
+{
+  char path[1024];
+  char fnam[1088];
+
+  get_home_directory(path);
+
+  saturn.rom = (word_4 *)NULL;
+  snprintf(fnam, sizeof(fnam), "%s/rom", path);
+  if (!read_rom_file(fnam, &saturn.rom, (int *)&rom_size))
+    return 0;
+
+  rom_is_new = 0;
+
+  if (!x48_read_state_from_dir(path))
+    return 0;
+
+  /* Seed per-ROM state slot on first run so existing disk state survives ROM switches */
+  if (saturn.rom && rom_size > 0) {
+    char slot_id[64];
+    char slot_dir[1120];
+    char slot_hp48[1152];
+    x48_compute_rom_slot_id(saturn.rom, (size_t)rom_size, opt_gx, slot_id, sizeof(slot_id));
+    x48_get_rom_slot_dir(slot_id, slot_dir, sizeof(slot_dir));
+    snprintf(slot_hp48, sizeof(slot_hp48), "%s/hp48", slot_dir);
+    if (!x48_file_readable(slot_hp48)) {
+      x48_write_state_to_dir(slot_dir, 0);
+    }
+  }
 
   return 1;
 }
@@ -1564,21 +1602,20 @@ int size;
 
 
 int
-#ifdef __FunctionProto__
-write_files(void)
-#else
-write_files()
-#endif
+x48_write_state_to_dir(const char *dir, int include_rom)
 {
-  char path[1024];
-  char fnam[1024];
+  char path[1120];
+  char fnam[1152];
   struct stat st;
   int i, make_dir;
-  int ram_size;
+  int cur_ram_size;
   FILE *fp;
 
+  if (!dir || !dir[0])
+    return 0;
+
   make_dir = 0;
-  get_home_directory(path);
+  snprintf(path, sizeof(path), "%s", dir);
 
   if (stat(path, &st) == -1)
     {
@@ -1589,20 +1626,15 @@ write_files()
       else
         {
           if (!quiet)
-            fprintf(stderr, "%s: can\'t stat %s, saving to /tmp\n",
-                    progname, path);
-          strcpy(path, "/tmp");
+            fprintf(stderr, "%s: can\'t stat %s, no saving done\n", progname, path);
+          return 0;
         }
     }
-  else
+  else if (!S_ISDIR(st.st_mode))
     {
-      if (!S_ISDIR(st.st_mode))
-        {
-          if (!quiet)
-            fprintf(stderr, "%s: %s is no directory, saving to /tmp\n",
-                    progname, path);
-          strcpy(path, "/tmp");
-        }
+      if (!quiet)
+        fprintf(stderr, "%s: %s is no directory, no saving done\n", progname, path);
+      return 0;
     }
 
   if (make_dir)
@@ -1611,26 +1643,18 @@ write_files()
       if (stat(path, &st) == -1)
         {
           if (!quiet)
-            fprintf(stderr, "%s: can\'t mkdir %s, saving to /tmp\n",
-                    progname, path);
-          strcpy(path, "/tmp");
+            fprintf(stderr, "%s: can\'t mkdir %s, no saving done\n", progname, path);
+          return 0;
         }
     }
 
-  strcat(path, "/");
-
-  strcpy(fnam, path);
-  strcat(fnam, "hp48");
+  snprintf(fnam, sizeof(fnam), "%s/hp48", path);
   if ((fp = fopen(fnam, "wb")) == NULL) {
     if (!quiet)
-      fprintf(stderr, "%s: can\'t open %s, no saving done\n",
-              progname, fnam);
+      fprintf(stderr, "%s: can\'t open %s, no saving done\n", progname, fnam);
     return 0;
   }
 
-  /*
-   * write the hp48 config file
-   */
   write_32(fp, (word_32 *)&saturn.magic);
   for (i = 0; i < 4; i++) write_char(fp, &saturn.version[i]);
   for (i = 0; i < 16; i++) write_8(fp, &saturn.A[i]);
@@ -1710,41 +1734,72 @@ write_files()
   if (verbose)
     printf("%s: wrote %s\n", progname, fnam);
 
-  if (rom_is_new)
+  if (include_rom && saturn.rom && rom_size > 0)
     {
-      strcpy(fnam, path);
-      strcat(fnam, "rom");
+      snprintf(fnam, sizeof(fnam), "%s/rom", path);
       if (!write_mem_file(fnam, saturn.rom, rom_size))
         return 0;
     }
 
-  if (opt_gx)
-    ram_size = RAM_SIZE_GX;
-  else
-    ram_size = RAM_SIZE_SX;
-
-  strcpy(fnam, path);
-  strcat(fnam, "ram");
-  if (!write_mem_file(fnam, saturn.ram, ram_size))
-    return 0;
-
-  if ((port1_size > 0) && port1_is_ram)
+  cur_ram_size = opt_gx ? RAM_SIZE_GX : RAM_SIZE_SX;
+  if (saturn.ram)
     {
-      strcpy(fnam, path);
-      strcat(fnam, "port1");
+      snprintf(fnam, sizeof(fnam), "%s/ram", path);
+      if (!write_mem_file(fnam, saturn.ram, cur_ram_size))
+        return 0;
+    }
+
+  if ((port1_size > 0) && port1_is_ram && saturn.port1)
+    {
+      snprintf(fnam, sizeof(fnam), "%s/port1", path);
       if (!write_mem_file(fnam, saturn.port1, port1_size))
         return 0;
     }
 
-  if ((port2_size > 0) && port2_is_ram)
+  if ((port2_size > 0) && port2_is_ram && saturn.port2)
     {
-      strcpy(fnam, path);
-      strcat(fnam, "port2");
+      snprintf(fnam, sizeof(fnam), "%s/port2", path);
       if (!write_mem_file(fnam, saturn.port2, port2_size))
         return 0;
     }
 
   return 1;
+}
+
+int
+x48_save_current_slot(void)
+{
+  if (!saturn.rom || rom_size == 0 || !saturn.ram)
+    return 0;
+  char slot_id[64];
+  char slot_dir[1120];
+  x48_compute_rom_slot_id(saturn.rom, (size_t)rom_size, opt_gx, slot_id, sizeof(slot_id));
+  x48_get_rom_slot_dir(slot_id, slot_dir, sizeof(slot_dir));
+  return x48_write_state_to_dir(slot_dir, 0);
+}
+
+int
+x48_write_active_files_only(void)
+{
+  char path[1024];
+  get_home_directory(path);
+  int ok = x48_write_state_to_dir(path, rom_is_new);
+  if (ok)
+    rom_is_new = 0;
+  return ok;
+}
+
+int
+#ifdef __FunctionProto__
+write_files(void)
+#else
+write_files()
+#endif
+{
+  int ok = x48_write_active_files_only();
+  if (ok)
+    x48_save_current_slot();
+  return ok;
 }
 
 int 
@@ -1796,7 +1851,8 @@ exit_emulator(void)
 exit_emulator()
 #endif
 {
-  write_files();
+  if (x48_core_should_save_on_exit())
+    write_files();
   return 1;
 }
 

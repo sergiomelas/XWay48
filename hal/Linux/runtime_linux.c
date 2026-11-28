@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/wait.h>
@@ -169,4 +170,76 @@ x48_hal_extract_zip(const char *zip_path, const char *dst_dir)
         "tar", "-xf", (char *)zip_path, "-C", (char *)dst_dir, NULL
     };
     return run_posix_cmd(tar_argv);
+}
+
+static int g_single_instance_fd = -1;
+
+bool
+x48_hal_acquire_single_instance(void)
+{
+    if (g_single_instance_fd >= 0)
+        return true;
+
+    const char *rt = getenv("XDG_RUNTIME_DIR");
+    if (!rt || !rt[0])
+        rt = "/tmp";
+
+    char lock_path[512];
+    snprintf(lock_path, sizeof(lock_path), "%s/xway48-%lu.lock",
+             rt, (unsigned long)geteuid());
+
+    int fd = open(lock_path, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    if (fd < 0)
+        return true;
+
+    if (flock(fd, LOCK_EX | LOCK_NB) != 0) {
+        close(fd);
+        return false;
+    }
+    g_single_instance_fd = fd;
+    return true;
+}
+
+void
+x48_hal_release_single_instance(void)
+{
+    if (g_single_instance_fd >= 0) {
+        flock(g_single_instance_fd, LOCK_UN);
+        close(g_single_instance_fd);
+        g_single_instance_fd = -1;
+    }
+}
+
+bool
+x48_hal_open_uri(const char *uri)
+{
+    if (!uri || !uri[0])
+        return false;
+
+    pid_t pid = fork();
+    if (pid < 0)
+        return false;
+    if (pid == 0) {
+        pid_t pid2 = fork();
+        if (pid2 == 0) {
+            setsid();
+            int devnull = open("/dev/null", O_RDWR);
+            if (devnull >= 0) {
+                dup2(devnull, STDIN_FILENO);
+                dup2(devnull, STDOUT_FILENO);
+                dup2(devnull, STDERR_FILENO);
+                if (devnull > 2)
+                    close(devnull);
+            }
+            char *const xdg_argv[] = { "xdg-open", (char *)uri, NULL };
+            execvp("xdg-open", xdg_argv);
+            char *const gio_argv[] = { "gio", "open", (char *)uri, NULL };
+            execvp("gio", gio_argv);
+            _exit(127);
+        }
+        _exit(0);
+    }
+    int status = 0;
+    (void)waitpid(pid, &status, 0);
+    return true;
 }

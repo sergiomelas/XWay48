@@ -192,7 +192,7 @@ namespace XWay48 {
 
             bool ok = X48Hal.download_file (url, tmp_zip);
             if (!ok) {
-                err_msg = "Could not download %s (check network connection).".printf (url);
+                err_msg = _("Could not download %s (check network connection).").printf (url);
                 FileUtils.unlink (tmp_zip);
                 return null;
             }
@@ -200,7 +200,7 @@ namespace XWay48 {
             string? installed = extract_zip_into_roms (tmp_zip, fallback_name);
             FileUtils.unlink (tmp_zip);
             if (installed == null)
-                err_msg = "Downloaded archive could not be extracted (ensure unzip or tar is installed).";
+                err_msg = _("Downloaded archive could not be extracted.");
             return installed;
         }
 
@@ -210,11 +210,11 @@ namespace XWay48 {
          */
         public static string? show_download_dialog (Gtk.Window? parent) {
             var dlg = new Gtk.Dialog.with_buttons (
-                "Download HP 48 ROMs from hpcalc.org",
+                _("Download HP 48 ROMs from hpcalc.org"),
                 parent,
                 Gtk.DialogFlags.MODAL | Gtk.DialogFlags.DESTROY_WITH_PARENT,
-                "_Cancel", Gtk.ResponseType.CANCEL,
-                "_Download & Install", Gtk.ResponseType.ACCEPT
+                _("_Cancel"), Gtk.ResponseType.CANCEL,
+                _("_Download & Install"), Gtk.ResponseType.ACCEPT
             );
             dlg.set_default_size (460, 220);
 
@@ -226,18 +226,17 @@ namespace XWay48 {
             box.margin_end = 18;
 
             var intro = new Gtk.Label (
-                "Download official HP 48 ROM archives directly from hpcalc.org\n" +
-                "and install them into your XWay48 ROM library:"
+                _("Download official HP 48 ROM archives directly from hpcalc.org\nand install them into your XWay48 ROM library:")
             );
             intro.xalign = 0.0f;
             intro.wrap = true;
             box.pack_start (intro, false, false, 0);
 
-            var chk_gx = new Gtk.CheckButton.with_label ("HP 48GX — Revision R (gxrom-r.zip, 321 KB)");
+            var chk_gx = new Gtk.CheckButton.with_label (_("HP 48GX — Revision R (gxrom-r.zip, 321 KB)"));
             chk_gx.active = true;
             box.pack_start (chk_gx, false, false, 0);
 
-            var chk_sx = new Gtk.CheckButton.with_label ("HP 48SX — Revision J (sxrom-j.zip, 187 KB)");
+            var chk_sx = new Gtk.CheckButton.with_label (_("HP 48SX — Revision J (sxrom-j.zip, 187 KB)"));
             chk_sx.active = true;
             box.pack_start (chk_sx, false, false, 0);
 
@@ -264,7 +263,7 @@ namespace XWay48 {
             string errors = "";
 
             if (want_gx) {
-                status_lbl.label = "Downloading HP 48GX (Rev R) from hpcalc.org…";
+                status_lbl.label = _("Downloading HP 48GX (Rev R) from hpcalc.org…");
                 while (Gtk.events_pending ()) Gtk.main_iteration_do (false);
                 string err;
                 string? p = download_rom_from_hpcalc (URL_GX_REV_R, "gxrom-r", out err);
@@ -276,7 +275,7 @@ namespace XWay48 {
             }
 
             if (want_sx) {
-                status_lbl.label = "Downloading HP 48SX (Rev J) from hpcalc.org…";
+                status_lbl.label = _("Downloading HP 48SX (Rev J) from hpcalc.org…");
                 while (Gtk.events_pending ()) Gtk.main_iteration_do (false);
                 string err;
                 string? p = download_rom_from_hpcalc (URL_SX_REV_J, "sxrom-j", out err);
@@ -294,7 +293,7 @@ namespace XWay48 {
                     parent, Gtk.DialogFlags.DESTROY_WITH_PARENT,
                     (first_installed != null) ? Gtk.MessageType.WARNING : Gtk.MessageType.ERROR,
                     Gtk.ButtonsType.CLOSE,
-                    (first_installed != null) ? "Partial ROM Download" : "ROM Download Failed"
+                    (first_installed != null) ? _("Partial ROM Download") : _("ROM Download Failed")
                 );
                 edlg.secondary_text = errors.strip ();
                 edlg.run ();
@@ -315,13 +314,13 @@ namespace XWay48 {
                 return existing[0].path;
 
             var dlg = new Gtk.Dialog ();
-            dlg.title = "XWay48 — HP 48 ROM Setup";
+            dlg.title = _("XWay48 — HP 48 ROM Setup");
             dlg.modal = true;
             dlg.set_default_size (480, 220);
 
-            dlg.add_button ("_Cancel", Gtk.ResponseType.CANCEL);
-            dlg.add_button ("Import _Local File…", 101);
-            var dl_btn = dlg.add_button ("_Download from hpcalc.org…", 102);
+            dlg.add_button (_("_Cancel"), Gtk.ResponseType.CANCEL);
+            dlg.add_button (_("Import _Local File…"), 101);
+            var dl_btn = dlg.add_button (_("_Download from hpcalc.org…"), 102);
             dl_btn.get_style_context ().add_class ("suggested-action");
 
             var box = dlg.get_content_area ();
@@ -332,14 +331,12 @@ namespace XWay48 {
             box.margin_end = 20;
 
             var title = new Gtk.Label (null);
-            title.set_markup ("<b><span size=\"large\">No HP 48 ROM Found</span></b>");
+            title.set_markup ("<b><span size=\"large\">%s</span></b>".printf (Markup.escape_text (_("No HP 48 ROM Found"))));
             title.xalign = 0.0f;
             box.pack_start (title, false, false, 0);
 
             var desc = new Gtk.Label (
-                "XWay48 requires an HP 48SX or HP 48GX ROM image to boot.\n\n" +
-                "• Download & Auto-Install official HP 48GX (Rev R) / 48SX (Rev J) ROMs from hpcalc.org\n" +
-                "• Or import an existing ROM file (.rom / sxrom-j / gxrom-r / .zip) from your computer."
+                _("XWay48 requires an HP 48SX or HP 48GX ROM image to boot.\n\n• Download & Auto-Install official HP 48GX (Rev R) / 48SX (Rev J) ROMs from hpcalc.org\n• Or import an existing ROM file (.rom / sxrom-j / gxrom-r / .zip) from your computer.")
             );
             desc.xalign = 0.0f;
             desc.wrap = true;

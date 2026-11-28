@@ -52,19 +52,26 @@ void        x48_fe_wait_event(int timeout_ms);
 bool        x48_fe_quit_requested(void);
 const char *x48_fe_get_default_data_dir(void);
 bool        x48_fe_prompt_rom_file(char *out_path, size_t out_size);
+void        x48_fe_notify_running_instance(void);
 
 /* Frontend -> Core (implemented by Zone 1 core) */
 void x48_core_key_event(int button_id, bool pressed);
 void x48_core_release_all_keys(void);
 void x48_core_request_quit(void);
+void x48_core_request_quit_ex(bool save_state);
 void x48_core_save_state(void);
 void x48_core_warm_reset(void);
 void x48_core_cold_reset(void);
-bool x48_core_load_rom(const char *rom_path, x48_model_t *out_model);
+bool x48_core_rom_has_saved_state(const char *rom_path);
+bool x48_core_load_rom(const char *rom_path, bool save_current, x48_model_t *out_model);
 bool x48_core_get_throttle(void);
 void x48_core_set_throttle(bool enabled);
 void x48_core_get_version(char *out_buf, size_t out_size);
 bool x48_core_get_stack_top(char *out_buf, size_t out_size);
+bool x48_core_snapshot_save(void);
+void x48_core_snapshot_restore(void);
+bool x48_core_is_idle(void);
+uint32_t x48_core_get_kbd_scans(void);
 
 /* Zone 1 pure LCD & path helpers */
 void lcd_core_present_if_dirty(void);
