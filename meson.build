@@ -96,6 +96,7 @@ libx48core = static_library('x48core',
 # ==============================================================================
 gtk3_dep = dependency('gtk+-3.0')
 cairo_dep = dependency('cairo')
+pangocairo_dep = dependency('pangocairo')
 m_dep = cc.find_library('m', required : false)
 
 frontend_sources = files(
@@ -107,7 +108,7 @@ executable('xway48',
   frontend_sources,
   include_directories : inc_core,
   link_with : libx48core,
-  dependencies : core_deps + [gtk3_dep, cairo_dep, m_dep],
+  dependencies : core_deps + [gtk3_dep, cairo_dep, pangocairo_dep, m_dep],
   install : true,
 )
 

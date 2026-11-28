@@ -2,8 +2,9 @@
  *  XWay48 — Native Wayland HP 48SX/48GX Saturn Calculator Emulator
  *  Copyright (C) 2026 Sergio Melas <sergiomelas@gmail.com>
  *
- *  Zone 3: Native Wayland GTK3 + Cairo Frontend (M1 / v0.2.0 — Live LCD & Keyboard)
- *  Implements hal/Interfaces/x48_frontend.h strictly via official GTK3 & Cairo APIs.
+ *  Zone 3: Native Wayland GTK3 + Cairo Frontend
+ *  M2 (v0.0.1): Full Interactive 49-Button HP 48SX & HP 48GX Faceplate,
+ *               Crisp HiDPI / Fractional Scaling & Aspect-Preserving Resize.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -12,11 +13,13 @@
  */
 
 #include "x48_frontend.h"
+#include "faceplate_layout.h"
 
 #include <cairo.h>
 #include <gdk/gdkkeysyms.h>
 #include <gtk/gtk.h>
 #include <math.h>
+#include <pango/pangocairo.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -26,6 +29,12 @@
 #include "bitmaps/ann_io.h"
 #include "bitmaps/ann_left.h"
 #include "bitmaps/ann_right.h"
+
+/* Canonical logical faceplate coordinate space (1:2 physical HP 48 proportions) */
+#define FP_LOGICAL_W   334.0
+#define FP_LOGICAL_H   672.0
+#define FP_KEYPAD_X     24.0
+#define FP_KEYPAD_Y    224.0
 
 /* Button indices matching src/core/core_input.c hp48_button_codes[49] */
 enum {
@@ -51,9 +60,56 @@ static GtkWidget       *main_window = NULL;
 static GtkWidget       *drawing_area = NULL;
 static cairo_surface_t *lcd_surface = NULL;
 static x48_lcd_state_t  current_lcd;
+static x48_model_t      current_model = X48_MODEL_SX;
 static ann_glyph_t      ann_glyphs[6];
+static bool             pressed_buttons[X48_NUM_BUTTONS];
+static int              mouse_active_btn = -1;
 static bool             event_occurred = false;
-static char             conn_status[160] = "Wayland GTK3 • F1-F6=A-F  Esc=ON  [/CtrlL=LShift  ]/CtrlR=RShift  Alt=Alpha";
+
+/* Cached viewport transform for exact mouse hit-testing at any size / HiDPI */
+static double           view_scale = 1.0;
+static double           view_off_x = 0.0;
+static double           view_off_y = 0.0;
+static guint            aspect_snap_tid = 0;
+
+static void
+draw_rounded_rect(cairo_t *cr, double x, double y, double w, double h, double r)
+{
+    const double pi = 3.14159265358979323846;
+    cairo_new_sub_path(cr);
+    cairo_arc(cr, x + w - r, y + r, r, -pi / 2.0, 0.0);
+    cairo_arc(cr, x + w - r, y + h - r, r, 0.0, pi / 2.0);
+    cairo_arc(cr, x + r, y + h - r, r, pi / 2.0, pi);
+    cairo_arc(cr, x + r, y + r, r, pi, 3.0 * pi / 2.0);
+    cairo_close_path(cr);
+}
+
+static void
+draw_centered_text(cairo_t *cr, const char *text, double cx, double cy,
+                   double font_size, bool bold)
+{
+    if (!text || !text[0])
+        return;
+
+    PangoLayout *layout = pango_cairo_create_layout(cr);
+    PangoFontDescription *desc = pango_font_description_new();
+    pango_font_description_set_family(desc, "Sans");
+    pango_font_description_set_weight(desc, bold ? PANGO_WEIGHT_BOLD : PANGO_WEIGHT_NORMAL);
+    pango_font_description_set_absolute_size(desc, font_size * PANGO_SCALE);
+    pango_layout_set_font_description(layout, desc);
+    pango_layout_set_text(layout, text, -1);
+
+    PangoRectangle ink, logical;
+    pango_layout_get_pixel_extents(layout, &ink, &logical);
+    double tx = cx - (ink.x + ink.width * 0.5);
+    double ty = cy - (ink.y + ink.height * 0.5);
+
+    cairo_move_to(cr, tx, ty);
+    pango_cairo_show_layout(cr, layout);
+
+    pango_font_description_free(desc);
+    g_object_unref(layout);
+}
 
 static cairo_surface_t *
 create_xbm_alpha_surface(const unsigned char *bits, int w, int h)
@@ -82,7 +138,7 @@ update_lcd_surface_from_state(const x48_lcd_state_t *lcd)
 
     /* Classic HP 48 sage/olive LCD palette modulated by hardware contrast (0..31) */
     const double bg_r = 158.0, bg_g = 171.0, bg_b = 132.0;
-    const double fg_r = 20.0,  fg_g = 28.0,  fg_b = 18.0;
+    const double fg_r = 18.0,  fg_g = 26.0,  fg_b = 16.0;
 
     double c_norm = 0.35 + 0.65 * ((double)(lcd->contrast & 0x1f) / 31.0);
     if (c_norm > 1.0)
@@ -108,6 +164,222 @@ update_lcd_surface_from_state(const x48_lcd_state_t *lcd)
     cairo_surface_mark_dirty(lcd_surface);
 }
 
+static void
+draw_faceplate_header(cairo_t *cr)
+{
+    bool is_gx = (current_model == X48_MODEL_GX);
+
+    /* Classic circular HP logo badge (top-left) */
+    cairo_set_source_rgb(cr, 0.25, 0.45, 0.72);
+    cairo_arc(cr, 32.0, 26.0, 12.0, 0.0, 6.28318530718);
+    cairo_fill(cr);
+    cairo_set_source_rgb(cr, 0.94, 0.96, 0.98);
+    draw_centered_text(cr, "hp", 32.0, 26.5, 13.0, true);
+
+    /* HEWLETT PACKARD subtle wordmark */
+    cairo_set_source_rgb(cr, 0.74, 0.76, 0.78);
+    cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 8.2);
+    cairo_move_to(cr, 50.0, 23.0);
+    cairo_show_text(cr, "HEWLETT");
+    cairo_move_to(cr, 50.0, 33.0);
+    cairo_show_text(cr, "PACKARD");
+
+    /* Model badge (top-right): 48SX (warm gold/tan) vs 48GX (silver/teal) */
+    if (is_gx) {
+        cairo_set_source_rgb(cr, 0.80, 0.84, 0.88);
+        draw_centered_text(cr, "48GX", 290.0, 22.0, 14.5, true);
+        cairo_set_source_rgb(cr, 0.24, 0.74, 0.62);
+        draw_centered_text(cr, "128K RAM", 290.0, 35.0, 7.2, true);
+    } else {
+        cairo_set_source_rgb(cr, 0.86, 0.70, 0.44);
+        draw_centered_text(cr, "48SX", 290.0, 23.0, 14.5, true);
+        cairo_set_source_rgb(cr, 0.44, 0.68, 0.84);
+        draw_centered_text(cr, "SCIENTIFIC", 290.0, 35.0, 6.8, true);
+    }
+}
+
+static void
+draw_lcd_panel(cairo_t *cr)
+{
+    const double bezel_x = 18.0;
+    const double bezel_y = 46.0;
+    const double bezel_w = 298.0;
+    const double bezel_h = 162.0;
+
+    /* Outer sloped bezel */
+    draw_rounded_rect(cr, bezel_x, bezel_y, bezel_w, bezel_h, 8.0);
+    cairo_set_source_rgb(cr, 0.11, 0.12, 0.13);
+    cairo_fill(cr);
+
+    /* Metallic accent hairline */
+    draw_rounded_rect(cr, bezel_x + 2.0, bezel_y + 2.0, bezel_w - 4.0, bezel_h - 4.0, 6.0);
+    if (current_model == X48_MODEL_GX)
+        cairo_set_source_rgb(cr, 0.34, 0.56, 0.52);
+    else
+        cairo_set_source_rgb(cr, 0.52, 0.44, 0.34);
+    cairo_set_line_width(cr, 1.2);
+    cairo_stroke(cr);
+
+    /* Olive-sage LCD glass */
+    const double glass_x = bezel_x + 7.0;
+    const double glass_y = bezel_y + 7.0;
+    const double glass_w = bezel_w - 14.0;
+    const double glass_h = bezel_h - 14.0;
+    cairo_set_source_rgb(cr, 158.0 / 255.0, 171.0 / 255.0, 132.0 / 255.0);
+    cairo_rectangle(cr, glass_x, glass_y, glass_w, glass_h);
+    cairo_fill(cr);
+
+    /* 6 top annunciators */
+    if (current_lcd.display_on) {
+        double c_norm = 0.35 + 0.65 * ((double)(current_lcd.contrast & 0x1f) / 31.0);
+        cairo_set_source_rgba(cr, 0.08, 0.11, 0.07, c_norm);
+        double ann_step = glass_w / 6.0;
+        for (int i = 0; i < 6; i++) {
+            if ((current_lcd.annunciators & ann_glyphs[i].mask_bit) && ann_glyphs[i].surface) {
+                double ax = glass_x + i * ann_step + (ann_step - ann_glyphs[i].width) * 0.5;
+                double ay = glass_y + 3.0;
+                cairo_save(cr);
+                cairo_translate(cr, ax, ay);
+                cairo_mask_surface(cr, ann_glyphs[i].surface, 0.0, 0.0);
+                cairo_restore(cr);
+            }
+        }
+    }
+
+    /* 131x64 LCD pixels (2.06x logical scale, CAIRO_FILTER_NEAREST for crisp pixels) */
+    if (lcd_surface) {
+        const double lcd_sx = (glass_w - 10.0) / (double)X48_LCD_WIDTH;
+        const double lcd_sy = (glass_h - 22.0) / (double)X48_LCD_HEIGHT;
+        double s = fmin(lcd_sx, lcd_sy);
+        double lx = glass_x + (glass_w - X48_LCD_WIDTH * s) * 0.5;
+        double ly = glass_y + 18.0 + ((glass_h - 20.0) - X48_LCD_HEIGHT * s) * 0.5;
+
+        cairo_save(cr);
+        cairo_translate(cr, lx, ly);
+        cairo_scale(cr, s, s);
+        cairo_set_source_surface(cr, lcd_surface, 0.0, 0.0);
+        cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
+        cairo_paint(cr);
+        cairo_restore(cr);
+    }
+}
+
+static void
+draw_single_button(cairo_t *cr, int idx, const x48_button_desc_t *b)
+{
+    bool is_gx = (current_model == X48_MODEL_GX);
+    bool pressed = pressed_buttons[idx];
+
+    double bx = FP_KEYPAD_X + (double)b->x;
+    double by = FP_KEYPAD_Y + (double)b->y;
+    double bw = (double)b->w;
+    double bh = (double)b->h;
+
+    /* Shift colors: SX = Orange / Sky Blue; GX = Violet / Teal Green */
+    double ls_r = is_gx ? 0.67 : 0.90;
+    double ls_g = is_gx ? 0.47 : 0.52;
+    double ls_b = is_gx ? 0.84 : 0.22;
+
+    double rs_r = is_gx ? 0.24 : 0.36;
+    double rs_g = is_gx ? 0.78 : 0.68;
+    double rs_b = is_gx ? 0.66 : 0.88;
+
+    /* Left-shift & Right-shift labels printed above the button */
+    double label_y = by - 7.5;
+    if (b->left && b->right) {
+        cairo_set_source_rgb(cr, ls_r, ls_g, ls_b);
+        draw_centered_text(cr, b->left, bx + bw * 0.16, label_y, 5.8, true);
+        cairo_set_source_rgb(cr, rs_r, rs_g, rs_b);
+        draw_centered_text(cr, b->right, bx + bw * 0.86, label_y, 5.8, true);
+    } else if (b->left) {
+        if (b->boxed_left) {
+            draw_rounded_rect(cr, bx + 1.0, by - 13.0, bw - 2.0, 10.0, 2.0);
+            cairo_set_source_rgb(cr, ls_r, ls_g, ls_b);
+            cairo_set_line_width(cr, 0.8);
+            cairo_stroke(cr);
+        }
+        cairo_set_source_rgb(cr, ls_r, ls_g, ls_b);
+        draw_centered_text(cr, b->left, bx + bw * 0.5, label_y, 6.9, true);
+    } else if (b->right) {
+        cairo_set_source_rgb(cr, rs_r, rs_g, rs_b);
+        draw_centered_text(cr, b->right, bx + bw * 0.5, label_y, 6.9, true);
+    }
+
+    /* Key well recess */
+    draw_rounded_rect(cr, bx - 1.5, by - 1.5, bw + 3.0, bh + 3.0, 4.5);
+    cairo_set_source_rgb(cr, 0.08, 0.09, 0.10);
+    cairo_fill(cr);
+
+    /* Keycap body (shifts +1.5px down when pressed) */
+    double dy = pressed ? 1.5 : 0.0;
+    double cap_r, cap_g, cap_b;
+    if (b->style == KEY_STYLE_LSHIFT) {
+        cap_r = ls_r * (pressed ? 0.78 : 0.92);
+        cap_g = ls_g * (pressed ? 0.78 : 0.92);
+        cap_b = ls_b * (pressed ? 0.78 : 0.92);
+    } else if (b->style == KEY_STYLE_RSHIFT) {
+        cap_r = rs_r * (pressed ? 0.78 : 0.92);
+        cap_g = rs_g * (pressed ? 0.78 : 0.92);
+        cap_b = rs_b * (pressed ? 0.78 : 0.92);
+    } else if (b->style == KEY_STYLE_MENU) {
+        cap_r = pressed ? 0.14 : 0.20;
+        cap_g = pressed ? 0.15 : 0.21;
+        cap_b = pressed ? 0.16 : 0.23;
+    } else {
+        cap_r = pressed ? 0.15 : 0.22;
+        cap_g = pressed ? 0.16 : 0.23;
+        cap_b = pressed ? 0.18 : 0.25;
+    }
+
+    draw_rounded_rect(cr, bx, by + dy, bw, bh - dy * 0.5, 3.8);
+    cairo_set_source_rgb(cr, cap_r, cap_g, cap_b);
+    cairo_fill(cr);
+
+    /* Subtle top bevel highlight when unpressed */
+    if (!pressed) {
+        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.14);
+        cairo_set_line_width(cr, 1.0);
+        cairo_move_to(cr, bx + 4.0, by + 1.0);
+        cairo_line_to(cr, bx + bw - 4.0, by + 1.0);
+        cairo_stroke(cr);
+    }
+
+    /* Menu softkey top white bar */
+    if (b->style == KEY_STYLE_MENU) {
+        cairo_set_source_rgb(cr, 0.88, 0.90, 0.92);
+        cairo_rectangle(cr, bx + 8.0, by + dy + 6.0, bw - 16.0, 3.0);
+        cairo_fill(cr);
+    }
+
+    /* Primary keycap label */
+    if (b->label && b->label[0]) {
+        if (b->style == KEY_STYLE_LSHIFT || b->style == KEY_STYLE_RSHIFT)
+            cairo_set_source_rgb(cr, 0.08, 0.09, 0.10);
+        else
+            cairo_set_source_rgb(cr, 0.94, 0.95, 0.96);
+
+        double fsize = 9.0;
+        if (b->style == KEY_STYLE_DIGIT) fsize = 12.5;
+        else if (b->style == KEY_STYLE_ENTER) fsize = 10.5;
+        else if (b->style == KEY_STYLE_LSHIFT || b->style == KEY_STYLE_RSHIFT) fsize = 13.0;
+
+        draw_centered_text(cr, b->label, bx + bw * 0.5, by + dy + bh * 0.5, fsize, true);
+    }
+
+    /* White Alpha letter on lower-right corner outside the key */
+    if (b->alpha) {
+        cairo_set_source_rgb(cr, 0.86, 0.88, 0.90);
+        draw_centered_text(cr, b->alpha, bx + bw + 5.5, by + bh - 2.0, 7.8, true);
+    }
+
+    /* Sub-label below ON key (ATTN / CANCEL) */
+    if (b->sub) {
+        cairo_set_source_rgb(cr, 0.78, 0.80, 0.82);
+        draw_centered_text(cr, b->sub, bx + bw * 0.5, by + bh + 9.0, 6.8, true);
+    }
+}
+
 static gboolean
 on_draw(GtkWidget *widget, cairo_t *cr, gpointer user_data)
 {
@@ -115,78 +387,107 @@ on_draw(GtkWidget *widget, cairo_t *cr, gpointer user_data)
     int alloc_w = gtk_widget_get_allocated_width(widget);
     int alloc_h = gtk_widget_get_allocated_height(widget);
 
-    /* Dark slate HP 48 bezel background */
-    cairo_set_source_rgb(cr, 0.16, 0.17, 0.19);
+    /* Chassis background flush to window edges (no ugly matte bars) */
+    cairo_set_source_rgb(cr, 0.18, 0.19, 0.21);
     cairo_paint(cr);
 
-    /* Inner LCD frame preserving aspect ratio */
-    const double pad = 16.0;
-    const double status_h = 22.0;
-    double avail_w = (double)alloc_w - 2.0 * pad;
-    double avail_h = (double)alloc_h - 2.0 * pad - status_h;
-    if (avail_w < 64.0) avail_w = 64.0;
-    if (avail_h < 40.0) avail_h = 40.0;
+    double avail_w = (double)alloc_w;
+    double avail_h = (double)alloc_h;
+    if (avail_w < 100.0) avail_w = 100.0;
+    if (avail_h < 200.0) avail_h = 200.0;
 
-    /* Logical LCD unit: 131x(64 + 12 annunciator strip) */
-    const double logical_w = (double)X48_LCD_WIDTH + 6.0;
-    const double logical_h = (double)X48_LCD_HEIGHT + 16.0;
-    double scale = fmin(avail_w / logical_w, avail_h / logical_h);
-    if (scale < 1.0)
-        scale = 1.0;
+    view_scale = fmin(avail_w / FP_LOGICAL_W, avail_h / FP_LOGICAL_H);
+    view_off_x = ((double)alloc_w - FP_LOGICAL_W * view_scale) * 0.5;
+    view_off_y = ((double)alloc_h - FP_LOGICAL_H * view_scale) * 0.5;
 
-    double lcd_box_w = logical_w * scale;
-    double lcd_box_h = logical_h * scale;
-    double box_x = ((double)alloc_w - lcd_box_w) * 0.5;
-    double box_y = pad + (avail_h - lcd_box_h) * 0.5;
+    cairo_save(cr);
+    cairo_translate(cr, view_off_x, view_off_y);
+    cairo_scale(cr, view_scale, view_scale);
 
-    /* Recessed bezel border */
-    cairo_set_source_rgb(cr, 0.09, 0.10, 0.11);
-    cairo_rectangle(cr, box_x - 4.0, box_y - 4.0, lcd_box_w + 8.0, lcd_box_h + 8.0);
+    /* Main HP 48 calculator chassis */
+    cairo_rectangle(cr, 0.0, 0.0, FP_LOGICAL_W, FP_LOGICAL_H);
+    cairo_set_source_rgb(cr, 0.18, 0.19, 0.21);
     cairo_fill(cr);
 
-    /* Olive-sage LCD glass */
-    cairo_set_source_rgb(cr, 158.0 / 255.0, 171.0 / 255.0, 132.0 / 255.0);
-    cairo_rectangle(cr, box_x, box_y, lcd_box_w, lcd_box_h);
-    cairo_fill(cr);
+    draw_faceplate_header(cr);
+    draw_lcd_panel(cr);
 
-    /* Draw 6 top annunciators */
-    if (current_lcd.display_on) {
-        double c_norm = 0.35 + 0.65 * ((double)(current_lcd.contrast & 0x1f) / 31.0);
-        cairo_set_source_rgba(cr, 0.08, 0.11, 0.07, c_norm);
-        double ann_step = (X48_LCD_WIDTH * scale) / 6.0;
-        double ann_scale = scale * 0.55;
-        for (int i = 0; i < 6; i++) {
-            if ((current_lcd.annunciators & ann_glyphs[i].mask_bit) && ann_glyphs[i].surface) {
-                double ax = box_x + 3.0 * scale + i * ann_step +
-                            (ann_step - ann_glyphs[i].width * ann_scale) * 0.5;
-                double ay = box_y + 2.5 * scale;
-                cairo_save(cr);
-                cairo_translate(cr, ax, ay);
-                cairo_scale(cr, ann_scale, ann_scale);
-                cairo_mask_surface(cr, ann_glyphs[i].surface, 0.0, 0.0);
-                cairo_restore(cr);
-            }
+    /* Subtle divider line between menu/scientific section and keypad */
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.08);
+    cairo_set_line_width(cr, 1.0);
+    cairo_move_to(cr, 18.0, FP_KEYPAD_Y + 236.0);
+    cairo_line_to(cr, FP_LOGICAL_W - 18.0, FP_KEYPAD_Y + 236.0);
+    cairo_stroke(cr);
+
+    const x48_button_desc_t *layout =
+        (current_model == X48_MODEL_GX) ? hp48_buttons_gx : hp48_buttons_sx;
+
+    for (int i = 0; i < X48_NUM_BUTTONS; i++) {
+        draw_single_button(cr, i, &layout[i]);
+    }
+
+    cairo_restore(cr);
+    return FALSE;
+}
+
+static int
+hit_test_button(double widget_x, double widget_y)
+{
+    if (view_scale <= 0.0)
+        return -1;
+
+    double lx = (widget_x - view_off_x) / view_scale - FP_KEYPAD_X;
+    double ly = (widget_y - view_off_y) / view_scale - FP_KEYPAD_Y;
+
+    const x48_button_desc_t *layout =
+        (current_model == X48_MODEL_GX) ? hp48_buttons_gx : hp48_buttons_sx;
+
+    for (int i = 0; i < X48_NUM_BUTTONS; i++) {
+        const x48_button_desc_t *b = &layout[i];
+        if (lx >= (double)b->x - 2.0 && lx <= (double)(b->x + b->w) + 2.0 &&
+            ly >= (double)b->y - 2.0 && ly <= (double)(b->y + b->h) + 2.0) {
+            return i;
         }
     }
+    return -1;
+}
 
-    /* Blit 131x64 LCD pixels with CAIRO_FILTER_NEAREST for razor-sharp HiDPI clarity */
-    if (lcd_surface) {
-        cairo_save(cr);
-        cairo_translate(cr, box_x + 3.0 * scale, box_y + 13.0 * scale);
-        cairo_scale(cr, scale, scale);
-        cairo_set_source_surface(cr, lcd_surface, 0.0, 0.0);
-        cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
-        cairo_paint(cr);
-        cairo_restore(cr);
+static gboolean
+on_button_press(GtkWidget *widget, GdkEventButton *event, gpointer user_data)
+{
+    (void)user_data;
+    if (event->button != 1)
+        return FALSE;
+
+    gtk_widget_grab_focus(widget);
+    int btn = hit_test_button(event->x, event->y);
+    if (btn >= 0) {
+        mouse_active_btn = btn;
+        pressed_buttons[btn] = true;
+        x48_core_key_event(btn, true);
+        event_occurred = true;
+        gtk_widget_queue_draw(widget);
+        return TRUE;
     }
+    return FALSE;
+}
 
-    /* Subtle status line at bottom */
-    cairo_set_source_rgb(cr, 0.68, 0.70, 0.72);
-    cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
-    cairo_set_font_size(cr, 11.0);
-    cairo_move_to(cr, pad, (double)alloc_h - 8.0);
-    cairo_show_text(cr, conn_status);
+static gboolean
+on_button_release(GtkWidget *widget, GdkEventButton *event, gpointer user_data)
+{
+    (void)user_data;
+    if (event->button != 1)
+        return FALSE;
 
+    if (mouse_active_btn >= 0) {
+        int btn = mouse_active_btn;
+        mouse_active_btn = -1;
+        pressed_buttons[btn] = false;
+        x48_core_key_event(btn, false);
+        event_occurred = true;
+        gtk_widget_queue_draw(widget);
+        return TRUE;
+    }
     return FALSE;
 }
 
@@ -205,30 +506,30 @@ map_gdk_key_to_hp48(guint keyval)
         case GDK_KEY_8: case GDK_KEY_KP_8: return BTN_8;
         case GDK_KEY_9: case GDK_KEY_KP_9: return BTN_9;
 
-        case GDK_KEY_period: case GDK_KEY_KP_Decimal:  return BTN_PERIOD;
-        case GDK_KEY_plus:   case GDK_KEY_KP_Add:      return BTN_PLUS;
-        case GDK_KEY_minus:  case GDK_KEY_KP_Subtract: return BTN_MINUS;
+        case GDK_KEY_period:   case GDK_KEY_KP_Decimal:  return BTN_PERIOD;
+        case GDK_KEY_plus:     case GDK_KEY_KP_Add:      return BTN_PLUS;
+        case GDK_KEY_minus:    case GDK_KEY_KP_Subtract: return BTN_MINUS;
         case GDK_KEY_asterisk: case GDK_KEY_KP_Multiply: return BTN_MUL;
-        case GDK_KEY_slash:  case GDK_KEY_KP_Divide:   return BTN_DIV;
+        case GDK_KEY_slash:    case GDK_KEY_KP_Divide:   return BTN_DIV;
 
-        case GDK_KEY_Return: case GDK_KEY_KP_Enter:    return BTN_ENTER;
-        case GDK_KEY_BackSpace:                        return BTN_BS;
-        case GDK_KEY_Delete:                           return BTN_DEL;
-        case GDK_KEY_Escape:                           return BTN_ON;
-        case GDK_KEY_space:                            return BTN_SPC;
-        case GDK_KEY_apostrophe: case GDK_KEY_grave:   return BTN_QUOTE;
+        case GDK_KEY_Return: case GDK_KEY_KP_Enter:      return BTN_ENTER;
+        case GDK_KEY_BackSpace:                          return BTN_BS;
+        case GDK_KEY_Delete:                             return BTN_DEL;
+        case GDK_KEY_Escape:                             return BTN_ON;
+        case GDK_KEY_space:                              return BTN_SPC;
+        case GDK_KEY_apostrophe: case GDK_KEY_grave:     return BTN_QUOTE;
 
         case GDK_KEY_Up:    return BTN_UP;
         case GDK_KEY_Down:  return BTN_DOWN;
         case GDK_KEY_Left:  return BTN_LEFT;
         case GDK_KEY_Right: return BTN_RIGHT;
 
-        case GDK_KEY_F1: return BTN_A;
-        case GDK_KEY_F2: return BTN_B;
-        case GDK_KEY_F3: return BTN_C;
-        case GDK_KEY_F4: return BTN_D;
-        case GDK_KEY_F5: return BTN_E;
-        case GDK_KEY_F6: return BTN_F;
+        case GDK_KEY_F1:  return BTN_A;
+        case GDK_KEY_F2:  return BTN_B;
+        case GDK_KEY_F3:  return BTN_C;
+        case GDK_KEY_F4:  return BTN_D;
+        case GDK_KEY_F5:  return BTN_E;
+        case GDK_KEY_F6:  return BTN_F;
         case GDK_KEY_Tab: return BTN_NXT;
 
         /* Dedicated HP 48 modifiers (PC Shift stays a pure PC modifier for +, *, etc.) */
@@ -236,7 +537,7 @@ map_gdk_key_to_hp48(guint keyval)
         case GDK_KEY_bracketright: case GDK_KEY_Control_R: return BTN_SHR;
         case GDK_KEY_Alt_L:        case GDK_KEY_Alt_R:     return BTN_ALPHA;
 
-        /* Alpha / primary row shortcuts */
+        /* Alpha keys A..Z */
         case GDK_KEY_a: case GDK_KEY_A: return BTN_A;
         case GDK_KEY_b: case GDK_KEY_B: return BTN_B;
         case GDK_KEY_c: case GDK_KEY_C: return BTN_C;
@@ -274,7 +575,7 @@ on_key_event(GtkWidget *widget, GdkEventKey *event, gpointer user_data)
     (void)widget;
     bool pressed = GPOINTER_TO_INT(user_data) != 0;
 
-    /* Ctrl+Shift+Q clean quit shortcut (keeps Left Ctrl free for HP 48 Left-Shift) */
+    /* Ctrl+Shift+Q clean quit shortcut */
     if (pressed && (event->state & GDK_CONTROL_MASK) && (event->state & GDK_SHIFT_MASK) &&
         (event->keyval == GDK_KEY_q || event->keyval == GDK_KEY_Q)) {
         x48_core_request_quit();
@@ -283,8 +584,11 @@ on_key_event(GtkWidget *widget, GdkEventKey *event, gpointer user_data)
 
     int btn = map_gdk_key_to_hp48(event->keyval);
     if (btn >= 0) {
+        pressed_buttons[btn] = pressed;
         x48_core_key_event(btn, pressed);
         event_occurred = true;
+        if (drawing_area)
+            gtk_widget_queue_draw(drawing_area);
         return TRUE;
     }
     return FALSE;
@@ -296,7 +600,53 @@ on_focus_out(GtkWidget *widget, GdkEventFocus *event, gpointer user_data)
     (void)widget;
     (void)event;
     (void)user_data;
+    memset(pressed_buttons, 0, sizeof(pressed_buttons));
+    mouse_active_btn = -1;
     x48_core_release_all_keys();
+    if (drawing_area)
+        gtk_widget_queue_draw(drawing_area);
+    return FALSE;
+}
+
+static gboolean
+aspect_snap_cb(gpointer user_data)
+{
+    (void)user_data;
+    aspect_snap_tid = 0;
+
+    if (!main_window || !drawing_area)
+        return G_SOURCE_REMOVE;
+
+    int dw = gtk_widget_get_allocated_width(drawing_area);
+    int dh = gtk_widget_get_allocated_height(drawing_area);
+    if (dw <= 0 || dh <= 0)
+        return G_SOURCE_REMOVE;
+
+    int target_dw = (int)lround((double)dh * (FP_LOGICAL_W / FP_LOGICAL_H));
+    if (abs(dw - target_dw) > 2) {
+        int ww = 0, wh = 0;
+        gtk_window_get_size(GTK_WINDOW(main_window), &ww, &wh);
+        int extra_w = ww - dw;
+        int new_ww = target_dw + (extra_w > 0 ? extra_w : 0);
+        if (new_ww >= 240) {
+            gtk_window_resize(GTK_WINDOW(main_window), new_ww, wh);
+        }
+    }
+    return G_SOURCE_REMOVE;
+}
+
+static gboolean
+on_configure_event(GtkWidget *widget, GdkEventConfigure *event, gpointer user_data)
+{
+    (void)widget;
+    (void)event;
+    (void)user_data;
+
+    if (aspect_snap_tid != 0) {
+        g_source_remove(aspect_snap_tid);
+        aspect_snap_tid = 0;
+    }
+    aspect_snap_tid = g_timeout_add(90, aspect_snap_cb, NULL);
     return FALSE;
 }
 
@@ -307,7 +657,7 @@ on_delete_event(GtkWidget *widget, GdkEvent *event, gpointer user_data)
     (void)event;
     (void)user_data;
     x48_core_request_quit();
-    return TRUE; /* Let core save state cleanly before destroying window */
+    return TRUE;
 }
 
 int
@@ -321,7 +671,9 @@ x48_fe_init(int argc, char **argv, x48_model_t model)
         return -1;
     }
 
+    current_model = model;
     memset(&current_lcd, 0, sizeof(current_lcd));
+    memset(pressed_buttons, 0, sizeof(pressed_buttons));
     current_lcd.contrast = 12;
 
     lcd_surface = cairo_image_surface_create(CAIRO_FORMAT_RGB24,
@@ -341,21 +693,35 @@ x48_fe_init(int argc, char **argv, x48_model_t model)
         create_xbm_alpha_surface(ann_io_bits, ann_io_width, ann_io_height) };
 
     main_window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_default_size(GTK_WINDOW(main_window), 580, 360);
+    gtk_window_set_default_size(GTK_WINDOW(main_window), 368, 740);
 
     GtkWidget *header = gtk_header_bar_new();
     gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(header), TRUE);
     gtk_header_bar_set_title(GTK_HEADER_BAR(header),
                              model == X48_MODEL_GX ? "XWay48 — HP 48GX" : "XWay48 — HP 48SX");
-    gtk_header_bar_set_subtitle(GTK_HEADER_BAR(header), "Native Wayland (M1 Live LCD)");
     gtk_window_set_titlebar(GTK_WINDOW(main_window), header);
 
     drawing_area = gtk_drawing_area_new();
+    gtk_widget_set_size_request(drawing_area, 240, 483);
     gtk_widget_set_can_focus(drawing_area, TRUE);
-    gtk_widget_add_events(drawing_area, GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK);
+    gtk_widget_add_events(drawing_area,
+                          GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK |
+                          GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK);
     gtk_container_add(GTK_CONTAINER(main_window), drawing_area);
 
+    GdkGeometry geom;
+    memset(&geom, 0, sizeof(geom));
+    geom.min_width = 240;
+    geom.min_height = 483;
+    geom.min_aspect = FP_LOGICAL_W / FP_LOGICAL_H;
+    geom.max_aspect = FP_LOGICAL_W / FP_LOGICAL_H;
+    gtk_window_set_geometry_hints(GTK_WINDOW(main_window), drawing_area, &geom,
+                                  GDK_HINT_MIN_SIZE | GDK_HINT_ASPECT);
+
     g_signal_connect(drawing_area, "draw", G_CALLBACK(on_draw), NULL);
+    g_signal_connect(drawing_area, "button-press-event", G_CALLBACK(on_button_press), NULL);
+    g_signal_connect(drawing_area, "button-release-event", G_CALLBACK(on_button_release), NULL);
+    g_signal_connect(main_window, "configure-event", G_CALLBACK(on_configure_event), NULL);
     g_signal_connect(main_window, "key-press-event",
                      G_CALLBACK(on_key_event), GINT_TO_POINTER(1));
     g_signal_connect(main_window, "key-release-event",
@@ -375,6 +741,10 @@ x48_fe_init(int argc, char **argv, x48_model_t model)
 void
 x48_fe_shutdown(void)
 {
+    if (aspect_snap_tid != 0) {
+        g_source_remove(aspect_snap_tid);
+        aspect_snap_tid = 0;
+    }
     for (int i = 0; i < 6; i++) {
         if (ann_glyphs[i].surface) {
             cairo_surface_destroy(ann_glyphs[i].surface);
@@ -409,17 +779,20 @@ x48_fe_present_lcd(const x48_lcd_state_t *lcd)
 void
 x48_fe_set_connections(const char *wire, const char *ir)
 {
-    snprintf(conn_status, sizeof(conn_status),
-             "Wire: %s • IR: %s • Esc=ON  F1-F6=A-F  [/CtrlL=LShift  ]/CtrlR=RShift  Alt=Alpha",
-             wire ? wire : "none", ir ? ir : "none");
-    if (drawing_area)
-        gtk_widget_queue_draw(drawing_area);
+    if (main_window) {
+        GtkWidget *hb = gtk_window_get_titlebar(GTK_WINDOW(main_window));
+        if (hb && GTK_IS_HEADER_BAR(hb) && wire) {
+            char sub[96];
+            snprintf(sub, sizeof(sub), "Wire: %s%s%s", wire, ir ? " • IR: " : "", ir ? ir : "");
+            gtk_header_bar_set_subtitle(GTK_HEADER_BAR(hb), sub);
+        }
+    }
 }
 
 void
 x48_fe_audio_set_level(int level)
 {
-    (void)level; /* Wired to PulseAudio/PipeWire in M3 / v0.4.0 */
+    (void)level; /* Wired to PulseAudio/PipeWire in M3 */
 }
 
 bool
