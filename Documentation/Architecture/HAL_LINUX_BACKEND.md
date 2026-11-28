@@ -1,37 +1,87 @@
 # 🐧 XWAY48 LINUX BACKEND, BUILD & PACKAGING SPECIFICATION (`HAL_LINUX_BACKEND`)
 
-> **Canonical Specification for Zone 3 Linux Build Pipeline, Dual-Zone HAL Purity Firewall & `.deb`/`.rpm` Packaging**  
+> **Canonical Specification for Zone 3B Linux Native Drivers (`hal/Linux/`), Meson/Ninja Pipeline, 6-Gate HAL Purity Firewall & `.deb`/`.rpm` Packaging**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-LIN-005` • **Revision `1.0`** (`2026-11-28` • `MOC-0.1.0-ARCH-001` Design-Before-Build)  
-> **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [HAL_BSD_BACKEND.md](HAL_BSD_BACKEND.md) • [HAL_WINDOWS_BACKEND.md](HAL_WINDOWS_BACKEND.md)
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-LIN-005` • **Revision `2.1`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Vala Zone 3A, `xway48-*` CLI Namespacing & Runtime Download/Unzip)  
+> **Target Platforms:** Debian / Ubuntu / Mint / Pop!_OS (`.deb`), Fedora / openSUSE / RHEL (`.rpm`), Arch Linux — across **KWin**, **Mutter**, and **Labwc**  
+> **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [HAL_AUDIO_AND_IO.md](HAL_AUDIO_AND_IO.md) • [HAL_BSD_BACKEND.md](HAL_BSD_BACKEND.md) • [HAL_WINDOWS_BACKEND.md](HAL_WINDOWS_BACKEND.md)
 
 ---
 
-## 1. Build System (`Meson + Ninja`)
+## 📌 Table of Contents
 
-XWay48 retires legacy GNU Autotools (`configure.ac`, `Makefile.am`) in favor of **Meson + Ninja**:
-- **Compiler Standard:** C11 (`c_std=gnu11`), `-Wall -Wextra`, GCC 16+ / Clang compatible.
-- **Target Isolation:**
-  - `libx48core.a`: Static library compiled strictly from `src/core/` with **zero** GUI/X11/Wayland dependencies.
-  - `xway48`: Monolithic executable linking `libx48core.a` + `src/frontend/gtk3/` + `hal/Linux/` against `gtk+-3.0`, `cairo`, and optional `libpulse-simple` / `readline`.
-  - CLI utilities: `dump2rom`, `mkcard`, `checkrom` compiled cleanly from `src/core/` without GUI dependencies.
+1. [Zone 3B Linux Topology (Mermaid Architecture)](#1-zone-3b-linux-topology-mermaid-architecture)
+2. [Zone 3B Module-by-Module Technical Specification (`hal/Linux/`)](#2-zone-3b-module-by-module-technical-specification-hallinux)
+3. [Linux Build & Sequential Packaging Pipeline (`builders/linux/`)](#3-linux-build--sequential-packaging-pipeline-builderslinux)
+4. [Runtime & Build Dependencies (Zero X11 Dev Packages)](#4-runtime--build-dependencies-zero-x11-dev-packages)
 
 ---
 
-## 2. Non-Interactive Builder Scripts (`builders/linux/`)
+## 1. Zone 3B Linux Topology (Mermaid Architecture)
 
-Following WayPlank's proven `builders/{linux,bsd,windows}/` $\rightarrow$ `build/{linux,bsd,windows}/` layout (introduced in `v0.5.0` / M4):
+```mermaid
+flowchart TD
+    subgraph ZONE12 ["⚙️ Zone 1 Core (libx48core.a) + 🔀 Zone 2 Translators (hal/Interfaces/)"]
+        CORE["Saturn Core + x48_{display,audio,serial,runtime}_hal.h"]
+    end
 
-| Script | Responsibility | Deliverable |
+    subgraph ZONE3A ["🎨 Zone 3A Shared Portable UI (src/frontend/gtk3/)"]
+        GTK["GTK3 + Cairo + PangoCairo (Native Wayland xdg-shell)"]
+    end
+
+    subgraph ZONE3B ["🐧 Zone 3B Linux Kernel & Userland Drivers (hal/Linux/)"]
+        AUD["audio_linux.c: libpulse-simple (PipeWire-Pulse / PulseAudio) + 4096-edge Atomic Ring"]
+        SER["serial_linux.c: Unix98 PTY (/dev/ptmx, grantpt, unlockpt, ptsname_r) + termios"]
+        RT["runtime_linux.c: clock_gettime(CLOCK_MONOTONIC) • gettimeofday • mkdir_p • sigaction • $HOME/.hp48"]
+    end
+
+    subgraph BUILD ["📦 Linux Packaging Pipeline (builders/linux/ -> build/linux/)"]
+        FW["6-Gate Dual-Zone HAL Purity Firewall + readelf -d (0 libX11)"]
+        MESON["Meson + Ninja (builddir/ release -O2/-O3, 0 warnings)"]
+        DEB["BuildDeb.sh -> build/linux/xway48_<ver>_amd64.deb"]
+        RPM["BuildRpm.sh -> build/linux/xway48-<ver>-1.x86_64.rpm"]
+        FW --> MESON --> DEB
+        MESON --> RPM
+    end
+
+    CORE <==>|"Pure C11 Contracts"| GTK
+    CORE <==>|"Audio / Serial / Runtime Seams"| ZONE3B
+    GTK -.->|"Audio Init & Mute"| AUD
+    ZONE3B --> BUILD
+```
+
+---
+
+## 2. Zone 3B Module-by-Module Technical Specification (`hal/Linux/`)
+
+| File | Zone 2 Contract Implemented | Linux APIs Used | Horizontal Isolation Law |
+| :--- | :--- | :--- | :--- |
+| **`hal/Linux/audio_linux.c`** | `x48_audio_hal.h` | `libpulse-simple` (`pa_simple_new`, `pa_simple_write`), `pthread`, `clock_gettime(CLOCK_MONOTONIC)` | Zero GTK/X11/FreeBSD/Win32 headers. |
+| **`hal/Linux/serial_linux.c`** | `x48_serial_hal.h` | `_GNU_SOURCE`, `/dev/ptmx`, `grantpt`, `unlockpt`, `ptsname_r`, `<termios.h>`, `select` | Zero GTK/X11/FreeBSD/Win32 headers. |
+| **`hal/Linux/runtime_linux.c`** | `x48_runtime_hal.h` | `clock_gettime`, `nanosleep`, `gettimeofday`, POSIX `mkdir(0755)`, `sigaction(SIGINT/SIGTERM)`, `SIGPIPE=IGN`, `fork`/`execvp` (`curl`/`wget`, `unzip`/`tar`), `getenv("HOME")` | Zero GTK/X11/FreeBSD/Win32 headers. |
+
+---
+
+## 3. Linux Build & Sequential Packaging Pipeline (`builders/linux/`)
+
+All builders are invoked from the repository root and run sequentially (never concurrently):
+
+```bash
+XWAY48_NO_PROMPT=1 ./builders/linux/BuildDeb.sh
+XWAY48_NO_PROMPT=1 ./builders/linux/BuildRpm.sh
+```
+
+| Script | Deliverables | Enforced Gates |
 | :--- | :--- | :--- |
-| `builders/linux/BuildBin.sh` | Runs the automated **Dual-Zone HAL Purity Firewall**, invokes `meson setup` / `ninja`, verifies `0` warnings and `0` `libX11` linkage via `ldd`. | `build/linux/xway48` (+ CLI tools) |
-| `builders/linux/BuildDeb.sh` | Calls `BuildBin.sh`, stages `/usr/bin/xway48`, `.desktop`, icon, manpage, and builds a clean Debian package (`WAYPLANK_NO_PROMPT=1` / `XWAY48_NO_PROMPT=1` non-interactive). | `build/linux/xway48_<ver>_amd64.deb` |
-| `builders/linux/BuildRpm.sh` | Calls `BuildBin.sh` and builds a clean RPM package for Fedora/openSUSE/RHEL. | `build/linux/xway48-<ver>-1.x86_64.rpm` |
+| [`builders/linux/BuildBin.sh`](../../builders/linux/BuildBin.sh) | `build/linux/{xway48,dump2rom,mkcard,checkrom}` | Gates 1–5 (Zero X11, Zero Zone 1/2 leaks, Zero `libX11`/`libXext` via `readelf -d`, `0` warnings). |
+| [`builders/linux/BuildDeb.sh`](../../builders/linux/BuildDeb.sh) | `build/linux/xway48_<ver>_amd64.deb` | Calls `BuildBin.sh`, installs binaries + `xway48.desktop` + `xway48.svg` + `USER_GUIDE.md` + `postinst` desktop/icon cache triggers. |
+| [`builders/linux/BuildRpm.sh`](../../builders/linux/BuildRpm.sh) | `build/linux/xway48-<ver>-1.x86_64.rpm` | Calls `BuildBin.sh`, builds clean Fedora/openSUSE RPM via `rpmbuild`. |
 
 ---
 
-## 3. Linux Runtime Dependencies
+## 4. Runtime & Build Dependencies (Zero X11 Dev Packages)
 
-- **Runtime (Minimal):** `libgtk-3-0`, `libcairo2`, `libpulse0` (optional for beeper), `libreadline8` (optional for CLI debugger).
-- **Build-Time:** `meson`, `ninja-build`, `gcc`, `pkg-config`, `libgtk-3-dev`, `libcairo2-dev`, `libpulse-dev` (optional), `libreadline-dev` (optional).
-- **Zero X11 Dev Dependencies:** `libx11-dev`, `libxext-dev`, and `libxt-dev` are **NOT** required to build or run XWay48.
+- **Runtime:** `libgtk-3-0t64 | libgtk-3-0`, `libcairo2`, `libpango-1.0-0`, `libpangocairo-1.0-0`, `libpulse0`.
+- **Build-Time:** `meson`, `ninja-build`, `valac`, `gcc` (or `clang`), `pkg-config`, `libgtk-3-dev`, `libcairo2-dev`, `libpango1.0-dev`, `libpulse-dev`, `dpkg-dev`, `rpm`.
+- **Packaged CLI Namespacing:** Standalone utilities install as `xway48-checkrom`, `xway48-dump2rom`, and `xway48-mkcard` to guarantee zero package file conflicts with classic `x48`.
+- **Zero X11 Requirement:** `libx11-dev`, `libxext-dev`, and `libxt-dev` are **not** required to compile, link, or run XWay48.

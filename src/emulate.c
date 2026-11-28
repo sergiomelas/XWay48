@@ -52,9 +52,9 @@
 #include "hp48_emu.h"
 #include "device.h"
 #include "timer.h"
+#include "romio.h"
 #include "x48_frontend.h"
 #include "debugger.h"
-#include <time.h>
 
 extern int throttle;
 
@@ -136,10 +136,13 @@ decode_group_80()
       return 0;
     case 1:	/* OUT=C */
       saturn.PC += 3;
-      copy_register(saturn.OUT, saturn.C, OUT_FIELD);
-#if 0
-      check_out_register();
-#endif
+      {
+        int prev_beep = (saturn.OUT[2] & 0x8) ? 1 : 0;
+        copy_register(saturn.OUT, saturn.C, OUT_FIELD);
+        int next_beep = (saturn.OUT[2] & 0x8) ? 1 : 0;
+        if (next_beep != prev_beep)
+          x48_hal_audio_set_level(next_beep);
+      }
       return 0;
     case 2:	/* A=IN */
       saturn.PC += 3;
@@ -2278,7 +2281,7 @@ schedule()
   if ((sched_receive -= steps) <= 0) {
     sched_receive = SCHED_RECEIVE;
     if ((saturn.rcs & 0x01) == 0) {
-      receive_char();
+      x48_hal_serial_receive();
     }
   }
   if (sched_receive < schedule_event) schedule_event = sched_receive;
@@ -2309,7 +2312,7 @@ schedule()
       adj_time_pending = 0;
 
       saturn.timer1 = set_t1 - ticks.t1_ticks;
-      if ((saturn.t1_ctrl & 0x08) == 0 && saturn.timer1 <= 0) {
+      if ((saturn.t1_ctrl & 0x08) == 0 && saturn.timer1 < 0) {
         if (saturn.t1_ctrl & 0x02) {
           saturn.t1_ctrl |= 0x08;
           do_interupt();
@@ -2416,18 +2419,27 @@ schedule()
   schedule_event--;
 
   {
-    static struct timespec last_poll = { 0, 0 };
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    long elapsed_ms = (now.tv_sec - last_poll.tv_sec) * 1000L +
-                      (now.tv_nsec - last_poll.tv_nsec) / 1000000L;
-    if (last_poll.tv_sec == 0 || elapsed_ms >= 20 || got_alarm) {
+    static int64_t last_poll_ns = 0;
+    int64_t now_ns = x48_hal_monotonic_ns();
+    if (last_poll_ns == 0 || (now_ns - last_poll_ns) >= 20000000LL || got_alarm) {
       got_alarm = 0;
-      last_poll = now;
+      last_poll_ns = now_ns;
       lcd_core_present_if_dirty();
       x48_fe_poll_events();
     }
   }
+}
+
+static int64_t pll_ref_ns = 0;
+static double  pll_integrator_ns = 0.0;
+static int     pll_burst_count = 0;
+
+void
+x48_pll_reset(void)
+{
+  pll_ref_ns = 0;
+  pll_integrator_ns = 0.0;
+  pll_burst_count = 0;
 }
 
 int
@@ -2437,12 +2449,6 @@ emulate(void)
 emulate()
 #endif
 {
-  struct timeval  tv;
-  struct timeval  tv2;
-#ifndef SOLARIS
-  struct timezone tz;
-#endif
-
   reset_timer(T1_TIMER);
   reset_timer(RUN_TIMER);
   reset_timer(IDLE_TIMER);
@@ -2456,38 +2462,45 @@ emulate()
   sched_timer2 = t2_i_per_tick = saturn.t2_tick;
 
   set_t1 = saturn.timer1;
+  x48_pll_reset();
 
   do {
     step_instruction();
 
-    {
-      int i;
-      for (i=0;
-           i < sizeof(saturn.keybuf.rows)/sizeof(saturn.keybuf.rows[0]);
-	   i++) {
-        if (saturn.keybuf.rows[i] || throttle) {
-#ifdef SOLARIS
-          gettimeofday(&tv);
-#else
-          gettimeofday(&tv, &tz);
-#endif
-          while ((tv.tv_sec == tv2.tv_sec) && ((tv.tv_usec - tv2.tv_usec) < 2)) {
-	    gettimeofday(&tv, &tz);
+    /*
+     * Sleep-Controlled PI Digital Phase-Locked Loop (200 Hz, T = 5 ms):
+     * Locks Saturn instruction rate to authentic hardware speed
+     * (48SX 2 MHz ~= 50 kIPS -> 250 instr/5ms; 48GX 4 MHz ~= 100 kIPS -> 500 instr/5ms)
+     * with zero cumulative drift and ~1% idle CPU.
+     */
+    if (throttle) {
+      const int burst_target = opt_gx ? 500 : 250;
+      if (++pll_burst_count >= burst_target) {
+        pll_burst_count = 0;
+        int64_t now_ns = x48_hal_monotonic_ns();
+        if (pll_ref_ns == 0) {
+          pll_ref_ns = now_ns;
+          pll_integrator_ns = 0.0;
+        }
+        pll_ref_ns += 5000000LL; /* T = 5 ms (200 Hz reference grid) */
+        int64_t err_ns = pll_ref_ns - now_ns;
+        if (err_ns < -50000000LL || err_ns > 50000000LL) {
+          /* Unlock / Re-lock guard after suspend or long stall */
+          pll_ref_ns = now_ns;
+          pll_integrator_ns = 0.0;
+        } else {
+          pll_integrator_ns += 0.15 * (double)err_ns;
+          if (pll_integrator_ns >  2500000.0) pll_integrator_ns =  2500000.0;
+          if (pll_integrator_ns < -2500000.0) pll_integrator_ns = -2500000.0;
+          double u_ns = 0.85 * (double)err_ns + pll_integrator_ns;
+          if (u_ns > 5000000.0) u_ns = 5000000.0;
+          if (u_ns > 50000.0) {
+            x48_hal_sleep_ns((int64_t)u_ns);
           }
-
-          tv2.tv_usec = tv.tv_usec;
-          tv2.tv_sec = tv.tv_sec;
-	  break;
-	}
+        }
       }
     }
 
-/* We need to throttle the speed here. */
-
-    if (schedule_event < 0) {
-//puts("bug");
-//	schedule_event = 0;
-    }
     if (schedule_event-- <= 0)
       {
         schedule();

@@ -615,7 +615,7 @@ do_shutdown()
   do {
 
     interrupt_called = 0;
-    x48_fe_wait_event(20);
+    x48_fe_wait_event(10);
     if (x48_fe_quit_requested()) {
       wake = 1;
       break;
@@ -649,7 +649,7 @@ do_shutdown()
             }
         }
 
-      if (saturn.timer1 <= 0)
+      if (saturn.timer1 < 0)
         {
           saturn.timer1 &= 0x0f;
           if (saturn.t1_ctrl & 0x04)
@@ -666,7 +666,7 @@ do_shutdown()
 
       if (wake == 0) {
         interrupt_called = 0;
-        receive_char();
+        x48_hal_serial_receive();
         if (interrupt_called)
           wake = 1;
       }
@@ -680,6 +680,10 @@ do_shutdown()
 
   stop_timer(IDLE_TIMER);
   start_timer(RUN_TIMER);
+  {
+    extern void x48_pll_reset(void);
+    x48_pll_reset();
+  }
 }
 
 void
@@ -991,7 +995,7 @@ int code;
 }
 
 static inline int
-#ifdef __FuntionProto__
+#ifdef __FunctionProto__
 get_end(int code)
 #else
 get_end(code)

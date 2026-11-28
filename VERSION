@@ -1,0 +1,25 @@
+[Release]
+Version=0.0.3
+Decoration=M3 Bring-Up
+Year=2026
+ProgramName=XWay48
+CopyrightHolder=Sergio Melas
+CopyrightEmail=sergiomelas@gmail.com
+Homepage=https://github.com/sergiomelas/xway48
+IssuesUrl=https://github.com/sergiomelas/xway48/issues
+CompanyName=XWay48 Project (Sergio Melas)
+SupportedOS=Linux, FreeBSD, Windows
+FullySupportedCompositors=KWin (KDE Plasma 6), GNOME Shell (Mutter), Labwc (wlroots), Windows (Win32/DWM)
+PartiallySupportedCompositors=wlroots-compatible compositors
+
+[Credits]
+TabTitle=🚀 XWay48 (2026)
+Groups=lead
+
+[Credits:lead]
+Heading=Lead Architect/Programmer
+Layout=stacked
+Author1=Sergio Melas <sergiomelas@gmail.com>
+Documenter1=Sergio Melas <sergiomelas@gmail.com>
+Artist1=Sergio Melas <sergiomelas@gmail.com>
+Entry1=Sergio Melas | Wayland HAL, Core Engine, Multi-OS Architecture & GTK3 UI | https://github.com/sergiomelas | sergiomelas@gmail.com

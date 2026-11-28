@@ -6,12 +6,13 @@
 *.kate-swp
 .*.kate-swp
 
-# Build Artifacts
+# Build Scratch & Staging Artifacts (Deliverables live in build/{linux,bsd,windows}/)
 *.o
 *.a
 *.so
-build/
 builddir/
+build/.staging*/
+build/rpmbuild/
 autom4te.cache/
 
 # Local AI Governance & Scratch (Never Commit)
@@ -23,6 +24,9 @@ agents.md
 GEMINI.md
 Gemini.md
 gemini.md
+CLAUDE.md
+claude.md
+.github/copilot-instructions.md
 AI_private/
 Next Steps*
 NEXT_STEPS*

@@ -1,0 +1,41 @@
+/*
+ *  XWay48 — Native Windows HP 48SX/48GX Saturn Calculator Emulator
+ *  Copyright (C) 2026 Sergio Melas <sergiomelas@gmail.com>
+ *
+ *  GPLv3 Windows resource script (Per-Monitor V2 HiDPI manifest, 7-res icon & version info).
+ */
+
+#include <winver.h>
+#include "xway48_ver.h"
+
+1 24 "xway48.manifest"
+101 ICON "xway48.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,0,3,0
+ PRODUCTVERSION 0,0,3,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Sergio Melas\0"
+            VALUE "FileDescription", "XWay48 HP 48SX/48GX Saturn Calculator Emulator\0"
+            VALUE "FileVersion", XWAY48_VER_STR
+            VALUE "InternalName", "xway48\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Sergio Melas\0"
+            VALUE "OriginalFilename", "xway48.exe\0"
+            VALUE "ProductName", "XWay48\0"
+            VALUE "ProductVersion", XWAY48_VER_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

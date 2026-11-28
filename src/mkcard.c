@@ -51,7 +51,7 @@ int size;
 {
   FILE *fp;
 
-  if (NULL == (fp = fopen(name, "w")))
+  if (NULL == (fp = fopen(name, "wb")))
     {
       fprintf(stderr, "can\'t open %s\n", name);
       return 0;

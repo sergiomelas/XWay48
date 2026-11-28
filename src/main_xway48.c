@@ -14,7 +14,6 @@
 #include "global.h"
 
 #include <locale.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,21 +34,15 @@ char **saved_argv = NULL;
 
 saturn_t saturn;
 
-static void
-handle_signal(int sig)
-{
-    if (sig == SIGINT || sig == SIGTERM) {
-        x48_core_request_quit();
-    }
-}
-
 int
 main(int argc, char **argv)
 {
     setlocale(LC_ALL, "C");
 
     const char *slash = strrchr(argv[0], '/');
-    progname = slash ? (char *)(slash + 1) : argv[0];
+    const char *bslash = strrchr(argv[0], '\\');
+    const char *sep = (bslash && (!slash || bslash > slash)) ? bslash : slash;
+    progname = sep ? (char *)(sep + 1) : argv[0];
     saved_argc = argc;
     saved_argv = argv;
 
@@ -59,13 +52,7 @@ main(int argc, char **argv)
     if (cli_rc < 0)
         return 1;
 
-    struct sigaction sa;
-    memset(&sa, 0, sizeof(sa));
-    sa.sa_handler = handle_signal;
-    sigemptyset(&sa.sa_mask);
-    sigaction(SIGINT, &sa, NULL);
-    sigaction(SIGTERM, &sa, NULL);
-    signal(SIGPIPE, SIG_IGN);
+    x48_hal_install_quit_signals(x48_core_request_quit);
 
     init_emulator();
 

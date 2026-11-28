@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=XWay48
+GenericName=HP 48 Calculator Emulator
+Comment=Native Wayland HP 48SX / HP 48GX Saturn Calculator Emulator
+Exec=xway48
+Icon=xway48
+Terminal=false
+Categories=Utility;Calculator;Science;
+Keywords=HP48;HP48SX;HP48GX;RPL;Calculator;Saturn;Emulator;Wayland;
+StartupWMClass=xway48
+StartupNotify=true

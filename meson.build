@@ -1,6 +1,6 @@
-project('xway48', 'c',
-  version : '0.1.0',
-  license : 'GPL-2.0-or-later',
+project('xway48', 'c', 'vala',
+  version : '0.0.3',
+  license : 'GPL-3.0-or-later',
   default_options : [
     'c_std=gnu11',
     'warning_level=2',
@@ -16,8 +16,8 @@ have_readline = readline_dep.found() and cc.has_header('readline/readline.h')
 # Generate clean config.h in Meson build directory (never touches legacy root config.h)
 conf = configuration_data()
 conf.set('VERSION_MAJOR', 0)
-conf.set('VERSION_MINOR', 1)
-conf.set('PATCHLEVEL', 0)
+conf.set('VERSION_MINOR', 0)
+conf.set('PATCHLEVEL', 3)
 conf.set('COMPILE_VERSION', 1)
 conf.set_quoted('COMPILE_TIME', '2026-11-28')
 conf.set_quoted('COMPILE_BY', 'Sergio Melas')
@@ -72,11 +72,11 @@ core_sources = files(
   'src/register.c',
   'src/romio.c',
   'src/rpl.c',
-  'src/serial.c',
   'src/timer.c',
   'src/core/lcd_core.c',
   'src/core/cli_options.c',
   'src/core/core_input.c',
+  'src/core/config_paths.c',
 )
 
 core_deps = []
@@ -92,23 +92,55 @@ libx48core = static_library('x48core',
 )
 
 # ==============================================================================
-# ZONE 3: Native Wayland Frontend (GTK3 + Cairo — M1 / v0.2.0)
+# ZONE 3: Native Wayland Frontend (GTK3 + Cairo + Linux Audio — M3 / v0.0.1)
 # ==============================================================================
 gtk3_dep = dependency('gtk+-3.0')
 cairo_dep = dependency('cairo')
 pangocairo_dep = dependency('pangocairo')
+pulse_dep = dependency('libpulse-simple', required : false)
+threads_dep = dependency('threads')
 m_dep = cc.find_library('m', required : false)
+
+inc_fe = include_directories('src', 'src/core', 'hal/Interfaces', 'src/frontend/gtk3')
+
+fe_c_args = [
+  '-Wno-unused-variable',
+  '-Wno-unused-but-set-variable',
+  '-Wno-unused-function',
+  '-Wno-unused-parameter',
+  '-Wno-discarded-qualifiers',
+  '-Wno-incompatible-pointer-types',
+  '-Wno-cast-function-type',
+  '-Wno-pointer-sign',
+  '-Wno-sign-compare',
+]
+fe_deps = core_deps + [gtk3_dep, cairo_dep, pangocairo_dep, threads_dep, m_dep]
+if pulse_dep.found()
+  fe_c_args += '-DHAVE_PULSE_SIMPLE=1'
+  fe_deps += pulse_dep
+endif
 
 frontend_sources = files(
   'src/main_xway48.c',
-  'src/frontend/gtk3/frontend_gtk3.c',
+  'src/frontend/gtk3/x48_faceplate_data.c',
+  'src/frontend/gtk3/Settings.vala',
+  'src/frontend/gtk3/RomManager.vala',
+  'src/frontend/gtk3/AboutDialog.vala',
+  'src/frontend/gtk3/FaceplateView.vala',
+  'src/frontend/gtk3/XWay48Frontend.vala',
+  'src/frontend/gtk3/vapi/x48_hal.vapi',
+  'hal/Linux/audio_linux.c',
+  'hal/Linux/serial_linux.c',
+  'hal/Linux/runtime_linux.c',
 )
 
 executable('xway48',
   frontend_sources,
-  include_directories : inc_core,
+  include_directories : inc_fe,
+  c_args : fe_c_args,
+  vala_args : ['--pkg=gtk+-3.0', '--pkg=cairo', '--pkg=pangocairo'],
   link_with : libx48core,
-  dependencies : core_deps + [gtk3_dep, cairo_dep, pangocairo_dep, m_dep],
+  dependencies : fe_deps,
   install : true,
 )
 

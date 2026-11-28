@@ -87,7 +87,7 @@ check_devices()
   }
   if (device.baud_touched) {
     device.baud_touched = 0;
-    serial_baud(saturn.baud);
+    x48_hal_serial_baud(saturn.baud);
   }
   if (device.ioc_touched) {
     device.ioc_touched = 0;
@@ -97,11 +97,11 @@ check_devices()
   }
   if (device.rbr_touched) {
     device.rbr_touched = 0;
-    receive_char();
+    x48_hal_serial_receive();
   }
   if (device.tbr_touched) {
     device.tbr_touched = 0;
-    transmit_char();
+    x48_hal_serial_transmit();
   }
   if (device.t1_touched) {
     saturn.t1_instr = 0;

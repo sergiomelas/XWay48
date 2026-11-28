@@ -29,7 +29,7 @@ int   useSerial = 0;
 int   useXShm = 0;
 int   useDebugger = 0;
 int   netbook = 0;
-int   throttle = 0;
+int   throttle = 1;
 int   initialize = 0;
 int   resetOnStartup = 0;
 char *serialLine = NULL;
@@ -92,9 +92,9 @@ x48_parse_cli_options(int argc, char **argv)
         { NULL,          0,                 NULL, 0 }
     };
 
-    /* Sensible defaults */
-    homeDirectory = ".hp48";
-    romFileName = "rom.dump";
+    /* Sensible defaults (homeDirectory NULL -> XDG/AppData default + read-only ~/.hp48 migration) */
+    homeDirectory = NULL;
+    romFileName = NULL;
     serialLine = "/dev/ttyS0";
     disassembler_mode = CLASS_MNEMONICS;
 

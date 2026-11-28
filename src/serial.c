@@ -135,6 +135,7 @@ serial_init()
   int   n;
   char  tty_dev_name[128];
   struct termios ttybuf;
+  memset(&ttybuf, 0, sizeof(ttybuf));
 
   wire_fd = -1;
   ttyp = -1;
@@ -361,6 +362,7 @@ int baud;
 {
   int error = 0;
   struct termios ttybuf;
+  memset(&ttybuf, 0, sizeof(ttybuf));
 
   if (ir_fd >= 0)
     {

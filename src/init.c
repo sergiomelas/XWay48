@@ -71,7 +71,6 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <string.h>
-#include <pwd.h>
 #include <sys/types.h>
 #ifdef SUNOS
 #include <memory.h>
@@ -82,6 +81,7 @@
 #include "device.h"
 #include "resources.h"
 #include "romio.h"
+#include "x48_frontend.h"
 
 /* Canonical x48 binary state file format version (>= 0.4.0, compatible with x48 0.6.4) */
 #define X48_STATE_VER_MAJOR 0
@@ -973,7 +973,7 @@ int size;
   word_8 byte;
   int i, j;
 
-  if (NULL == (fp = fopen(name, "r")))
+  if (NULL == (fp = fopen(name, "rb")))
     {
       if (!quiet)
         fprintf(stderr, "%s: can\'t open %s\n", progname, name);
@@ -984,6 +984,7 @@ int size;
     {
       if (!quiet)
         fprintf(stderr, "%s: can\'t stat %s\n", progname, name);
+      fclose(fp);
       return 0;
     }
 
@@ -1110,40 +1111,7 @@ get_home_directory(path)
 char *path;
 #endif
 {
-  char          *p;
-  struct passwd *pwd;
-
-  if (homeDirectory[0] == '/')
-    {
-      strcpy(path, homeDirectory);
-    }
-  else
-    {
-      p = getenv("HOME");
-      if (p)
-        {
-          strcpy(path, p);
-          strcat(path, "/");
-        }
-      else
-        {
-          pwd = getpwuid(getuid());
-          if (pwd)
-            {
-              strcpy(path, pwd->pw_dir);
-              strcat(path, "/");
-            }
-          else
-            {
-              if (!quiet)
-                fprintf(stderr,
-                    "%s: can\'t figure out your home directory, trying /tmp\n",
-                    progname);
-              strcpy(path, "/tmp");
-            }
-        }
-      strcat(path, homeDirectory);
-    }
+  x48_resolve_state_dir(path, 1024);
 }
 
 int
@@ -1174,7 +1142,7 @@ read_files()
 
   strcpy(fnam, path);
   strcat(fnam, "hp48");
-  if (NULL == (fp = fopen(fnam, "r")))
+  if (NULL == (fp = fopen(fnam, "rb")))
     {
       if (!quiet)
         fprintf(stderr, "%s: can\'t open %s\n", progname, fnam);
@@ -1323,11 +1291,12 @@ read_files()
 
   strcpy(fnam, path);
   strcat(fnam, "ram");
-  if ((fp = fopen(fnam, "r")) == NULL) {
+  if ((fp = fopen(fnam, "rb")) == NULL) {
     if (!quiet)
       fprintf(stderr, "%s: can\'t open %s\n", progname, fnam);
     return 0;
   }
+  fclose(fp);
   if (!read_mem_file(fnam, saturn.ram, ram_size))
     return 0;
 
@@ -1543,7 +1512,7 @@ int size;
   word_8 byte;
   int i, j;
 
-  if (NULL == (fp = fopen(name, "w")))
+  if (NULL == (fp = fopen(name, "wb")))
     {
       if (!quiet)
         fprintf(stderr, "%s: can\'t open %s\n", progname, name);
@@ -1638,7 +1607,8 @@ write_files()
 
   if (make_dir)
     {
-      if (mkdir(path, 0777) == -1)
+      x48_hal_mkdir_p(path);
+      if (stat(path, &st) == -1)
         {
           if (!quiet)
             fprintf(stderr, "%s: can\'t mkdir %s, saving to /tmp\n",
@@ -1651,7 +1621,7 @@ write_files()
 
   strcpy(fnam, path);
   strcat(fnam, "hp48");
-  if ((fp = fopen(fnam, "w")) == NULL) {
+  if ((fp = fopen(fnam, "wb")) == NULL) {
     if (!quiet)
       fprintf(stderr, "%s: can\'t open %s, no saving done\n",
               progname, fnam);
@@ -1793,6 +1763,14 @@ init_emulator()
       }
 
   init_saturn();
+  if (!romFileName || !romFileName[0])
+    {
+      static char picked_rom[1024];
+      if (x48_fe_prompt_rom_file(picked_rom, sizeof(picked_rom)))
+        romFileName = picked_rom;
+      else
+        exit(0);
+    }
   if (!read_rom(romFileName))
     exit(1);
   
@@ -1806,7 +1784,7 @@ init_active_stuff(void)
 init_active_stuff()
 #endif
 {
-  serial_init();
+  x48_hal_serial_init();
   init_annunc();
   init_display();
 }

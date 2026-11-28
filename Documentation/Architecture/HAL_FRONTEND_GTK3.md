@@ -1,106 +1,148 @@
-# 🎨 XWAY48 FRONTEND & WAYLAND COMPOSITOR HAL SPECIFICATION (`HAL_FRONTEND_GTK3`)
+# 🎨 XWAY48 SHARED PORTABLE GUI FRONTEND SPECIFICATION (`HAL_FRONTEND_GTK3`)
 
-> **Canonical Specification for Zone 2 (`hal/Interfaces/x48_frontend.h`) & Zone 3 Native Wayland GTK3 + Cairo Frontend**  
+> **Canonical Specification for Zone 2 (`hal/Interfaces/x48_display_hal.h`) & Zone 3A Shared Portable Modular Vala + GTK3 + Cairo + PangoCairo Frontend (`src/frontend/gtk3/`)**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-FE-003` • **Revision `1.0`** (`2026-11-28` • `MOC-0.1.0-ARCH-001` Design-Before-Build)  
-> **Target Compositors:** KDE Plasma 6 (`KWin`) • GNOME Shell (`Mutter`) • Labwc (`wlroots`)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-FE-003` • **Revision `2.3`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Modular Vala Zone 3A, 3D Keycaps, In-Memory Cairo App Icon & `MIN_SIZE | ASPECT` Maximize Contract)  
+> **Target Platforms (7):** Linux (`KWin`, `Mutter`, `Labwc`) • FreeBSD (`KWin`, `Mutter`, `Labwc`) • Windows (`7 ⟷ 11+` Win32/DWM)  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [SATURN_CORE_ENGINE.md](SATURN_CORE_ENGINE.md) • [HAL_AUDIO_AND_IO.md](HAL_AUDIO_AND_IO.md)
 
 ---
 
-## 1. Zone 2 Frozen Translator Contract (`hal/Interfaces/x48_frontend.h`)
+## 📌 Table of Contents
 
-All communication between the Saturn Core (`Zone 1`) and any UI/Display/Input frontend (`Zone 3`) crosses **exclusively** through `hal/Interfaces/x48_frontend.h`:
+1. [Zone 2 Display & Input Translator Contract (`hal/Interfaces/x48_display_hal.h`)](#1-zone-2-display--input-translator-contract-halinterfacesx48_display_halh)
+2. [Zone 3A Modular Vala Rendering & Event Pipeline (Mermaid Architecture)](#2-zone-3a-modular-vala-rendering--event-pipeline-mermaid-architecture)
+3. [49-Button HP 48SX & HP 48GX Vector Faceplate & Inverse Hit-Testing](#3-49-button-hp-48sx--hp-48gx-vector-faceplate--inverse-hit-testing)
+4. [Aspect-Ratio Geometry Lock & Zero-Jitter Resize Contract](#4-aspect-ratio-geometry-lock--zero-jitter-resize-contract)
+5. [ROM Library Manager, First-Run Wizard & Global Menu](#5-rom-library-manager-first-run-wizard--global-menu)
+6. [Smart Hybrid Keyboard Mapping & Focus-Out Safety](#6-smart-hybrid-keyboard-mapping--focus-out-safety)
+7. [7-Platform Windowing & Compositor Contract Matrix](#7-7-platform-windowing--compositor-contract-matrix)
 
-```c
-#ifndef X48_FRONTEND_H
-#define X48_FRONTEND_H
+---
 
-#include <stdbool.h>
-#include <stdint.h>
+## 1. Zone 2 Display & Input Translator Contract (`hal/Interfaces/x48_display_hal.h`)
 
-#define X48_LCD_WIDTH   131
-#define X48_LCD_HEIGHT   64
+Zone 3A (`src/frontend/gtk3/`) communicates with Zone 1 (`src/core/`) **exclusively** through pure C11 types and functions in `hal/Interfaces/x48_display_hal.h` (included by umbrella `x48_frontend.h`) and bound to Vala via `src/frontend/gtk3/vapi/x48_hal.vapi` + thin ISO C11 ABI bridge `src/frontend/gtk3/x48_faceplate_data.{h,c}`:
 
-/* Canonical annunciator bitmask (normalized from Saturn hardware bits) */
-#define X48_ANN_LEFT    (1u << 0)
-#define X48_ANN_RIGHT   (1u << 1)
-#define X48_ANN_ALPHA   (1u << 2)
-#define X48_ANN_BATTERY (1u << 3)
-#define X48_ANN_BUSY    (1u << 4)
-#define X48_ANN_IO      (1u << 5)
+| Symbol | Direction | Semantic Contract |
+| :--- | :---: | :--- |
+| `x48_fe_init(argc, argv, model)` | Core $\rightarrow$ UI | Initializes `Gtk.Application`, `Gtk.ApplicationWindow`, `GLib.Menu` Global Menu, `FaceplateView`, `Settings`, `RomManager`, and calls `x48_hal_audio_init()`. |
+| `x48_fe_shutdown()` | Core $\rightarrow$ UI | Persists `settings.ini`, calls `x48_hal_audio_shutdown()`, frees Cairo surfaces, destroys window cleanly. |
+| `x48_fe_present_lcd(const x48_lcd_state_t *lcd)` | Core $\rightarrow$ UI | Copies `131×64` pixels into RGB24 `lcd_surface` with contrast `0..31` shading and queues `queue_draw()`. |
+| `x48_fe_poll_events()` / `x48_fe_wait_event(ms)` | Core $\rightarrow$ UI | Cooperative GLib/GTK main-context dispatch (`MainContext.default().iteration()`); zero `SIGALRM`, ~0% idle CPU in `SHUTDN`. |
+| `x48_fe_set_connections(wire, ir)` | Core $\rightarrow$ UI | Stores active wire/IR endpoint names for status display. |
+| `x48_fe_prompt_rom_file(out, size)` | Core $\rightarrow$ UI | Opens the First-Run ROM Setup Wizard (*Download from hpcalc.org…* or *Import Local File…*) when no ROM exists in `<data_dir>/roms/` or legacy `~/.hp48/`. |
+| `x48_core_key_event(btn, pressed)` | UI $\rightarrow$ Core | Updates `saturn.keybuf.rows[0..8]` and fires `do_kbd_int()` when appropriate. |
+| `x48_core_release_all_keys()` | UI $\rightarrow$ Core | Clears entire key matrix on `focus-out-event` (zero stuck keys after Alt+Tab). |
+| `x48_core_save_state()` / `x48_core_warm_reset()` / `x48_core_cold_reset()` | UI $\rightarrow$ Core | Invoked by `File` / `View` menu actions (*Save State*, *Warm Reset*, *Cold Reset*). |
+| `x48_core_load_rom(path)` | UI $\rightarrow$ Core | Hot-switches or imports an HP 48SX/GX ROM image and restarts cleanly into the new model. |
+| `x48_core_get_throttle()` / `x48_core_set_throttle(en)` | UI $\rightarrow$ Core | Toggles the 200 Hz Sleep-Controlled PI-DPLL (`True Speed (1x)` vs. `Unthrottled`). |
+| `x48_core_get_stack_top()` / `x48_core_get_version()` | UI $\rightarrow$ Core | Reads Level 1 RPL stack string for clipboard copy and `VERSION` for `AboutDialog`. |
 
-typedef enum {
-    X48_MODEL_SX = 0,
-    X48_MODEL_GX = 1
-} x48_model_t;
+---
 
-typedef struct {
-    uint8_t pixels[X48_LCD_HEIGHT][X48_LCD_WIDTH]; /* 0 = off, 1 = on */
-    uint8_t annunciators;                          /* X48_ANN_* mask */
-    uint8_t contrast;                              /* 0..31 */
-    bool    display_on;
-    bool    dirty;
-} x48_lcd_state_t;
+## 2. Zone 3A Modular Vala Rendering & Event Pipeline (Mermaid Architecture)
 
-/* Core -> Frontend */
-int  x48_fe_init(int argc, char **argv, x48_model_t model);
-void x48_fe_shutdown(void);
-void x48_fe_present_lcd(const x48_lcd_state_t *lcd);
-void x48_fe_set_connections(const char *wire, const char *ir);
-void x48_fe_audio_set_level(int level);
-bool x48_fe_poll_events(void);
-void x48_fe_wait_event(int timeout_ms);
-bool x48_fe_quit_requested(void);
+Zone 3A is decomposed into focused, OS-agnostic Vala modules plus a minimal C11 bridge (`x48_faceplate_data.{h,c}`):
 
-/* Frontend -> Core */
-void x48_core_key_event(int button_id, bool pressed);
-void x48_core_release_all_keys(void);
-void x48_core_request_quit(void);
+| File (`src/frontend/gtk3/`) | Responsibility |
+| :--- | :--- |
+| **`XWay48Frontend.vala`** | `Gtk.Application`, `Gtk.ApplicationWindow`, `GLib.Menu` Global Menu (`File \| Edit \| View \| Help`), official Wayland CSD/SSD frameless toggle, geometry hints, Smart Hybrid keymap, clipboard & DnD. |
+| **`FaceplateView.vala`** | `Gtk.DrawingArea` (`334×672` logical 1:2 canvas), HP 48SX/GX dark graphite chassis, 49 beveled matte-charcoal keys, PangoCairo Unicode typography, `CAIRO_FILTER_NEAREST` LCD, inverse hit-testing, bezel drag-to-move, right-click LCD frameless toggle. |
+| **`RomManager.vala`** | `<data_dir>/roms/` library scanner, First-Run Setup Wizard (*Download from hpcalc.org…* `gxrom-r.zip` & `sxrom-j.zip` + *Import Local File…* `.rom`/raw/`.zip`), and dynamic `File → Switch ROM ▸` submenu. |
+| **`Settings.vala`** | Key-file persistence (`~/.config/xway48/settings.ini` on Unix, `%LOCALAPPDATA%\xway48\settings.ini` on Windows) for `frameless`, `throttle`, `mute_beeper`, and window geometry. |
+| **`AboutDialog.vala`** | 3-Tab About Dialog (`About` \| `Credits` with XWay48 2026 & Historic x48 \| `License` GPLv3+) reading `VERSION` via `x48_core_get_version()`. |
+| **`vapi/x48_hal.vapi`** | Pure Vala bindings to Zone 2 `x48_frontend.h` and `x48_faceplate_data.h`. |
+| **`x48_faceplate_data.{h,c}`** | Thin ISO C11 helper exposing `faceplate_layout.h`, XBM annunciators, RGB24 LCD blit, in-memory Cairo app icon (`x48_native_render_app_icon()`), official `gdk_wayland_window_announce_csd/ssd()` (`#ifdef GDK_WINDOWING_WAYLAND`), and C11 `bool`/`const` ABI shims. |
+| **`faceplate_layout.h`** | Declarative 49-button HP 48SX & HP 48GX logical coordinates, shift legends, and SX `boxed_left` flags. |
 
-#endif /* X48_FRONTEND_H */
+```mermaid
+flowchart TD
+    subgraph UI_WIN ["🎨 Zone 3A: src/frontend/gtk3/ (Modular Vala + Thin C11 Helper — 100% OS-Agnostic)"]
+        direction TB
+        APP["XWay48Frontend.vala (Gtk.Application + Gtk.ApplicationWindow + GLib.Menu Global Menu)"]
+        ROM["RomManager.vala (<data_dir>/roms/ • hpcalc.org Downloader • Local Importer • Switch ROM)"]
+        SET["Settings.vala (settings.ini Persistence) + AboutDialog.vala (3-Tab Credits & GPLv3+)"]
+        FV["FaceplateView.vala (Gtk.DrawingArea — Logical 334x672 1:2 Canvas)"]
+
+        subgraph RENDER ["Cairo + PangoCairo Render Stack"]
+            BG["Flush Dark Graphite Chassis (Zero Side Matte)"]
+            HDR["Vector HP Logo + HEWLETT PACKARD + 48SX (Gold/Blue) or 48GX (Silver/Teal 128K)"]
+            LCD_P["Recessed Bezel + Olive LCD Glass + 6 A8 XBM Annunciators + 131x64 RGB24 (CAIRO_FILTER_NEAREST)"]
+            KEYS["49 Beveled Keys from faceplate_layout.h (PangoCairo Full Unicode Fallback + Press Depression)"]
+        end
+
+        subgraph INPUT ["Unified Input & Desktop Integration"]
+            PTR["Mouse Press/Release -> Inverse Transform -> hit_test_button(0..48) + Bezel Drag + LCD Right-Click"]
+            KBD["Gdk.EventKey -> Smart Hybrid Keymap (PC Shift Pure; F1-F6=A-F; [/CtrlL=LShift; ]/CtrlR=RShift; Alt=Alpha)"]
+            CLIP["Gtk.Clipboard (Copy Level 1 / Paste Numbers) + Drag-and-Drop (text/uri-list)"]
+            GEOM["Gdk.WindowHints (MIN_SIZE | MAX_SIZE | ASPECT 334:672 — Zero-Jitter Native Maximize/Restore)"]
+        end
+
+        APP --- FV
+        APP --- ROM
+        APP --- SET
+        FV --> RENDER
+        FV --> INPUT
+    end
+
+    PTR ==>|"x48_core_key_event()"| Z2["Zone 2: hal/Interfaces/"]
+    KBD ==>|"x48_core_key_event()"| Z2
+    APP ==>|"Save / Reset / Throttle / Load ROM"| Z2
 ```
 
 ---
 
-## 2. Zone 3 GTK3 + Cairo Native Wayland Architecture (`src/frontend/gtk3/`)
+## 3. 49-Button HP 48SX & HP 48GX Vector Faceplate & Inverse Hit-Testing
 
-### 2.1 Native Wayland Window & Decorations
-- **Native Backend:** Uses standard `GtkApplication` / `GtkApplicationWindow` on `GDK_BACKEND=wayland` (never forcing X11/XWayland).
-- **Window Decorations (CSD/SSD Parity):**
-  - Uses standard GTK3 `GtkHeaderBar` (clean title `"XWay48 — HP 48GX"` / `"XWay48 — HP 48SX"`, compact menu button for *Load ROM…*, *Load Object…*, *Reset*, *Save State*, *Preferences*, *About*) so the window renders identically with crisp client-side decorations across **GNOME Shell (`Mutter`)**, **KDE Plasma 6 (`KWin`)**, and **Labwc (`wlroots`)**.
-  - Sets `gtk_window_set_wmclass` / `g_set_prgname("xway48")` matching `xway48.desktop` so Wayland compositors display the proper application icon and taskbar grouping.
-- **Zero-Freeze Lifecycle:** Window close (`delete-event`) signals `x48_core_request_quit()`, allowing the Core to execute `exit_emulator()` (saving `hp48`/`ram`/`port1`/`port2` atomically) before GTK teardown.
-
-### 2.2 Rendering Pipeline (M1 LCD ➔ M2 Full SX/GX Faceplate)
-All drawing occurs inside a single `GtkDrawingArea` `draw` callback using **Cairo**:
-
-1. **M1 (`v0.2.0` — Live LCD Canvas):**
-   - Renders the classic HP 48 olive/sage LCD bezel, the 6 annunciator icons (decoded from `src/bitmaps/ann_*.h` 1-bit XBM into Cairo A8 alpha masks), and the `131×64` LCD pixel grid using `CAIRO_FILTER_NEAREST` for razor-sharp, non-blurry LCD pixels.
-   - Contrast (`0..31`) smoothly interpolates active pixel color between LCD background and dark LCD ink.
-2. **M2 (`v0.3.0` — Full HP 48 SX & GX Faceplate):**
-   - Ports the complete 49-button geometry, 3D beveled keycaps, pressed-state depression animation, menu keys (`A`–`F`), orange left-shift & blue/green right-shift labels, alpha letters, and SX/GX model color palettes from legacy `src/x48_x11.c` into a scalable Cairo vector + XBM-glyph renderer.
-   - **Aspect-Ratio-Preserving Resize & HiDPI:** Uses a canonical logical coordinate space (e.g., `340×730` for portrait, plus optional compact/landscape mode) mapped uniformly via `cairo_scale(cr, s, s)` while respecting `gtk_widget_get_scale_factor()`.
-   - **Hit-Testing:** Pointer coordinates `(x, y)` are inverted through the exact same logical transform to resolve button index `0..48` accurately at any window size or fractional HiDPI scale (`1.0x`, `1.25x`, `1.5x`, `2.0x`).
-
-### 2.3 Keyboard Mapping (`GdkEventKey` / `xkbcommon` via GDK)
-- Uses GDK keyvals (`GDK_KEY_*`) delivered natively from Wayland `wl_keyboard` / `xkbcommon`.
-- Preserves classic `x48` keyboard shortcuts (`0`–`9`, `.`, `+`, `-`, `*`, `/`, `Return` → `ENTER`, `BackSpace` → `<-`, `Delete` → `DEL`, `Escape` → `ON/CANCEL`, arrows, `a`–`z` / `A`–`Z`, `F1`–`F6` → menu keys `A`–`F`, left/right shift mappings).
-- Calls `x48_core_release_all_keys()` on `focus-out-event` to prevent stuck keys when switching windows.
-
-### 2.4 Clipboard & Drag-and-Drop (M3 / `v0.4.0`)
-- **Clipboard (`GtkClipboard`):** Copy Level 1 RPL stack string to Wayland clipboard; paste plain text / numbers onto the HP 48 stack or command line.
-- **Drag-and-Drop (`gtk_drag_dest_set`):** Dropping an HP 48 ROM or binary object file onto the window triggers validated loading via `GtkFileChooserNative` / XDG Desktop Portal.
+- **Declarative Layout (`src/frontend/gtk3/faceplate_layout.h`):** Stores exact upstream logical coordinates (`x ∈ [0..286]`, `y ∈ [0..426]`), sizes (`36×23` menu keys, `36×26` scientific keys, `86×26` `ENTER`, `46×26` digit/operator keys), primary labels, alpha letters (`A`–`Z`), SX orange/blue (with `boxed_left` orange outlines) vs GX violet/teal shift labels, and `ATTN`/`CANCEL` sub-labels.
+- **PangoCairo Typography & 3D Sculpted Keycaps:** All text renders via `Pango.cairo_show_layout()` (never Cairo's toy `show_text()`), with bold legible sizing (`15.5 pt` digits, `7.8 pt` single / `6.0 pt` dual shift legends, `8.0 pt` Alpha) guaranteeing 100% Unicode font fallback (`▲ ▼ ◀ ▶ ← ↰ ↱ √ − → ∂ ∫ Σ π ∠ ↵`) across Linux, FreeBSD, and Windows. All 49 keys feature subtle 3D sculpted depth (base skirt, soft drop shadow, vertical top-face bevel gradient, and press depression).
+- **Exact Inverse Hit-Testing:**
+  - During `draw()`, `view_scale = min(alloc_w / 334.0, alloc_h / 672.0)`, `view_off_x`, `view_off_y` are cached.
+  - On `button-press-event(x, y)`: `lx = (x - view_off_x) / view_scale - 24.0`, `ly = (y - view_off_y) / view_scale - 224.0` maps pointer coordinates to the exact button `0..48` at **any** window size or fractional HiDPI scale (`100%`, `125%`, `150%`, `200%`).
 
 ---
 
-## 3. 3-Compositor Contract Matrix & Safety Invariants
+## 4. Aspect-Ratio Geometry Lock & Zero-Jitter Resize Contract
 
-| Behavior | KDE Plasma 6 (`KWin`) | GNOME Shell (`Mutter`) | Labwc (`wlroots`) |
-| :--- | :--- | :--- | :--- |
-| **Native Wayland Protocol** | `xdg-shell` via GTK3 Wayland backend | `xdg-shell` via GTK3 Wayland backend | `xdg-shell` via GTK3 Wayland backend |
-| **Window Decorations** | GTK3 `GtkHeaderBar` CSD (consistent) | GTK3 `GtkHeaderBar` CSD (native GNOME) | GTK3 `GtkHeaderBar` CSD (consistent) |
-| **HiDPI / Fractional Scaling** | Cairo logical scaling + crisp `CAIRO_FILTER_NEAREST` LCD | Cairo logical scaling + crisp `CAIRO_FILTER_NEAREST` LCD | Cairo logical scaling + crisp `CAIRO_FILTER_NEAREST` LCD |
-| **Dialogs (`Load ROM/Object`)** | `GtkFileChooserNative` (Portal / native) | `GtkFileChooserNative` (Portal / native) | `GtkFileChooserNative` (Portal / GTK fallback) |
-| **Focus-Out Key Safety** | `focus-out-event` releases pressed keys | `focus-out-event` releases pressed keys | `focus-out-event` releases pressed keys |
-| **Independent Dialogs** | Never force artificial `transient_for` lockups; clean modal/non-modal lifecycle | Prevents Mutter `meta_window_unmanage` issues (WayPlank Pitfall #2) | Clean stacking & focus return |
+XWay48 enforces the `334:672` (`1:2`) faceplate aspect ratio strictly through native `Gdk.Geometry` hints (`Gdk.WindowHints.MIN_SIZE | Gdk.WindowHints.ASPECT`, **never** combining `MAX_SIZE` with `ASPECT` because Win32 `WM_GETMINMAXINFO` collapses Maximize to `240×483`, and **zero** competing asynchronous `window.resize()` calls during compositor grabs):
+
+- **Clean Diagonal 1:2 Resize:** The compositor constrains drag edges smoothly with zero jitter and zero black borders.
+- **Native Maximize & Restore:** Maximizing expands cleanly to full workarea height across KWin, Mutter, Labwc, and Win32; unmaximizing restores the window to the user's exact pre-maximize position and size.
+
+---
+
+## 5. ROM Library Manager, First-Run Wizard & Global Menu
+
+- **Global Menu (`Gtk.Application` + `GLib.Menu`):** Exposes standard top-level menus (`File | Edit | View | Help`) that integrate natively with KDE Plasma 6 Global Menu, GNOME, Labwc, and Windows in-window menubars (`show_menubar = !frameless`).
+- **ROM Library (`<data_dir>/roms/`):**
+  - On first launch (when no ROM exists in `<data_dir>/roms/` and no legacy `~/.hp48/` migration applies), `RomManager` presents a 2-option Setup Wizard:
+    1. **Download from hpcalc.org…** — downloads and auto-installs official `gxrom-r.zip` (HP 48GX Rev R) and/or `sxrom-j.zip` (HP 48SX Rev J) into `<data_dir>/roms/`.
+    2. **Import Local File…** — native `Gtk.FileChooserNative` accepting `.rom`, raw ROM images, or `.zip` archives.
+  - When ROMs are installed, `File → Switch ROM ▸` dynamically lists every installed ROM for one-click model switching, alongside *Download ROM from hpcalc.org…* and *Import Local ROM…*.
+
+---
+
+## 6. Smart Hybrid Keyboard Mapping & Focus-Out Safety
+
+- **PC `Shift` stays a pure PC modifier** (never mapped to HP 48 `◀`/`▶`) so shifted characters (`+`, `*`, `(`, `)`, `'`) work seamlessly on US, Italian, German, and all international layouts.
+- **Dedicated HP 48 Modifiers:** `[` / `Left Ctrl` = Left-Shift (`◀`), `]` / `Right Ctrl` = Right-Shift (`▶`), `Alt` = Alpha (`α`).
+- **Menu & Navigation:** `F1`–`F6` = `A`–`F`, `Tab` = `NXT`, `Escape` = `ON/CANCEL`, `Enter` = `ENTER`, `BackSpace` = `←`, `Delete` = `DEL`, Arrow keys = `↑ ↓ ← →`, `Ctrl+Shift+Q` = Save & Quit.
+- **Stuck-Key Protection:** `focus-out-event` clears `pressed_buttons[49]`, resets `mouse_active_btn = -1`, and calls `x48_core_release_all_keys()`.
+
+---
+
+## 7. 7-Platform Windowing & Compositor Contract Matrix
+
+| Capability | Linux & FreeBSD `KWin` | Linux & FreeBSD `Mutter` | Linux & FreeBSD `Labwc` | Windows `7 ⟷ 11+` (`Win32`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Display Backend** | Native Wayland (`xdg-shell`) | Native Wayland (`xdg-shell`) | Native Wayland (`xdg-shell`) | Native Win32 GDK (Zero-DLL static) |
+| **Framed Window** | Native SSD (`zxdg_decoration_manager_v1`) + Global Menu / `Gtk.ApplicationWindow` menubar | GTK3 frame + `Gtk.ApplicationWindow` menubar | Native SSD (`zxdg_decoration_manager_v1`) + menubar | Native Win32 titlebar + `Gtk.ApplicationWindow` menubar |
+| **Frameless Mode** *(View → Frameless & Right-Click on LCD)* | `set_decorated(false)` + `gdk_window_set_decorations(0)` + official `gdk_wayland_window_announce_csd()` (toggles KWin SSD off live, even with `libgtk-nocsd.so.0` preloaded; restores via `announce_ssd()`) | `set_decorated(false)` + `gdk_window_set_decorations(0)` + `gdk_wayland_window_announce_csd()` | `set_decorated(false)` + `gdk_window_set_decorations(0)` + `gdk_wayland_window_announce_csd()` | `set_decorated(false)` + `gdk_window_set_decorations(0)` (strips `WS_CAPTION \| WS_THICKFRAME`) |
+| **Bezel Drag-to-Move** | `begin_move_drag()` on non-button bezel (`xdg_toplevel.move`) | `begin_move_drag()` on non-button bezel | `begin_move_drag()` on non-button bezel | `begin_move_drag()` (`WM_NCLBUTTONDOWN`) |
+| **Aspect Ratio** | `MIN_SIZE \| ASPECT` (`334:672`, zero `MAX_SIZE`) | `MIN_SIZE \| ASPECT` (`334:672`, zero `MAX_SIZE`) | `MIN_SIZE \| ASPECT` (`334:672`, zero `MAX_SIZE`) | `MIN_SIZE \| ASPECT` (`334:672`, zero `MAX_SIZE`) |
+| **HiDPI / Fractional** | Cairo + PangoCairo + `NEAREST` LCD | Cairo + PangoCairo + `NEAREST` LCD | Cairo + PangoCairo + `NEAREST` LCD | Per-Monitor DPI + Cairo + `NEAREST` |
+| **File Dialog (`ROM`)** | `Gtk.FileChooserNative` (Portal) | `Gtk.FileChooserNative` (Portal) | `Gtk.FileChooserNative` (Portal/GTK) | Native Win32 `IFileOpenDialog` |
+| **Clipboard & DnD** | Wayland `wl_data_device` | Wayland `wl_data_device` | Wayland `wl_data_device` | Win32 Clipboard & OLE DnD |
+
+> **Official Wayland Decoration Rule (`MOC-0.0.1-HAL-001` Rev 2.2):** Never call `gtk_window_set_titlebar()` or fake zero-height titlebar hacks on `main_window`. Use `Gtk.ApplicationWindow` + `GLib.Menu` and toggle decorations cleanly via `set_decorated()` + `gdk_window_set_decorations()` + official `#ifdef GDK_WINDOWING_WAYLAND` `gdk_wayland_window_announce_csd()` / `gdk_wayland_window_announce_ssd()`.

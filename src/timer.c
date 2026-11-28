@@ -162,12 +162,7 @@ set_accesstime()
   time_offset = unix_0_time + set_0_time;
   ticks += time_offset;
 
-  timer2 = saturn.timer2;
-  if (saturn.timer2 & 0x80000000)
-    {
-      assert(timer2 < 0);
-    }
-
+  timer2 = (word_64)(int32_t)(saturn.timer2 & 0xffffffff);
   ticks += timer2;
 
   timeout = ticks;
@@ -216,6 +211,15 @@ set_accesstime()
   saturn.ram[timeoutclk_loc] = 0xf;
 }
 
+static inline word_64
+wall_8192hz_ticks(const struct timeval *tv)
+{
+  word_64 t = (word_64)tv->tv_sec;
+  t <<= 13;
+  t += ((word_64)tv->tv_usec << 7) / 15625;
+  return t;
+}
+
 void
 #ifdef __FunctionProto__
 start_timer(int timer)
@@ -242,12 +246,9 @@ int timer;
 
   timers[timer].run = 1;
   if (timer == T1_TIMER) {
-    timers[timer].start = (tv.tv_sec << 9);
-    timers[timer].start += (tv.tv_usec / 15625) >> 3;
+    timers[timer].start = wall_8192hz_ticks(&tv) >> 9;
   } else {
-    timers[timer].start = tv.tv_sec;
-    timers[timer].start <<= 13;
-    timers[timer].start += (tv.tv_usec << 7) / 15625;
+    timers[timer].start = wall_8192hz_ticks(&tv);
   }
 #ifdef DEBUG_TIMER
   fprintf(stderr, "Timer%c[%d] start at 0x%lx\n", timer == T1_TIMER?'*':' ', timer, timers[timer].start);
@@ -283,12 +284,9 @@ int timer;
 
   timers[timer].run = 1;
   if (timer == T1_TIMER) {
-    timers[timer].start = (tv.tv_sec << 9);
-    timers[timer].start += (tv.tv_usec / 15625) >> 3;
+    timers[timer].start = wall_8192hz_ticks(&tv) >> 9;
   } else {
-    timers[timer].start = tv.tv_sec;
-    timers[timer].start <<= 13;
-    timers[timer].start += (tv.tv_usec << 7) / 15625;
+    timers[timer].start = wall_8192hz_ticks(&tv);
   }
 #ifdef DEBUG_TIMER
   fprintf(stderr, "Timer[%d] restart at 0x%lx\n", timer,
@@ -324,12 +322,9 @@ int timer;
 
   timers[timer].run = 0;
   if (timer == T1_TIMER) {
-    timers[timer].stop = (tv.tv_sec << 9);
-    timers[timer].stop += (tv.tv_usec / 15625) >> 3;
+    timers[timer].stop = wall_8192hz_ticks(&tv) >> 9;
   } else {
-    timers[timer].stop = tv.tv_sec;
-    timers[timer].stop <<= 13;
-    timers[timer].stop += (tv.tv_usec << 7) / 15625;
+    timers[timer].stop = wall_8192hz_ticks(&tv);
   }
 
   timers[timer].value += timers[timer].stop - timers[timer].start;
@@ -389,14 +384,14 @@ int timer;
     tv.tv_sec -= systime_offset;
 
     if (timer == T1_TIMER) {
-      stop = (tv.tv_sec << 9);
-      stop += (tv.tv_usec / 15625) >> 3;
+      stop = wall_8192hz_ticks(&tv) >> 9;
     } else {
-      stop = tv.tv_sec;
-      stop <<= 13;
-      stop += (tv.tv_usec << 7) / 15625;
+      stop = wall_8192hz_ticks(&tv);
     }
-    timers[timer].value += stop - timers[timer].start;
+    if (timers[timer].start <= stop) {
+      timers[timer].value += stop - timers[timer].start;
+      timers[timer].start = stop;
+    }
   }
 
   return timers[timer].value;
@@ -440,24 +435,22 @@ get_t1_t2()
 #endif
   tv.tv_sec -= systime_offset;
 
+  word_64 now_8192 = wall_8192hz_ticks(&tv);
+
   if (timers[T1_TIMER].run)
     {
-      stop = (tv.tv_sec << 9);
-      stop += (tv.tv_usec / 15625) >> 3;
-      if (timers[T1_TIMER].start <=  stop) 
+      stop = now_8192 >> 9;
+      if (timers[T1_TIMER].start <= stop)
         {
           timers[T1_TIMER].value += stop - timers[T1_TIMER].start;
+          timers[T1_TIMER].start = stop;
         } else {
 	  fprintf(stderr, "clock running backwards\n");
 	}
     }
   ticks.t1_ticks = timers[T1_TIMER].value;
 
-  stop = tv.tv_sec;
-  stop <<= 13;
-  stop += (tv.tv_usec << 7) / 15625;
-  
-  stop += time_offset;
+  stop = now_8192 + time_offset;
 
   accesstime_loc = opt_gx ? ACCESSTIME_GX : ACCESSTIME_SX;
 
@@ -473,39 +466,16 @@ get_t1_t2()
 
   if (adj_time_pending || in_debugger)
     {
-      /*
-       * We have been inside an interrupt for very long, maybe
-       * or we are sleeping in the debugger.
-       * Don't adjust the time, can't come from user, anyhow.
-       */
-
-      if ((saturn.timer2 >= 0 && access_time < 0)
-          || ((unsigned long)saturn.timer2 > access_time))
-        {
-          /*
-           * check OK, return calculated time
-           */
-          ticks.t2_ticks = access_time;
-        }
-      else
-        {
-          /*
-           * Don't increment timer2, return old value and
-           * slow down timer2.
-           */
-          ticks.t2_ticks = saturn.timer2;
-          saturn.t2_tick++;
-        }
-
+      ticks.t2_ticks = (word_32)(int32_t)access_time;
       return ticks;
     }
 
-  diff_time = saturn.timer2;
+  diff_time = (word_64)(int32_t)(saturn.timer2 & 0xffffffff);
 
   adj_time = access_time - diff_time;
   delta = llabs((long long)adj_time);
 
-  if (delta > 0x3c000)	/* Half a minute */
+  if (delta > 0x3c000)	/* Half a minute: user manually changed HP 48 clock */
     {
       set_0_time += adj_time;
       time_offset += adj_time;
@@ -520,23 +490,8 @@ get_t1_t2()
 #endif
     }
 
-  if ((saturn.timer2 >= 0 && (access_time < 0))
-      || ((unsigned long)saturn.timer2 > access_time))
-    {
-      /*
-       * check OK, return calculated time
-       */
-      ticks.t2_ticks = access_time;
-    }
-  else
-    {
-      /*
-       * Don't increment timer2, return old value and
-       * slow down timer2.
-       */
-      ticks.t2_ticks = saturn.timer2;
-      saturn.t2_tick++;
-    }
+  /* Lock Timer 2 directly to exact 8192 Hz host wall time (zero drift) */
+  ticks.t2_ticks = (word_32)(int32_t)access_time;
 
   return ticks;
 }

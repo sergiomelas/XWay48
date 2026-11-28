@@ -60,7 +60,6 @@
 #include <unistd.h>
 #include <string.h>
 #include <errno.h>
-#include <fcntl.h>
 #ifdef SUNOS
 #include <memory.h>
 #endif
@@ -356,33 +355,10 @@ read_str(str, n, fp)
 	int fp;
 #endif
 {
-  int cc;
-  int flags;
-
-  while (1)
-    {
-      cc = read(fp, str, n);
-      if (cc > 0)
-        {
-	  str[cc] = '\0';
-          return str;
-	}
-      if (cc == 0)
-        return NULL;
-
-      if (errno == EINTR)
-        continue;
-
-      if (errno == EAGAIN)
-        {
-          flags = fcntl(fp, F_GETFL, 0);
-          flags &= ~ O_NONBLOCK;
-          fcntl(fp, F_SETFL, flags);
-          continue;
-        }
-      return NULL;
-    }
-    /* not reached */
+  (void)fp;
+  if (n <= 0 || str == NULL)
+    return NULL;
+  return fgets(str, n, stdin);
 }
 
 #ifndef HAVE_READLINE

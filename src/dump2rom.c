@@ -76,7 +76,7 @@ int size;
   unsigned char byte;
   int i, j;
 
-  if (NULL == (fp = fopen(name, "w")))
+  if (NULL == (fp = fopen(name, "wb")))
     {
       fprintf(stderr, "can\'t open %s\n", name);
       return 0;

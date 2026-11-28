@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect x="24" y="6" width="80" height="116" rx="10" fill="#2b2e33" stroke="#454a52" stroke-width="2.5"/>
+  <circle cx="38" cy="18" r="5" fill="#3f72b8"/>
+  <text x="38" y="20.5" text-anchor="middle" font-family="Sans" font-size="6.5" font-weight="bold" fill="#ffffff">hp</text>
+  <text x="94" y="20" text-anchor="end" font-family="Sans" font-size="7" font-weight="bold" fill="#38b89a">48GX</text>
+  <rect x="31" y="27" width="66" height="30" rx="3" fill="#181a1c"/>
+  <rect x="34" y="30" width="60" height="24" rx="1.5" fill="#9eab84"/>
+  <text x="90" y="48" text-anchor="end" font-family="Monospace" font-size="11" font-weight="bold" fill="#1a2414">48.0</text>
+  <g fill="#3a3f46">
+    <rect x="32" y="64" width="13" height="8" rx="2"/>
+    <rect x="49" y="64" width="13" height="8" rx="2"/>
+    <rect x="66" y="64" width="13" height="8" rx="2"/>
+    <rect x="83" y="64" width="13" height="8" rx="2"/>
+    <rect x="32" y="76" width="30" height="9" rx="2"/>
+    <rect x="66" y="76" width="13" height="9" rx="2"/>
+    <rect x="83" y="76" width="13" height="9" rx="2"/>
+    <rect x="49" y="89" width="13" height="9" rx="2"/>
+    <rect x="66" y="89" width="13" height="9" rx="2"/>
+    <rect x="83" y="89" width="13" height="9" rx="2"/>
+    <rect x="49" y="102" width="13" height="9" rx="2"/>
+    <rect x="66" y="102" width="13" height="9" rx="2"/>
+    <rect x="83" y="102" width="13" height="9" rx="2"/>
+  </g>
+  <rect x="32" y="89" width="13" height="9" rx="2" fill="#a064c8"/>
+  <rect x="32" y="102" width="13" height="9" rx="2" fill="#38b89a"/>
+</svg>

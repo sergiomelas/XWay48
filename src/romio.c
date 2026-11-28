@@ -56,7 +56,7 @@ int *size;
 
   *mem = NULL;
   *size = 0;
-  if (NULL == (fp = fopen(name, "r")))
+  if (NULL == (fp = fopen(name, "rb")))
     {
       fprintf(stderr, "can\'t open %s\n", name);
       return 0;

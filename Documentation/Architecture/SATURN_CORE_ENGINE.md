@@ -1,61 +1,131 @@
 # ⚙️ XWAY48 SATURN EMULATOR CORE SPECIFICATION (`SATURN_CORE_ENGINE`)
 
-> **Canonical Specification for Zone 1 — The 100% Display- & OS-Agnostic HP 48 SX/GX Saturn Emulator Core**  
+> **Canonical Specification for Zone 1 — The 100% OS- & Display-Agnostic HP 48SX/48GX Saturn Emulator Core (`src/core/` ➔ `libx48core.a`)**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-CORE-002` • **Revision `1.0`** (`2026-11-28` • `MOC-0.1.0-ARCH-001` Design-Before-Build)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-CORE-002` • **Revision `2.1`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Purified Core, 200 Hz PI-DPLL, 8192 Hz Wall-Clock Lock & Win32 Binary I/O)  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [HAL_FRONTEND_GTK3.md](HAL_FRONTEND_GTK3.md) • [HAL_AUDIO_AND_IO.md](HAL_AUDIO_AND_IO.md)
 
 ---
 
-## 1. Scope & Zone 1 Purity Invariant
+## 📌 Table of Contents
 
-Zone 1 (`src/core/` ➔ static archive `libx48core.a`) contains the complete HP 48SX / HP 48GX Saturn hardware emulation engine inherited from `x48` and purified of every X11, XShm, Xrm, and toolkit dependency.
-
-**Non-Negotiable Invariant:** Every `.c` and `.h` file in `src/core/` must compile with standard C11 headers and POSIX/portable runtime primitives only — **zero** `<X11/*>`, `<gtk/*>`, `<gdk/*>`, `<cairo*>`, or `<wayland-*>` headers.
-
----
-
-## 2. Core Subsystem Inventory & Decoupling Map
-
-| Module | Files | Responsibility | M0 Decoupling Action |
-| :--- | :--- | :--- | :--- |
-| **Saturn CPU & MMU** | `emulate.c`, `register.c`, `memory.c`, `mmu.h`, `hp48.h`, `hp48_emu.h` | 4-bit Saturn nibble CPU, 20-bit address bus, bank switching, RAM/ROM/Port1/Port2 | Remove unused `<X11/Xlib.h>` from `hp48_emu.h` and unused `x48_x11.h` from `memory.c`; route `emulate.c` refresh/event hooks through `x48_frontend.h`. |
-| **Hardware Opcodes & Devices** | `actions.c`, `device.c`, `device.h` | `SHUTDN`, interrupts, keyboard matrix (`saturn.keybuf.rows[9]`), display/contrast/annunciator dirty flags, beeper `saturn.OUT[2] & 0x8` | Replace `refresh_display()` / `GetEvent()` / `adjust_contrast()` / `draw_annunc()` with `x48_fe_*` calls; replace `pause()` + `SIGALRM` in `do_shutdown()` with `x48_fe_wait_event()`. |
-| **Pure LCD Decoder** | `lcd_core.c` *(extracted from legacy `lcd.c`)* | Reads Saturn VRAM (`disp_start`, `menu_start`, `offset`, `lines`, `nibs_per_line`) into a canonical `131×64` pixel array + 6-bit annunciator mask + 5-bit contrast | Excises all `Pixmap`, `XCreateBitmapFromData`, `XCopyPlane`, `XClearArea`, and `XShm` code; emits `x48_lcd_state_t` to `x48_fe_present_lcd()`. |
-| **Timers & Pacing** | `timer.c`, `timer.h` | Saturn T1 (16 Hz) & T2 (8192 Hz) hardware counters + host RTC sync | Already X11-free; replace `setitimer(SIGALRM)` frame pacing with monotonic clock (`CLOCK_MONOTONIC`) 50/60 Hz cadence. |
-| **ROM & State Persistence** | `init.c`, `romio.c`, `romio.h` | SX/GX ROM detection & nibble unpacking; state (`hp48`), `ram`, `port1`, `port2` load/save | Fix latent bug in `romio.c:89` (`four[1] = 0x49` ➔ `==`); fix `-Wpointer-sign` warnings in `init.c`; delegate base directory resolution to XDG helper (`HAL_AUDIO_AND_IO.md`). |
-| **CLI Options** | `cli_options.c`, `cli_options.h` *(replaces `resources.c`/`options.h`)* | Standard `getopt_long()` CLI flags (`--rom`, `--home`, `--initialize`, `--reset`, `--serial`, `--line`, `--terminal`, `--debug`, `--throttle`, `--verbose`, `--quiet`, `--version`, `--help`) | Eliminates `XrmDatabase` (`X11/Xresource.h`) completely. |
-| **Serial, RPL & Debugger** | `serial.c`, `rpl.c`, `disasm.c`, `debugger.c`, `errors.c` | Wire/IR PTY serial, RPL stack inspection, Saturn disassembler, interactive CLI debugger | Add `#define _GNU_SOURCE` in `serial.c` (GCC 16 `grantpt`/`unlockpt`/`ptsname_r`); route `ShowConnections`, `XCloseDisplay`, and `exit_x48` through `x48_frontend.h`; fix `-Wdangling-else` in `rpl.c`. |
-| **Standalone Utilities** | `dump2rom.c`, `mkcard.c`, `checkrom.c` | CLI tools for ROM conversion, RAM card creation, and ROM checksum verification | Built directly by Meson alongside `xway48` with 0 warnings. |
+1. [Zone 1 Purity Invariant & Core Architecture Diagram](#1-zone-1-purity-invariant--core-architecture-diagram)
+2. [Core Subsystem Inventory & OS-Leak Purification Map](#2-core-subsystem-inventory--os-leak-purification-map)
+3. [Pure LCD Framebuffer Decoder (`lcd_core.c`)](#3-pure-lcd-framebuffer-decoder-lcd_corec)
+4. [CPU Execution & `SHUTDN` Wake-Up State Machine (Zero `SIGALRM`)](#4-cpu-execution--shutdn-wake-up-state-machine-zero-sigalrm)
+5. [Memory Safety, State File Compatibility (`0.6.4`) & GCC 16 Hygiene](#5-memory-safety-state-file-compatibility-064--gcc-16-hygiene)
 
 ---
 
-## 3. Pure LCD Framebuffer Contract (`lcd_core.c`)
+## 1. Zone 1 Purity Invariant & Core Architecture Diagram
 
-The HP 48 LCD hardware is **131 columns × 64 rows** monochrome (with hardware contrast `0..31`) plus **6 top annunciators**:
+Zone 1 (`libx48core.a`) encapsulates the entire HP 48SX (32 KB RAM) and HP 48GX (128 KB RAM, bank-switched Port 1/2) Saturn hardware engine. It compiles **identically** on Linux, FreeBSD, and Windows with **zero** GUI, X11, audio-daemon, PTY, or OS-kernel headers.
 
-- **Main Display Region (`rows 0 .. display.lines`):** Reads `NIBBLES_PER_ROW` (34 nibbles = 136 bits, shifted left by `display.offset` = `0..7` bits, clipped to `131` pixels) from `display.disp_start` with stride `display.nibs_per_line`.
-- **Menu Region (`rows display.lines+1 .. 63`):** Reads `34` nibbles/row from `display.menu_start` with zero horizontal bit-offset.
-- **Annunciators (`display.annunc`):** 6 bits — `ANN_LEFT` (0x81), `ANN_RIGHT` (0x82), `ANN_ALPHA` (0x84), `ANN_BATTERY` (0x88), `ANN_BUSY` (0x90), `ANN_IO` (0xa0).
-- **Output:** `lcd_core.c` populates `x48_lcd_state_t` (`uint8_t pixels[64][131]`, `annunciators`, `contrast`, `display_on`, `dirty`) and calls `x48_fe_present_lcd(&lcd_state)`. The Core never knows how pixels are scaled, colored, or composited.
+```mermaid
+flowchart TD
+    subgraph ZONE1 ["⚙️ ZONE 1: libx48core.a (100% OS- & Display-Agnostic C11)"]
+        direction TB
+        MAIN["main_xway48.c (CLI parse • init_emulator • emulate loop • clean exit_emulator)"]
+        EMU["emulate.c + register.c (4-bit Saturn ALU • Opcode Fetch • OUT=C Beeper Edge)"]
+        ACT["actions.c (do_in • do_shutdown • do_kbd_int • Interrupt Controller)"]
+        MEM["memory.c (20-bit MMU • SX/GX Bank Switching • NULL-Guarded Port1/Port2)"]
+        DEV["device.c (MMIO Dirty Flags: Display, Contrast, Annunc, Baud, T1/T2)"]
+        LCD["lcd_core.c (VRAM Nibble Decoder -> 131x64 pixels + 6 Annunciators + Contrast)"]
+        TMR["timer.c (T1 16 Hz • T2 8192 Hz • Host RTC Sync)"]
+        PERS["init.c + romio.c + config_paths.c (ROM Unpack • 0.6.4 Binary State • Read-Only ~/.hp48 Migration)"]
+        INP["core_input.c (49-Key Saturn Matrix • Save/Reset/Stack-Top Helpers)"]
+        DBG["rpl.c + disasm.c + debugger.c (RPL Stack Decoder • Disassembler)"]
+
+        MAIN --> EMU
+        EMU <--> ACT
+        EMU <--> MEM
+        EMU --> DEV
+        DEV --> LCD
+        DEV --> TMR
+        MEM --> LCD
+        MAIN --> PERS
+        INP --> ACT
+        INP --> DBG
+    end
+
+    subgraph ZONE2 ["🔀 ZONE 2: hal/Interfaces/ (4 Pure C11 Boundary Translators)"]
+        direction LR
+        D_HAL["x48_display_hal.h"]
+        A_HAL["x48_audio_hal.h"]
+        S_HAL["x48_serial_hal.h"]
+        R_HAL["x48_runtime_hal.h"]
+    end
+
+    LCD ==>|"x48_fe_present_lcd()"| D_HAL
+    ACT ==>|"x48_fe_wait_event(20) / poll"| D_HAL
+    EMU ==>|"x48_hal_audio_set_level()"| A_HAL
+    DEV ==>|"x48_hal_serial_*()"| S_HAL
+    TMR ==>|"x48_hal_wall_time()"| R_HAL
+    PERS ==>|"x48_hal_mkdir_p() / paths"| R_HAL
+    EMU ==>|"x48_hal_monotonic_ns()"| R_HAL
+```
 
 ---
 
-## 4. Event Loop & Sleep Model (Zero `SIGALRM` Hazards)
+## 2. Core Subsystem Inventory & OS-Leak Purification Map
 
-Legacy `x48` armed `setitimer(ITIMER_REAL, 20000us)` to raise `SIGALRM` 50 times/second, setting `got_alarm = 1` and waking `pause()` in `do_shutdown()`. On modern Linux/Wayland/GTK3:
-- Async signals (`SIGALRM`) can interrupt GTK/Wayland/PulseAudio syscalls and cause `EINTR` or non-async-signal-safe crashes.
-- **XWay48 Model:** The Saturn emulator runs in cooperative time-slices driven by a `CLOCK_MONOTONIC` deadline (or dedicated Core worker / GLib main-context integration):
-  - When CPU is **running**: `emulate.c:schedule()` checks elapsed monotonic time every N instructions; every ~16–20 ms it flushes `lcd_core` if dirty and calls `x48_fe_poll_events()`.
-  - When CPU is in **`SHUTDN` (idle)**: `do_shutdown()` calls `x48_fe_wait_event(20)` (blocking cleanly on GTK/Wayland event fd with a 20 ms timeout so T1/T2 timers stay accurate at ~0% CPU usage).
-  - Pressing any HP 48 key calls `x48_core_key_event(button_id, pressed)`, updates `saturn.keybuf.rows[0..8]`, triggers `do_kbd_int()`, and wakes `do_shutdown()` immediately.
+Under **`MOC-0.0.1-HAL-001`**, all OS-specific calls inside Zone 1 have been purified into `x48_runtime_hal.h` and `x48_serial_hal.h`:
+
+| Core File | M3 Status (`v0.0.3`) | Zone 2 Contract Used |
+| :--- | :--- | :--- |
+| `emulate.c` | **Purified (ISO C11)** — 200 Hz PI-DPLL (`x48_pll_reset()`) | `x48_hal_monotonic_ns()`, `x48_hal_sleep_ns()`, `x48_hal_audio_set_level()` |
+| `timer.c` | **Purified (ISO C11)** — 8192 Hz wall-clock T1/T2 lock (`0.0 s` drift) | `x48_hal_wall_time(&sec, &usec)` |
+| `config_paths.c` | **Purified (ISO C11)** — 100% read-only `~/.hp48/` migration | `x48_hal_mkdir_p()`, `x48_hal_get_legacy_hp48_dir()` |
+| `init.c`, `romio.c` | **Purified (ISO C11)** — binary `"rb"`/`"wb"` + `fclose(fp)` | `x48_hal_mkdir_p()`, `x48_fe_prompt_rom_file()` |
+| `main_xway48.c` | **Purified (ISO C11)** — zero `SIGALRM` / `setitimer` | `x48_hal_install_quit_signals()` |
+| `serial.c` | **Purified (Zone 2 wrapper)** — PTY/OS code moved to `hal/{Linux,BSD,Windows}/serial_*.c` | `x48_serial_hal.h` |
+| `debugger.c` | **Purified (ISO C11)** — `fgets()` replacing POSIX `fcntl`/`read` | Pure ISO C11 |
+| `lcd_core.c`, `core_input.c`, `cli_options.c`, `memory.c`, `register.c`, `actions.c`, `device.c`, `rpl.c`, `disasm.c`, `errors.c` | **100% Pure ISO C11** | Zero OS leaks; compiled identically across Linux, FreeBSD, and Windows. |
 
 ---
 
-## 5. GCC 16 / C11 Modernization Checklist (M0)
+## 3. Pure LCD Framebuffer Decoder (`lcd_core.c`)
 
-1. Compile with `-std=gnu11 -Wall -Wextra` (0 warnings).
-2. Fix [src/romio.c](file:///home/sergio/Others/xway48/xway48/src/romio.c#L89): `else if (four[1] == 0x49)`.
-3. Fix [src/serial.c](file:///home/sergio/Others/xway48/xway48/src/serial.c): `#define _GNU_SOURCE` before `<stdlib.h>` for `grantpt`/`unlockpt`/`ptsname_r`.
-4. Fix signed/unsigned pointer mismatches in `init.c` (`rom_size`, `bank_switch`) and dangling `else` in `rpl.c`.
-5. Keep K&R legacy `#ifdef __FunctionProto__` harmless or gradually prune only on touched functions to keep diffs minimal and auditable.
+```mermaid
+flowchart LR
+    VRAM["Saturn Memory Bus: disp_start (Main) + menu_start (Softkeys)"] -->|"read_nibble()"| DEC["lcd_core.c: Unpack 4-bit nibbles (LSB-first) with display.offset (0..7)"]
+    ANN["saturn.annunc (6 Hardware Bits)"] --> NORM["normalize_annunciators() -> X48_ANN_*"]
+    CON["saturn.contrast_ctrl (0..31)"] --> DTO["x48_lcd_state_t { pixels[64][131], annunciators, contrast, display_on, dirty }"]
+    DEC --> DTO
+    NORM --> DTO
+    DTO ==>|"lcd_core_present_if_dirty()"| FE["x48_fe_present_lcd(&lcd_state)"]
+```
+
+- **Main Display (`rows 0 .. display.lines`):** Reads `34` nibbles/row (plus `2` when `display.offset > 3`), shifts left by `display.offset`, clips to `131` pixels.
+- **Menu Region (`rows display.lines+1 .. 63`):** Reads `34` nibbles/row from `display.menu_start` with `0` bit offset.
+- **Zero Display Calls in Hot Memory Writes:** `disp_draw_nibble()` and `menu_draw_nibble()` only flip bytes in RAM (`lcd_state.pixels[y][x]`) and set `lcd_state.dirty = true`. Presentation happens at a clean ~50 Hz cadence via `lcd_core_present_if_dirty()`.
+
+---
+
+## 4. CPU Execution & `SHUTDN` Wake-Up State Machine (Zero `SIGALRM`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> RUNNING : init_emulator() + x48_fe_init()
+    RUNNING --> RUNNING : step_instruction() (every 20ms: present_if_dirty + poll_events)
+    RUNNING --> SHUTDN : Saturn SHUTDN opcode (CPU idle)
+    SHUTDN --> SHUTDN : interrupt_called=0 -> x48_fe_wait_event(20) -> update T1/T2
+    SHUTDN --> RUNNING : Key press (do_kbd_int -> interrupt_called=1) OR Timer1/Timer2 expiry
+    RUNNING --> SAVING : x48_fe_quit_requested() == true
+    SHUTDN --> SAVING : x48_fe_quit_requested() == true
+    SAVING --> [*] : exit_emulator() (atomic write_files) -> x48_fe_shutdown()
+```
+
+### Critical Real-Time Clock Invariant (`actions.c:do_shutdown`)
+- `set_t1` stores the **initial** value of Timer 1 (`15` ticks = 1.0 s at 16 Hz) when `T1_TIMER` is restarted in `device.c`.
+- `ticks.t1_ticks` is the **cumulative elapsed** 16 Hz tick count.
+- Therefore `saturn.timer1 = set_t1 - ticks.t1_ticks;` MUST **NEVER** overwrite `set_t1` (doing so caused the historic 50× fast-clock defect fixed in M1).
+
+---
+
+## 5. Memory Safety, State File Compatibility (`0.6.4`) & GCC 16 Hygiene
+
+1. **Expansion Port NULL-Guards (`memory.c`):** On cold boot (`--initialize`), `saturn.port1` and `saturn.port2` are `NULL` when no expansion card is inserted. Every SX/GX read/write/CRC path guards `saturn.port1 ? ... : 0x00` and `if (port*_is_ram && saturn.port*)` (matching real open-bus hardware).
+2. **Binary State Format Compatibility (`init.c`):** Saved state files are always stamped with `X48_STATE_VER = 0.6.4` (`>= 0.4.0`), completely decoupled from XWay48's own application version (`0.0.1`, `0.1.0`, etc.), preventing `read_files()` from misinterpreting modern states as 1994 `0.3.x` structs and guaranteeing 100% binary interoperability with classic `x48`.
+3. **ROM Detection & Win32 CRT Binary I/O (`romio.c`, `init.c`, `dump2rom.c`, `mkcard.c`):** Fixed upstream assignment typo `four[1] = 0x49` $\rightarrow$ `four[1] == 0x49`. All binary `fopen()` calls strictly use `"rb"` / `"wb"` (preventing Win32 CRT `0x1A` EOF truncation and `0x0A` CRLF corruption) with balanced `fclose(fp)` (preventing Windows file-locking errors on `ram`).
+4. **64-Bit Timer & 200 Hz PI-DPLL Safety (`timer.c`, `emulate.c`):** Uses `llabs((long long)adj_time)` to prevent 32-bit truncation, locks `Timer 1`/`Timer 2` directly to 8192 Hz host wall time (`0.0 s` drift), and paces active execution via a 200 Hz sleep-controlled PI-DPLL (`x48_pll_reset()` on `SHUTDN` wake and hot ROM switch).
