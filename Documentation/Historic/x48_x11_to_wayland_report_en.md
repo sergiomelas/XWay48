@@ -49,7 +49,7 @@ Upstream `x48` totals **~24,157 lines of C** across 18 `.c` files, 24 `.h` files
 
 Evaluated three native Wayland options:
 - **Option A:** Pure `wayland-client` + `xdg-shell` + `xkbcommon` + `libdecor`
-- **Option B (SELECTED):** **`GTK3` (`gtk+-3.0`) + `Cairo`** — chosen for native Wayland support across **KWin**, **Mutter**, and **Labwc**, crisp Cairo vector/HiDPI faceplate rendering, native GTK3 dialogs/menus/clipboard/DnD, and direct architectural synergy with WayPlank.
+- **Option B (SELECTED):** **`GTK3` (`gtk+-3.0`) + `Cairo`** — chosen for native Wayland support across **KWin**, **Mutter**, and **Labwc**, crisp Cairo vector/HiDPI faceplate rendering, native GTK3 dialogs/menus/clipboard/DnD, and direct architectural synergy with native Wayland GTK3/Cairo toolkits.
 - **Option C:** `SDL3`
 
 All frontend code will sit behind the frozen Zone 2 C11 HAL (`hal/Interfaces/x48_frontend.h`), keeping the Saturn core (`libx48core.a`) 100% display- and OS-agnostic.

@@ -3,9 +3,9 @@
 > **Canonical Top-Level Engineering Blueprint for the Unified 3-OS / 7-Platform XWay48 HP 48 Saturn Emulator**  
 > **Pedigree:** Classic `x48` (Legacy X11/Xlib — Eddie C. Dost / G. Allen Morris III) ➔ **XWay48** (Native Wayland GTK3 + Cairo + PangoCairo: KWin / Mutter / Labwc) ➔ Unified Multi-OS Engine (**Linux** / **FreeBSD** / **Windows `7 ⟷ 11+`**)  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-MASTER-001` • **Revision `2.2`** (`2026-11-28` • **`MOC-0.0.4-ARCH-002`** M4 Finalization: Monolithic `GResource` i18n/Offline Illustrated Guide, Compact Preferences, Per-ROM RAM Slots, 3-OS Single-Instance & Legacy Upstream Archive)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-MASTER-001` • **Revision `2.4`** (`2026-11-29` • **`v0.1.0` Public Beta 1 Promotion & `v0.0.4` 7-Platform ISA-88 Closure (`175/175` Qualified, `40` Squashed Bugs, `0 [ko]`)**: Unified 500 Hz Synchronized Saturn Clock, Pure-Mono 3-OS SPSC Audio, Zero-Timer `KEYSTATE`/`KEYBUFFER` Clipboard Paste & `DemoLine[]` Showcase, `x48_hal_open_uri()`, `CONTRIBUTING.md` & `hal/README.md`)  
 > **Unified Brand & Executables:** **XWay48** (`build/linux/xway48` on Linux • `build/bsd/xway48` on FreeBSD • `build/windows/xway48.exe` on Windows `7 ⟷ 11+`)  
-> **Quick Links:** [User Guide (`USER_GUIDE.md`)](../USER_GUIDE.md) • [Historic X11 Audit](../Historic/x48_x11_to_wayland_report_en.md) • [Builders Guide](../../builders/README.md) • [Prebuilt Deliverables](../../build/README.md) • [Lifetime Bug Register](../../FAT/XWAY48_LIFETIME_BUG_REGISTER.md)
+> **Quick Links:** [Repository Root `README.md`](../../README.md) • [User Guide (`USER_GUIDE.md`)](../USER_GUIDE.md) • [Contributing (`CONTRIBUTING.md`)](../../CONTRIBUTING.md) • [HAL Layer (`hal/README.md`)](../../hal/README.md) • [Historic X11 Audit](../Historic/x48_x11_to_wayland_report_en.md) • [Builders Guide](../../builders/README.md) • [Prebuilt Deliverables](../../build/README.md) • [Lifetime Bug Register](../../FAT/XWAY48_LIFETIME_BUG_REGISTER.md)
 
 ---
 
@@ -19,7 +19,7 @@
    - [2.2 Master 3-Zone Dichotomic Architecture Scheme](#22-master-3-zone-dichotomic-architecture-scheme)
    - [2.3 Horizontal & Vertical Isolation Laws (Zero Cross-Talk)](#23-horizontal--vertical-isolation-laws-zero-cross-talk)
 3. [Navigation Map of the Architecture Specification Suite](#3-navigation-map-of-the-architecture-specification-suite)
-4. [Canonical Repository Layout & Physical Isolation (`Linux` / `FreeBSD` / `Windows`)](#4-canonical-repository-layout--physical-isolation-linux--freebsd--windows)
+4. [Overall Logical Project Structure & Physical Isolation (`Linux` / `FreeBSD` / `Windows`)](#4-overall-logical-project-structure--physical-isolation-linux--freebsd--windows)
    - [4.1 Why `Linux` + `BSD` + `Windows` (Instead of Naive `POSIX`)](#41-why-linux--bsd--windows-instead-of-naive-posix)
    - [4.2 Canonical Repository Directory Tree](#42-canonical-repository-directory-tree)
    - [4.3 Dichotomic Separation: Zone 1 Core vs. Zone 2 Translators vs. Zone 3 Drivers](#43-dichotomic-separation-zone-1-core-vs-zone-2-translators-vs-zone-3-drivers)
@@ -30,13 +30,13 @@
 
 ## 1. ISA-88 Management of Change (MOC) Governance & Design-Before-Build Gate
 
-Every structural change in XWay48 is governed under **ISA-88 Management of Change (`MOC-0.0.1-HAL-001`)**, strictly following the **Design-Before-Build** discipline established in WayPlank:
+Every structural change in XWay48 is governed under **ISA-88 Management of Change (`MOC-0.0.1-HAL-001`)**, strictly following formal **Design-Before-Build** discipline:
 
 | MOC Control Attribute | Normative Engineering Specification |
 | :--- | :--- |
 | **MOC Identifier & Revision** | **`MOC-0.0.1-HAL-001` (`Rev 2.0` — 2026-11-28)** • Approval Authority: **Sergio Melas** (Maintainer) |
 | **Architectural Objective** | Establish a **100% OS- and Display-Agnostic Zone 1 Saturn Core (`src/core/`)** and a **100% OS-Agnostic Shared GTK3/Cairo/PangoCairo UI (`src/frontend/gtk3/`)**, completely decoupled from Linux, FreeBSD, and Windows OS kernel/audio/serial/filesystem drivers (`hal/{Linux,BSD,Windows}/`) via **4 frozen pure-C11 Zone 2 translator headers (`hal/Interfaces/`)**. |
-| **Mandatory Execution Sequence** | **1. Design & Validate Architecture Docs (`Documentation/Architecture/*.md`)** $\rightarrow$ **2. Human MOC Sign-Off** $\rightarrow$ **3. Freeze Zone 2 Translators (`hal/Interfaces/`)** $\rightarrow$ **4. Purify Zone 1 Core (`libx48core.a`, 0 OS `#ifdef`s)** $\rightarrow$ **5. Plug Zone 3B (`hal/Linux/`), 3C (`hal/BSD/`), 3D (`hal/Windows/`) Drivers** $\rightarrow$ **6. Pass 6-Gate HAL Purity Firewall (`0` warnings)** $\rightarrow$ **7. Live Multi-Platform ISA-88 FAT Sign-Off**. |
+| **Mandatory Execution Sequence** | **1. Design & Validate Architecture Docs (`Documentation/Architecture/*.md`)** → **2. Human MOC Sign-Off** → **3. Freeze Zone 2 Translators (`hal/Interfaces/`)** → **4. Purify Zone 1 Core (`libx48core.a`, 0 OS `#ifdef`s)** → **5. Plug Zone 3B (`hal/Linux/`), 3C (`hal/BSD/`), 3D (`hal/Windows/`) Drivers** → **6. Pass 6-Gate HAL Purity Firewall (`0` warnings)** → **7. Live Multi-Platform ISA-88 FAT Sign-Off**. |
 | **Rule of Iron (*Translator Before Driver*)** | **NEVER** sprinkle `#ifdef _WIN32`, `#ifdef __FreeBSD__`, `/dev/ptmx`, `<pwd.h>`, `<termios.h>`, `<sys/soundcard.h>`, `<pulse/*>`, or `<windows.h>` inside Zone 1 (`src/core/`) or Zone 3A (`src/frontend/gtk3/`). Every OS difference MUST cross a named Zone 2 C11 contract in `hal/Interfaces/`. |
 
 ### 1.1 Document Revision History (`MOC-0.0.1-HAL-001`)
@@ -47,6 +47,8 @@ Every structural change in XWay48 is governed under **ISA-88 Management of Chang
 | **`2.0`** | `2026-11-28` | Sergio Melas | **`MOC-0.0.1-HAL-001` Deep 3-Zone Multi-OS Topology:** Partitioned Zone 2 into **4 pure C11 boundary translator headers** (`x48_display_hal.h`, `x48_audio_hal.h`, `x48_serial_hal.h`, `x48_runtime_hal.h` + umbrella `x48_frontend.h`), formally split Zone 3 into **Zone 3A (Shared Portable GTK3/Cairo/PangoCairo UI)** + **Zone 3B (`hal/Linux/`)** + **Zone 3C (`hal/BSD/`)** + **Zone 3D (`hal/Windows/`)**, added full Mermaid architecture/sequence/state diagrams across all 7 specs, and formalized the 6-Gate Dual-Zone HAL Purity Firewall. |
 | **`2.1`** | `2026-11-28` | Sergio Melas | **M3 Completion Sync:** Modularized Zone 3A into Vala (`XWay48Frontend.vala`, `FaceplateView.vala`, `RomManager.vala`, `Settings.vala`, `AboutDialog.vala`, `vapi/x48_hal.vapi`) + thin C11 helper `x48_faceplate_data.{h,c}`, added `Gtk.Application` + `GLib.Menu` Global Menu, official Wayland `gdk_wayland_window_announce_csd/ssd()`, 200 Hz PI-DPLL (`x48_hal_sleep_ns`), exact 8192 Hz wall-clock T1/T2 timers, and `xway48-*` packaged CLI namespacing. |
 | **`2.2`** | `2026-11-28` | Sergio Melas | **M4 Finalization (`MOC-0.0.4-ARCH-002`):** Added 3-OS Single-Instance kernel lock (`flock` / `CreateMutexW`), content-hashed per-ROM RAM state slots (`states/<sx\|gx>-<hash>/`), compact `File → Preferences…` (`PreferencesDialog.vala`) & streamlined `File \| Edit \| Help` menu, monolithic 8-language `GResource` i18n (`x48_i18n.{h,c}`, `po/`), offline-illustrated 31-chapter `UserGuide.vala` (embedding 58 headless LCD PNGs + `alpha_banner.jpg`), non-destructive `EasterEgg.vala`, and archived legacy `x48` Autotools/X11 files into `Documentation/Historic/x48_upstream/`. |
+| **`2.3`** | `2026-11-29` | Sergio Melas | **Unified Synchronized Saturn Clock (`MOC-0.0.4-TIME-001`):** Replaced competing timers with a single PI-DPLL-synchronized Saturn clock (`500 Hz`, `T = 2 ms`), exact `8192 Hz` T2 / `16 Hz` T1 fractional accumulators, purified `timer.c` (`x48_hal_wall_time()` with Win7–11 QPC microsecond interpolation), synchronized pure-mono 3-OS audio (`x48_hal_audio_set_level(level, saturn_ns)` + `end_note`), and deterministic end-of-period / PI-DPLL-lock handshake flags (`x48_core_get_period_seq()`, `x48_core_is_pll_locked()`). |
+| **`2.4`** | `2026-11-29` | Sergio Melas | **`v0.1.0` Public Beta 1 Promotion & `v0.0.4` 7-Platform Qualification Closure (`175/175`, `40` Squashed Bugs):** Added zero-timer `KEYSTATE`/`KEYBUFFER` handshake (`x48_core_is_kbd_ready()`, `x48_core_get_kbd_tail()`, `0x137` immediate wakeup) powering `Paste Numbers`, `Paste String / Command` (Unicode / Full ASCII / Kermit), and act-by-act `DemoLine[]` `EasterEgg.vala`; added Zone 2 `x48_hal_open_uri()` (`ShellExecuteW` on Win32, double-`fork` `xdg-open`/`gio open` on Unix); added `CONTRIBUTING.md`, `hal/README.md`, and complete ISA-88 FSM governance in `FAT/XWAY48_LIFETIME_BUG_REGISTER.md`. |
 
 ### 1.2 Zero-Hack Engineering Mandate (Official APIs & Typed Contracts Only)
 
@@ -79,10 +81,10 @@ XWay48 is partitioned into **three vertically isolated zones**, with **Zone 3** 
 
 | Zone 2 Header | Domain Owned | Direction | Implemented By |
 | :--- | :--- | :---: | :--- |
-| **`x48_display_hal.h`** | LCD `131×64` snapshot (`x48_lcd_state_t`), 6 annunciators, contrast, event loop (`poll`/`wait`), ROM wizard/load, 49-key matrix, Save/Reset/Throttle/Stack-Top/Version | Bidirectional (`Zone 1` $\leftrightarrow$ `Zone 3A`) | `src/frontend/gtk3/*.vala` + `x48_faceplate_data.c` + `src/core/core_input.c` |
-| **`x48_audio_hal.h`** | HP 48 beeper lifecycle (`init`/`shutdown`), `OUT[2]` bit 3 edge push, mute state | `Zone 1` & `Zone 3A` $\rightarrow$ `Zone 3B/3C/3D` | `hal/{Linux,BSD,Windows}/audio_*.c` |
-| **`x48_serial_hal.h`** | Wire/IR serial link lifecycle, baud rate, byte TX/RX polling, endpoint status callback | `Zone 1` $\rightarrow$ `Zone 3B/3C/3D` | `hal/{Linux,BSD,Windows}/serial_*.c` |
-| **`x48_runtime_hal.h`** | Monotonic clock (`ns`), wall clock (`sec`/`usec`), recursive `mkdir_p`, legacy `~/.hp48` path probe, signal/quit hooks | `Zone 1` $\rightarrow$ `Zone 3B/3C/3D` | `hal/{Linux,BSD,Windows}/runtime_*.c` |
+| **`x48_display_hal.h`** | LCD `131×64` snapshot (`x48_lcd_state_t`), 6 annunciators, contrast, event loop (`poll`/`wait`), ROM wizard/load, 49-key matrix, Save/Reset/Throttle/Stack-Top/Version | Bidirectional (`Zone 1` ↔ `Zone 3A`) | `src/frontend/gtk3/*.vala` + `x48_faceplate_data.c` + `src/core/core_input.c` |
+| **`x48_audio_hal.h`** | HP 48 beeper lifecycle (`init`/`shutdown`), `OUT[2]` bit 3 edge push, mute state | `Zone 1` & `Zone 3A` → `Zone 3B/3C/3D` | `hal/{Linux,BSD,Windows}/audio_*.c` |
+| **`x48_serial_hal.h`** | Wire/IR serial link lifecycle, baud rate, byte TX/RX polling, endpoint status callback | `Zone 1` → `Zone 3B/3C/3D` | `hal/{Linux,BSD,Windows}/serial_*.c` |
+| **`x48_runtime_hal.h`** | Monotonic clock (`ns`), wall clock (`sec`/`usec`), recursive `mkdir_p`, legacy `~/.hp48` path probe, signal/quit hooks | `Zone 1` → `Zone 3B/3C/3D` | `hal/{Linux,BSD,Windows}/runtime_*.c` |
 
 ### 2.2 Master 3-Zone Dichotomic Architecture Scheme
 
@@ -169,13 +171,13 @@ flowchart LR
 
 | Specification Document | Doc ID | Rev | Architectural Scope | Physical Directories Owned |
 | :--- | :---: | :---: | :--- | :--- |
-| **[`README.md`](README.md)** *(This Document)* | `DOC-ARCH-MASTER-001` | `2.1` | ISA-88 MOC governance, 3-Zone Dichotomic Topology, 4-Contract Translator Map, Isolation Laws, 7-Platform Roadmap & 6-Gate Firewall. | Repo root, `VERSION`, `meson.build`, `Documentation/`, `builders/` |
-| **[`SATURN_CORE_ENGINE.md`](SATURN_CORE_ENGINE.md)** | `DOC-ARCH-CORE-002` | `2.1` | Zone 1 Saturn CPU/MMU, `SHUTDN` state machine, 200 Hz PI-DPLL, pure `131×64` LCD decoder, 8192 Hz T1/T2 lock, `0.6.4` state compatibility & Win32 `"rb"`/`"wb"` I/O. | `src/core/`, `src/*.c` (Core files) |
-| **[`HAL_FRONTEND_GTK3.md`](HAL_FRONTEND_GTK3.md)** | `DOC-ARCH-FE-003` | `2.3` | Zone 2 `x48_display_hal.h` + Zone 3A Modular Vala GTK3/Cairo/PangoCairo UI: 49-button 3D SX/GX faceplate, inverse hit-testing, `MIN_SIZE \| ASPECT`, Global Menu, ROM Wizard, in-memory Cairo icon. | `hal/Interfaces/x48_display_hal.h`, `src/frontend/gtk3/` |
-| **[`HAL_AUDIO_AND_IO.md`](HAL_AUDIO_AND_IO.md)** | `DOC-ARCH-IO-004` | `2.1` | Zone 2 `x48_audio_hal.h`, `x48_serial_hal.h`, `x48_runtime_hal.h`: lock-free beeper ring, read-only `~/.hp48` migration, `sleep_ns`/`download_file`/`extract_zip` 3-OS equivalence matrix. | `hal/Interfaces/x48_{audio,serial,runtime}_hal.h`, `src/core/config_paths.c` |
-| **[`HAL_LINUX_BACKEND.md`](HAL_LINUX_BACKEND.md)** | `DOC-ARCH-LIN-005` | `2.1` | Zone 3B Linux drivers (`hal/Linux/`), Meson/Ninja + `valac` build, `builders/linux/{BuildBin,BuildDeb,BuildRpm}.sh` $\rightarrow$ `build/linux/`, `xway48-*` CLI namespacing & 6-Gate Firewall. | `hal/Linux/`, `builders/linux/`, `build/linux/` |
-| **[`HAL_BSD_BACKEND.md`](HAL_BSD_BACKEND.md)** | `DOC-ARCH-BSD-006` | `2.1` | Zone 3C FreeBSD 14.x/15.x/GhostBSD native drivers (`hal/BSD/`), OSS audio, `posix_openpt`, `fetch`/`unzip`, POSIX `/bin/sh` + `valac` `builders/bsd/{BuildBsd,BuildPkg}.sh` $\rightarrow$ `build/bsd/`. | `hal/BSD/`, `builders/bsd/`, `build/bsd/` |
-| **[`HAL_WINDOWS_BACKEND.md`](HAL_WINDOWS_BACKEND.md)** | `DOC-ARCH-WIN-007` | `2.1` | Zone 3D Windows `7 ⟷ 11+` Zero-DLL drivers (`hal/Windows/`), Per-Monitor V2 manifest, 7-res `.ico`, in-process `WinHTTP` + `zlib`, `objdump -p` Zero-DLL Gate & `zlib` NSIS packaging. | `hal/Windows/`, `builders/windows/`, `build/windows/` |
+| **[`README.md`](README.md)** *(This Document)* | `DOC-ARCH-MASTER-001` | `2.4` | ISA-88 MOC governance, 3-Zone Dichotomic Topology, 4-Contract Translator Map, Isolation Laws, 7-Platform Roadmap & 6-Gate Firewall. | Repo root, `VERSION`, `CONTRIBUTING.md`, `meson.build`, `Documentation/`, `builders/` |
+| **[`SATURN_CORE_ENGINE.md`](SATURN_CORE_ENGINE.md)** | `DOC-ARCH-CORE-002` | `2.3` | Zone 1 Saturn CPU/MMU, `SHUTDN` state machine, Unified 500 Hz PI-DPLL Saturn clock & deterministic `KEYSTATE`/`KEYBUFFER` + period/lock flags, pure `131×64` LCD decoder, synchronized 8192 Hz T2 / 16 Hz T1, `0.6.4` state compatibility & Win32 `"rb"`/`"wb"` I/O. | `src/core/`, `src/*.c` (Core files) |
+| **[`HAL_FRONTEND_GTK3.md`](HAL_FRONTEND_GTK3.md)** | `DOC-ARCH-FE-003` | `2.6` | Zone 2 `x48_display_hal.h` + Zone 3A Modular Vala GTK3/Cairo/PangoCairo UI: 49-button 3D SX/GX faceplate, inverse hit-testing, `MIN_SIZE \| ASPECT`, Global Menu, ROM Wizard, zero-timer Clipboard Paste & `DemoLine[]` Showcase, 9-lang `GResource` i18n, offline User Guide. | `hal/Interfaces/x48_display_hal.h`, `src/frontend/gtk3/` |
+| **[`HAL_AUDIO_AND_IO.md`](HAL_AUDIO_AND_IO.md)** | `DOC-ARCH-IO-004` | `2.5` | Zone 2 `x48_audio_hal.h`, `x48_serial_hal.h`, `x48_runtime_hal.h`: pure-mono `saturn_ns` SPSC beeper ring + `end_note`, read-only `~/.hp48` migration, single-instance lock, `open_uri`, `sleep_ns`/`download_file`/`extract_zip` 3-OS equivalence matrix. | `hal/Interfaces/x48_{audio,serial,runtime}_hal.h`, `src/core/config_paths.c` |
+| **[`HAL_LINUX_BACKEND.md`](HAL_LINUX_BACKEND.md)** | `DOC-ARCH-LIN-005` | `2.2` | Zone 3B Linux drivers (`hal/Linux/`), pure-mono PipeWire/PulseAudio SPSC audio, `flock` lock, `xdg-open`, Meson/Ninja + `valac` build, `builders/linux/{BuildBin,BuildDeb,BuildRpm}.sh` → `build/linux/`, `xway48-*` CLI namespacing & 6-Gate Firewall. | `hal/Linux/`, `builders/linux/`, `build/linux/` |
+| **[`HAL_BSD_BACKEND.md`](HAL_BSD_BACKEND.md)** | `DOC-ARCH-BSD-006` | `2.2` | Zone 3C FreeBSD 14.x/15.x/GhostBSD native drivers (`hal/BSD/`), pure-mono OSS audio, `posix_openpt`, `flock` lock, `fetch`/`unzip`, `xdg-open`, POSIX `/bin/sh` + `valac` `builders/bsd/{BuildBsd,BuildPkg}.sh` → `build/bsd/`. | `hal/BSD/`, `builders/bsd/`, `build/bsd/` |
+| **[`HAL_WINDOWS_BACKEND.md`](HAL_WINDOWS_BACKEND.md)** | `DOC-ARCH-WIN-007` | `2.2` | Zone 3D Windows `7 ⟷ 11+` Zero-DLL drivers (`hal/Windows/`), pure-mono persistent WinMM `waveOut` SPSC audio, `CreateMutexW`, QPC wall-time, `PathCreateFromUrlW`+`ShellExecuteW`, Per-Monitor V2 manifest, 7-res `.ico`, in-process `WinHTTP` + `zlib`, `objdump -p` Zero-DLL Gate & `zlib` NSIS packaging. | `hal/Windows/`, `builders/windows/`, `build/windows/` |
 
 ---
 
@@ -261,7 +263,8 @@ A naive `POSIX` vs. `Windows` split breaks down in systems engineering for two c
 
 ```text
 xway48/
-├── VERSION                         # Single Source of Truth release metadata (Version, Maintainer)
+├── VERSION                         # Single Source of Truth release metadata (Version, Decoration, Maintainer)
+├── CONTRIBUTING.md                 # Contribution tracks, 3-Zone HAL & Zero-Timer rules, ISA-88 PR FAT policy
 ├── meson.build                     # Linux primary build (Zone 1 static archive + Zone 3 executable)
 ├── src/                            # ⚙️ ZONE 1 (Core) + 🎨 ZONE 3A (Shared Portable UI)
 │   ├── main_xway48.c               # 100% OS-agnostic entry point (delegates signals/init to Zone 2)
@@ -278,36 +281,43 @@ xway48/
 │   │   └── config_paths.c          # Cross-OS state dir resolver + 100% read-only ~/.hp48 migration
 │   ├── frontend/
 │   │   └── gtk3/                   # 🎨 ZONE 3A: 100% Shared Portable Modular Vala GUI (Linux/FreeBSD/Windows)
-│   │       ├── XWay48Frontend.vala # Gtk.Application, Global Menu, frameless CSD/SSD, keymap, clipboard, DnD
+│   │       ├── XWay48Frontend.vala # Gtk.Application, Global Menu, frameless CSD/SSD, keymap, zero-timer Paste, DnD
 │   │       ├── FaceplateView.vala  # Cairo + PangoCairo 49-key SX/GX faceplate, NEAREST LCD, inverse hit-test
 │   │       ├── RomManager.vala     # <data_dir>/roms/ library, hpcalc.org wizard, local importer, Switch ROM
-│   │       ├── Settings.vala       # settings.ini persistence (frameless, throttle, mute, window geometry)
+│   │       ├── PreferencesDialog.vala # Compact single-card Preferences dialog (speed, audio, frameless, save policy)
+│   │       ├── Settings.vala       # settings.ini persistence (frameless, throttle, mute, window geometry, save policy)
+│   │       ├── UserGuide.vala      # Offline-illustrated 31-chapter User Guide viewer (58 GResource PNGs + banner)
+│   │       ├── EasterEgg.vala      # Non-destructive zero-timer DemoLine[] SX/GX RPL showcase
 │   │       ├── AboutDialog.vala    # 3-tab About / Credits / GPLv3+ License dialog driven by VERSION
 │   │       ├── vapi/x48_hal.vapi   # Vala bindings to Zone 2 x48_frontend.h & x48_faceplate_data.h
 │   │       ├── x48_faceplate_data.{h,c} # Thin C11 ABI bridge, XBM annunciators, RGB24 blit, Wayland CSD/SSD
+│   │       ├── x48_i18n.{h,c}      # Zero-hardcode in-RAM GResource .mo resolver (9 languages)
 │   │       └── faceplate_layout.h  # Declarative 49-button HP 48SX & HP 48GX geometry & labels
 │   └── bitmaps/                    # Original 1-bit XBM annunciator assets (ann_*.h)
 ├── hal/                            # 🏛️ Physically Isolated Boundary Translators & OS Drivers
+│   ├── README.md                   # HAL zone catalog & directory overview
 │   ├── Interfaces/                 # 🔀 ZONE 2: Frozen Pure C11 Boundary Translators (0 OS types!)
 │   │   ├── x48_frontend.h          # Umbrella header including the 4 pure C11 contracts below
-│   │   ├── x48_display_hal.h       # LCD DTO, 6 annunciators, poll/wait, ROM picker, key/menu seams
-│   │   ├── x48_audio_hal.h         # Beeper init/shutdown, OUT bit 3 edge level, mute toggle
+│   │   ├── x48_display_hal.h       # LCD DTO, 6 annunciators, poll/wait, ROM picker, key/KEYSTATE/menu seams
+│   │   ├── x48_audio_hal.h         # Beeper init/shutdown, OUT bit 3 saturn_ns edge push, end_note, mute
 │   │   ├── x48_serial_hal.h        # Wire/IR serial init, baud, TX, RX seams
-│   │   └── x48_runtime_hal.h       # Monotonic ns, wall time, mkdir_p, legacy ~/.hp48 probe, signals
+│   │   └── x48_runtime_hal.h       # Monotonic ns, wall time, mkdir_p, flock/mutex, download/unzip, open_uri, signals
 │   ├── Linux/                      # 🐧 ZONE 3B: Linux Kernel & Userland Drivers
-│   │   ├── audio_linux.c           # libpulse-simple (PipeWire/PulseAudio) + 4096-edge atomic ring
+│   │   ├── audio_linux.c           # libpulse-simple (PipeWire/PulseAudio) 44.1 kHz 1-ch mono SPSC ring
 │   │   ├── serial_linux.c          # Unix98 PTY (/dev/ptmx, grantpt, unlockpt, ptsname_r)
-│   │   └── runtime_linux.c         # clock_gettime, gettimeofday, mkdir, sigaction, $HOME
+│   │   └── runtime_linux.c         # clock_gettime, flock, mkdir_p, curl/wget+unzip, xdg-open, sigaction
 │   ├── BSD/                        # 😈 ZONE 3C: Native FreeBSD 14.x/15.x & GhostBSD Drivers
-│   │   ├── audio_bsd.c             # Native FreeBSD OSS (<sys/soundcard.h> /dev/dsp ioctl)
+│   │   ├── audio_bsd.c             # Native FreeBSD OSS (<sys/soundcard.h> /dev/dsp) 44.1 kHz 1-ch mono SPSC ring
 │   │   ├── serial_bsd.c            # POSIX posix_openpt(O_RDWR|O_NOCTTY) + ptsname
-│   │   └── runtime_bsd.c           # clock_gettime, gettimeofday, mkdir, sigaction (0 /proc /sys)
+│   │   └── runtime_bsd.c           # clock_gettime, flock, mkdir_p, fetch/curl+unzip, xdg-open (0 /proc /sys)
 │   └── Windows/                    # 🪟 ZONE 3D: Native Windows (7 <-> 11+) Zero-DLL Drivers
-│       ├── audio_win32.c           # WinMM / Beep worker thread + QueryPerformanceCounter
+│       ├── audio_win32.c           # Persistent WinMM waveOut 44.1 kHz 1-ch mono SPSC ring locked to saturn_ns
 │       ├── serial_win32.c          # Clean Win32 serial stub / future Named Pipe bridge
-│       └── runtime_win32.c         # QPC, GetSystemTimeAsFileTime, _mkdir, signal, %USERPROFILE%
+│       ├── runtime_win32.c         # QPC monotonic & wall time, CreateMutexW, WinHTTP+zlib, ShellExecuteW
+│       ├── xway48.manifest         # Per-Monitor V2 HiDPI + UTF-8 + Win 7..11 manifest
+│       └── xway48.rc               # 7-resolution xway48.ico + VS_VERSION_INFO PE resources
 ├── data/                           # Desktop assets & GResource bundle (xway48.desktop, xway48.svg, alpha_banner.jpg, xway48.gresource.xml)
-├── po/                             # Zero-hardcode Python i18n generator & 8-language catalog (en, ca, de, es, fr, it, uk, zh_CN)
+├── po/                             # Zero-hardcode Python i18n generator & 9-language catalog (en, ca, de, es, fr, it, ru, uk, zh_CN)
 ├── builders/                       # 1:1 Per-OS Non-Interactive Builders
 │   ├── README.md                   # Builder matrix & quick commands
 │   ├── linux/                      # BuildBin.sh, BuildDeb.sh, BuildRpm.sh
@@ -369,8 +379,8 @@ xway48/
 - [x] **M1 (`902552b`):** Saturn Core X11 excision (`libx48core.a`), GCC 16 fixes, `0.6.4` state compatibility, real-time Timer 1 fix & first live native Wayland GTK3 LCD + Smart Hybrid keyboard.
 - [x] **M2 (`bba18e6`):** Full interactive 49-button HP 48SX & HP 48GX Cairo + PangoCairo faceplate, inverse mouse hit-testing, HiDPI scaling & flush 1:2 aspect-ratio snap.
 - [x] **M3 (`MOC-0.0.1-HAL-001`):** Split Zone 2 into 4 pure C11 headers (`x48_{display,audio,serial,runtime}_hal.h`), purified remaining POSIX calls out of Zone 1, modularized Zone 3A into Vala (`XWay48Frontend`, `FaceplateView`, `RomManager`, `Settings`, `AboutDialog`), added 200 Hz PI-DPLL + exact 8192 Hz T1/T2 wall-clock lock, completed Zone 3B (`hal/Linux/`), Zone 3C (`hal/BSD/`), and Zone 3D (`hal/Windows/`), and verified all 7 builder scripts (`BuildDeb`, `BuildRpm`, `BuildPkg`, `BuildNsis`) with 6-Gate HAL Purity Firewall GREEN.
-- [x] **M4 (`v0.0.4` — Interface & Backend Gluing and Finalization):** Consolidated `File → Preferences…` & `File | Edit | Help`, added 3-OS Single-Instance lock, per-ROM FNV-1a hashed RAM state slots, monolithic 8-language `GResource` i18n (`100/100`), non-destructive `EasterEgg`, complete 31-chapter offline-illustrated `USER_GUIDE.md` with 58 reproducible headless LCD PNGs, archived legacy upstream `x48` Autotools/X11 files into `Documentation/Historic/x48_upstream/`, and synced all 3-OS `0.0.4` deliverables.
-- [ ] **M5 (Qualification):** Live multi-compositor & multi-OS ISA-88 FAT sign-off across all 7 platforms.
+- [x] **M4 (`v0.0.4` — Interface & Backend Gluing and Alpha Era Closure):** Consolidated `File → Preferences…` & `File | Edit | Help`, unified 500 Hz (`T = 2 ms`) synchronized Saturn clock, pure-mono SPSC 3-OS audio + 4-WAV reference kit, zero-timer `KEYSTATE`/`KEYBUFFER` `Paste Numbers` / `Paste String & Command` & `DemoLine[]` `EasterEgg`, 3-OS Single-Instance lock, per-ROM FNV-1a hashed RAM state slots, monolithic 8-language `GResource` i18n (`101/101`), 31-chapter offline-illustrated `USER_GUIDE.md` (58 LCD PNGs), archived legacy `x48` sources into `Documentation/Historic/x48_upstream/`, and closed **`FAT 0.0.4` at `175/175` (`100.0%`: `83 [ok] | 85 [ko->ok]` across `14` unique FAT test IDs `| 7 [ko->imp]`, `0 [ko]` • `40` lifetime unique bugs squashed)**.
+- [x] **M5 (`v0.1.0` — Public Beta 1):** Promoted qualified 7-platform baseline to **Public Beta 1 (`v0.1.0`)**, built all 3-OS deliverables (`.deb`, `.rpm`, `.pkg`, Zero-DLL `.exe` + NSIS), cut active `FAT 0.1.0` (`168 [ok]` Phase B.1 + `7 [ko->test]` Phase B.3 carry-over on `4.1` deferred to Beta 2), and opened community field testing through December 2026 ahead of Beta 2 (`v0.2.0`, March 2027) and Stable `v1.0.0`.
 
 ### 6.3 Automated 6-Gate Dual-Zone HAL Purity Firewall (Enforced in All Builders)
 

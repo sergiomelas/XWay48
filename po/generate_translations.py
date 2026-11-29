@@ -26,6 +26,7 @@ translations = {
         "ca": "Quant a %s",
         "de": "Über %s",
         "uk": "Про %s",
+        "ru": "О программе %s",
     },
     "%s — Native Wayland & Multi-OS HP 48SX / HP 48GX Saturn Emulator.\n": {
         "zh_CN": "%s — 原生 Wayland 与多系统 HP 48SX / HP 48GX Saturn 模拟器。\n",
@@ -35,6 +36,7 @@ translations = {
         "ca": "%s — Emulador Saturn HP 48SX / HP 48GX natiu Wayland i Multi-OS.\n",
         "de": "%s — Nativer Wayland- & Multi-OS-HP-48SX/48GX-Saturn-Emulator.\n",
         "uk": "%s — Нативний емулятор Saturn HP 48SX / HP 48GX для Wayland та інших ОС.\n",
+        "ru": "%s — нативный эмулятор Saturn HP 48SX / HP 48GX для Wayland и других ОС.\n",
     },
     "Supported operating systems: %s\n": {
         "zh_CN": "支持的操作系统：%s\n",
@@ -44,6 +46,7 @@ translations = {
         "ca": "Sistemes operatius compatibles: %s\n",
         "de": "Unterstützte Betriebssysteme: %s\n",
         "uk": "Підтримувані ОС: %s\n",
+        "ru": "Поддерживаемые ОС: %s\n",
     },
     "Fully supported compositors: %s\n": {
         "zh_CN": "完全支持的合成器：%s\n",
@@ -53,6 +56,7 @@ translations = {
         "ca": "Compositors totalment compatibles: %s\n",
         "de": "Vollständig unterstützte Kompositoren: %s\n",
         "uk": "Повністю підтримувані композитори: %s\n",
+        "ru": "Полностью поддерживаемые композиторы: %s\n",
     },
     "Partially supported compositors: %s": {
         "zh_CN": "部分支持的合成器：%s",
@@ -62,6 +66,7 @@ translations = {
         "ca": "Compositors parcialment compatibles: %s",
         "de": "Teilweise unterstützte Kompositoren: %s",
         "uk": "Частково підтримувані композитори: %s",
+        "ru": "Частично поддерживаемые композиторы: %s",
     },
     "Website": {
         "zh_CN": "网站",
@@ -71,6 +76,7 @@ translations = {
         "ca": "Lloc web",
         "de": "Webseite",
         "uk": "Вебсайт",
+        "ru": "Веб-сайт",
     },
     "This program comes with absolutely no warranty.": {
         "zh_CN": "本程序不提供任何担保。",
@@ -80,6 +86,7 @@ translations = {
         "ca": "Aquest programa no ofereix cap garantia.",
         "de": "Für dieses Programm besteht keinerlei Gewährleistung.",
         "uk": "Ця програма постачається без жодних гарантій.",
+        "ru": "Эта программа поставляется без каких-либо гарантий.",
     },
     "GNU General Public License, version 3 or later": {
         "zh_CN": "GNU 通用公共许可证第 3 版或更高版本",
@@ -89,6 +96,7 @@ translations = {
         "ca": "Llicència Pública General de GNU, versió 3 o posterior",
         "de": "GNU General Public License, Version 3 oder neuer",
         "uk": "GNU General Public License версії 3 або пізнішої",
+        "ru": "GNU General Public License версии 3 или более поздней",
     },
     "About": {
         "zh_CN": "关于",
@@ -98,6 +106,7 @@ translations = {
         "ca": "Quant a",
         "de": "Über",
         "uk": "Про програму",
+        "ru": "О программе",
     },
     "Lead Architect/Programmer": {
         "zh_CN": "首席架构师/程序员",
@@ -107,6 +116,7 @@ translations = {
         "ca": "Arquitecte/Programador principal",
         "de": "Chefarchitekt/Programmierer",
         "uk": "Головний архітектор/програміст",
+        "ru": "Главный архитектор/программист",
     },
     "Documented & Packaged by": {
         "zh_CN": "文档与打包",
@@ -116,6 +126,7 @@ translations = {
         "ca": "Documentat i empaquetat per",
         "de": "Dokumentation & Paketierung",
         "uk": "Документація та пакування",
+        "ru": "Документация и пакеты",
     },
     "Translated by": {
         "zh_CN": "翻译人员",
@@ -125,6 +136,7 @@ translations = {
         "ca": "Traduït per",
         "de": "Übersetzt von",
         "uk": "Переклад",
+        "ru": "Перевод",
     },
     "Original x48 Author": {
         "zh_CN": "原版 x48 作者",
@@ -134,6 +146,7 @@ translations = {
         "ca": "Autor original de x48",
         "de": "Ursprünglicher x48-Autor",
         "uk": "Автор оригінального x48",
+        "ru": "Автор оригинального x48",
     },
     "Upstream Maintainer": {
         "zh_CN": "上游维护者",
@@ -143,6 +156,7 @@ translations = {
         "ca": "Mantenidor upstream",
         "de": "Upstream-Betreuer",
         "uk": "Супроводжувач upstream",
+        "ru": "Сопровождающий upstream",
     },
     "Upstream Tribute": {
         "zh_CN": "上游致敬",
@@ -152,6 +166,7 @@ translations = {
         "ca": "Homenatge upstream",
         "de": "Upstream-Würdigung",
         "uk": "Подяка upstream",
+        "ru": "Благодарность upstream",
     },
     "Modernized for native Wayland, FreeBSD & Windows from the classic X11 x48 project (GPL).": {
         "zh_CN": "基于经典 X11 x48 项目 (GPL) 现代化改造，原生支持 Wayland、FreeBSD 与 Windows。",
@@ -161,6 +176,7 @@ translations = {
         "ca": "Modernitzat per a Wayland natiu, FreeBSD i Windows a partir del clàssic projecte X11 x48 (GPL).",
         "de": "Modernisiert für natives Wayland, FreeBSD & Windows aus dem klassischen X11-x48-Projekt (GPL).",
         "uk": "Модернізовано для нативного Wayland, FreeBSD і Windows із класичного проєкту X11 x48 (GPL).",
+        "ru": "Модернизировано для нативного Wayland, FreeBSD и Windows на основе классического проекта X11 x48 (GPL).",
     },
     "Credits": {
         "zh_CN": "致谢",
@@ -170,6 +186,7 @@ translations = {
         "ca": "Crèdits",
         "de": "Mitwirkende",
         "uk": "Подяки",
+        "ru": "Благодарности",
     },
     "License": {
         "zh_CN": "许可证",
@@ -179,6 +196,7 @@ translations = {
         "ca": "Llicència",
         "de": "Lizenz",
         "uk": "Ліцензія",
+        "ru": "Лицензия",
     },
     "_Close": {
         "zh_CN": "关闭(_C)",
@@ -188,6 +206,7 @@ translations = {
         "ca": "_Tanca",
         "de": "_Schließen",
         "uk": "_Закрити",
+        "ru": "_Закрыть",
     },
     "Could not download %s (check network connection).": {
         "zh_CN": "无法下载 %s（请检查网络连接）。",
@@ -197,6 +216,7 @@ translations = {
         "ca": "No s'ha pogut baixar %s (comproveu la connexió de xarxa).",
         "de": "%s konnte nicht heruntergeladen werden (Netzwerkverbindung prüfen).",
         "uk": "Не вдалося завантажити %s (перевірте підключення до мережі).",
+        "ru": "Не удалось скачать %s (проверьте подключение к сети).",
     },
     "Downloaded archive could not be extracted.": {
         "zh_CN": "无法解压已下载的压缩包。",
@@ -206,6 +226,7 @@ translations = {
         "ca": "No s'ha pogut extreure l'arxiu baixat.",
         "de": "Heruntergeladenes Archiv konnte nicht entpackt werden.",
         "uk": "Не вдалося розпакувати завантажений архів.",
+        "ru": "Не удалось распаковать скачанный архив.",
     },
     "Download HP 48 ROMs from hpcalc.org": {
         "zh_CN": "从 hpcalc.org 下载 HP 48 ROM",
@@ -215,6 +236,7 @@ translations = {
         "ca": "Baixa ROMs HP 48 des de hpcalc.org",
         "de": "HP-48-ROMs von hpcalc.org herunterladen",
         "uk": "Завантажити ROM HP 48 з hpcalc.org",
+        "ru": "Скачать ROM HP 48 с hpcalc.org",
     },
     "_Cancel": {
         "zh_CN": "取消(_C)",
@@ -224,6 +246,7 @@ translations = {
         "ca": "_Cancel·la",
         "de": "_Abbrechen",
         "uk": "_Скасувати",
+        "ru": "_Отмена",
     },
     "_Download & Install": {
         "zh_CN": "下载并安装(_D)",
@@ -233,6 +256,7 @@ translations = {
         "ca": "_Baixa i instal·la",
         "de": "_Herunterladen & installieren",
         "uk": "_Завантажити та встановити",
+        "ru": "_Скачать и установить",
     },
     "Download official HP 48 ROM archives directly from hpcalc.org\nand install them into your XWay48 ROM library:": {
         "zh_CN": "直接从 hpcalc.org 下载官方 HP 48 ROM 压缩包\n并安装到 XWay48 ROM 库中：",
@@ -242,6 +266,7 @@ translations = {
         "ca": "Baixeu arxius ROM oficials de HP 48 des de hpcalc.org\ni instal·leu-los a la biblioteca de ROMs d'XWay48:",
         "de": "Offizielle HP-48-ROM-Archive direkt von hpcalc.org herunterladen\nund in die XWay48-ROM-Bibliothek installieren:",
         "uk": "Завантажте офіційні архіви ROM HP 48 з hpcalc.org\nта встановіть їх у бібліотеку ROM XWay48:",
+        "ru": "Скачайте официальные архивы ROM HP 48 с hpcalc.org\nи установите их в библиотеку ROM XWay48:",
     },
     "HP 48GX — Revision R (gxrom-r.zip, 321 KB)": {
         "zh_CN": "HP 48GX — 修订版 R (gxrom-r.zip, 321 KB)",
@@ -251,6 +276,7 @@ translations = {
         "ca": "HP 48GX — Revisió R (gxrom-r.zip, 321 KB)",
         "de": "HP 48GX — Revision R (gxrom-r.zip, 321 KB)",
         "uk": "HP 48GX — Ревізія R (gxrom-r.zip, 321 КБ)",
+        "ru": "HP 48GX — ревизия R (gxrom-r.zip, 321 КБ)",
     },
     "HP 48SX — Revision J (sxrom-j.zip, 187 KB)": {
         "zh_CN": "HP 48SX — 修订版 J (sxrom-j.zip, 187 KB)",
@@ -260,6 +286,7 @@ translations = {
         "ca": "HP 48SX — Revisió J (sxrom-j.zip, 187 KB)",
         "de": "HP 48SX — Revision J (sxrom-j.zip, 187 KB)",
         "uk": "HP 48SX — Ревізія J (sxrom-j.zip, 187 КБ)",
+        "ru": "HP 48SX — ревизия J (sxrom-j.zip, 187 КБ)",
     },
     "Downloading HP 48GX (Rev R) from hpcalc.org…": {
         "zh_CN": "正在从 hpcalc.org 下载 HP 48GX (Rev R)…",
@@ -269,6 +296,7 @@ translations = {
         "ca": "Baixant HP 48GX (Rev R) des de hpcalc.org…",
         "de": "HP 48GX (Rev R) wird von hpcalc.org heruntergeladen…",
         "uk": "Завантаження HP 48GX (Rev R) з hpcalc.org…",
+        "ru": "Скачивание HP 48GX (Rev R) с hpcalc.org…",
     },
     "Downloading HP 48SX (Rev J) from hpcalc.org…": {
         "zh_CN": "正在从 hpcalc.org 下载 HP 48SX (Rev J)…",
@@ -278,6 +306,7 @@ translations = {
         "ca": "Baixant HP 48SX (Rev J) des de hpcalc.org…",
         "de": "HP 48SX (Rev J) wird von hpcalc.org heruntergeladen…",
         "uk": "Завантаження HP 48SX (Rev J) з hpcalc.org…",
+        "ru": "Скачивание HP 48SX (Rev J) с hpcalc.org…",
     },
     "Partial ROM Download": {
         "zh_CN": "部分 ROM 下载完成",
@@ -287,6 +316,7 @@ translations = {
         "ca": "Baixada parcial de ROM",
         "de": "Teilweiser ROM-Download",
         "uk": "Часткове завантаження ROM",
+        "ru": "ROM скачаны не полностью",
     },
     "ROM Download Failed": {
         "zh_CN": "ROM 下载失败",
@@ -296,6 +326,7 @@ translations = {
         "ca": "Error en baixar la ROM",
         "de": "ROM-Download fehlgeschlagen",
         "uk": "Помилка завантаження ROM",
+        "ru": "Ошибка скачивания ROM",
     },
     "XWay48 — HP 48 ROM Setup": {
         "zh_CN": "XWay48 — HP 48 ROM 设置",
@@ -305,6 +336,7 @@ translations = {
         "ca": "XWay48 — Configuració de ROM HP 48",
         "de": "XWay48 — HP-48-ROM-Einrichtung",
         "uk": "XWay48 — Налаштування ROM HP 48",
+        "ru": "XWay48 — настройка ROM HP 48",
     },
     "Import _Local File…": {
         "zh_CN": "导入本地文件(_L)…",
@@ -314,6 +346,7 @@ translations = {
         "ca": "Importa fitxer _local…",
         "de": "_Lokale Datei importieren…",
         "uk": "Імпортувати _локальний файл…",
+        "ru": "Импортировать _локальный файл…",
     },
     "_Download from hpcalc.org…": {
         "zh_CN": "从 hpcalc.org 下载(_D)…",
@@ -323,6 +356,7 @@ translations = {
         "ca": "_Baixa des de hpcalc.org…",
         "de": "Von hpcalc.org _herunterladen…",
         "uk": "_Завантажити з hpcalc.org…",
+        "ru": "_Скачать с hpcalc.org…",
     },
     "No HP 48 ROM Found": {
         "zh_CN": "未找到 HP 48 ROM",
@@ -332,6 +366,7 @@ translations = {
         "ca": "No s'ha trobat cap ROM HP 48",
         "de": "Kein HP-48-ROM gefunden",
         "uk": "ROM HP 48 не знайдено",
+        "ru": "ROM HP 48 не найден",
     },
     "XWay48 requires an HP 48SX or HP 48GX ROM image to boot.\n\n• Download & Auto-Install official HP 48GX (Rev R) / 48SX (Rev J) ROMs from hpcalc.org\n• Or import an existing ROM file (.rom / sxrom-j / gxrom-r / .zip) from your computer.": {
         "zh_CN": "XWay48 需要 HP 48SX 或 HP 48GX ROM 镜像才能启动。\n\n• 从 hpcalc.org 下载并自动安装官方 HP 48GX (Rev R) / 48SX (Rev J) ROM\n• 或从本地导入已有 ROM 文件 (.rom / sxrom-j / gxrom-r / .zip)。",
@@ -341,6 +376,7 @@ translations = {
         "ca": "XWay48 necessita una imatge ROM HP 48SX o HP 48GX per arrencar.\n\n• Baixeu i instal·leu les ROMs oficials HP 48GX (Rev R) / 48SX (Rev J) des de hpcalc.org\n• O importeu un fitxer ROM existent (.rom / sxrom-j / gxrom-r / .zip) de l'ordinador.",
         "de": "XWay48 benötigt ein HP-48SX- oder HP-48GX-ROM-Abbild zum Starten.\n\n• Offizielle HP-48GX- (Rev R) / 48SX-ROMs (Rev J) von hpcalc.org herunterladen & installieren\n• Oder eine vorhandene ROM-Datei (.rom / sxrom-j / gxrom-r / .zip) importieren.",
         "uk": "Для запуску XWay48 потрібен образ ROM HP 48SX або HP 48GX.\n\n• Завантажте та встановіть офіційні ROM HP 48GX (Rev R) / 48SX (Rev J) з hpcalc.org\n• Або імпортуйте наявний файл ROM (.rom / sxrom-j / gxrom-r / .zip) з комп'ютера.",
+        "ru": "Для запуска XWay48 нужен образ ROM HP 48SX или HP 48GX.\n\n• Скачайте и автоматически установите официальные ROM HP 48GX (Rev R) / 48SX (Rev J) с hpcalc.org\n• Или импортируйте имеющийся файл ROM (.rom / sxrom-j / gxrom-r / .zip) с компьютера.",
     },
     "Embedded User Guide resource missing: %s": {
         "zh_CN": "缺少内置用户指南资源：%s",
@@ -350,6 +386,7 @@ translations = {
         "ca": "Manca el recurs de la Guia d'Usuari integrada: %s",
         "de": "Eingebettete Benutzerhandbuch-Ressource fehlt: %s",
         "uk": "Відсутній вбудований ресурс посібника користувача: %s",
+        "ru": "Встроенный ресурс руководства пользователя отсутствует: %s",
     },
     "Unable to open User Guide: %s": {
         "zh_CN": "无法打开用户指南：%s",
@@ -359,6 +396,7 @@ translations = {
         "ca": "No es pot obrir la Guia d'Usuari: %s",
         "de": "Benutzerhandbuch konnte nicht geöffnet werden: %s",
         "uk": "Не вдалося відкрити посібник користувача: %s",
+        "ru": "Не удалось открыть руководство пользователя: %s",
     },
     "_Save State": {
         "zh_CN": "保存状态(_S)",
@@ -368,6 +406,7 @@ translations = {
         "ca": "_Desa l'estat",
         "de": "Zustand _speichern",
         "uk": "_Зберегти стан",
+        "ru": "_Сохранить состояние",
     },
     "S_witch ROM": {
         "zh_CN": "切换 ROM(_W)",
@@ -377,6 +416,7 @@ translations = {
         "ca": "Ca_nvia de ROM",
         "de": "ROM _wechseln",
         "uk": "З_мінити ROM",
+        "ru": "С_менить ROM",
     },
     "_Warm Reset": {
         "zh_CN": "热重启(_W)",
@@ -386,6 +426,7 @@ translations = {
         "ca": "Reinici en _calent",
         "de": "_Warmstart",
         "uk": "_Тепле скидання",
+        "ru": "_Тёплый сброс",
     },
     "_Cold Reset (Initialize Memory)": {
         "zh_CN": "冷重启（初始化内存）(_C)",
@@ -395,6 +436,7 @@ translations = {
         "ca": "Reinici en _fred (Inicialitza memòria)",
         "de": "_Kaltstart (Speicher initialisieren)",
         "uk": "_Холодне скидання (Очистити пам'ять)",
+        "ru": "_Холодный сброс (очистить память)",
     },
     "_Open State Folder": {
         "zh_CN": "打开状态文件夹(_O)",
@@ -404,6 +446,7 @@ translations = {
         "ca": "_Obre la carpeta d'estat",
         "de": "Zustandsordner _öffnen",
         "uk": "_Відкрити теку стану",
+        "ru": "_Открыть папку состояния",
     },
     "_Quit": {
         "zh_CN": "退出(_Q)",
@@ -413,6 +456,7 @@ translations = {
         "ca": "_Surt",
         "de": "_Beenden",
         "uk": "_Вийти",
+        "ru": "_Выход",
     },
     "_File": {
         "zh_CN": "文件(_F)",
@@ -422,6 +466,7 @@ translations = {
         "ca": "_Fitxer",
         "de": "_Datei",
         "uk": "_Файл",
+        "ru": "_Файл",
     },
     "_Copy Stack Level 1": {
         "zh_CN": "复制堆栈第 1 层(_C)",
@@ -431,6 +476,7 @@ translations = {
         "ca": "_Copia el nivell 1 de la pila",
         "de": "Stack-Ebene 1 _kopieren",
         "uk": "_Копіювати рівень 1 стека",
+        "ru": "_Копировать уровень 1 стека",
     },
     "_Paste Numbers": {
         "zh_CN": "粘贴数字(_P)",
@@ -440,6 +486,17 @@ translations = {
         "ca": "_Enganxa números",
         "de": "Zahlen _einfügen",
         "uk": "_Вставити числа",
+        "ru": "Вставить _числа",
+    },
+    "Paste _String / Command": {
+        "zh_CN": "粘贴字符串 / 命令(_S)",
+        "it": "Incolla _stringa / comando",
+        "es": "Pegar _cadena / comando",
+        "fr": "Coller une _chaîne / commande",
+        "ca": "Enganxa _cadena / ordre",
+        "de": "_Text / Befehl einfügen",
+        "uk": "Вставити _рядок / команду",
+        "ru": "Вставить _строку / команду",
     },
     "_Edit": {
         "zh_CN": "编辑(_E)",
@@ -449,6 +506,7 @@ translations = {
         "ca": "_Edita",
         "de": "_Bearbeiten",
         "uk": "_Редагувати",
+        "ru": "_Правка",
     },
     "_Frameless Mode": {
         "zh_CN": "无边框模式(_F)",
@@ -458,6 +516,7 @@ translations = {
         "ca": "Mode _sense vores",
         "de": "_Rahmenloser Modus",
         "uk": "Режим _без рамки",
+        "ru": "Режим _без рамки",
     },
     "_Throttle CPU (Real Hardware PLL)": {
         "zh_CN": "限制 CPU 速度（真实硬件 PLL）(_T)",
@@ -467,6 +526,7 @@ translations = {
         "ca": "_Limita CPU (PLL de maquinari real)",
         "de": "CPU _drosseln (Echtzeit-Hardware-PLL)",
         "uk": "_Обмеження ЦП (Апаратний PLL)",
+        "ru": "_Ограничить ЦП (аппаратный PLL)",
     },
     "_Mute Beeper": {
         "zh_CN": "静音蜂鸣器(_M)",
@@ -476,6 +536,7 @@ translations = {
         "ca": "_Silencia el xiulet",
         "de": "Signalton _stummschalten",
         "uk": "_Вимкнути звук",
+        "ru": "Выключить _звук бипера",
     },
     "_Serial / Wire PTY Info…": {
         "zh_CN": "串口 / 有线 PTY 信息(_S)…",
@@ -485,6 +546,7 @@ translations = {
         "ca": "Info _sèrie / Wire PTY…",
         "de": "_Serielle / Wire-PTY-Info…",
         "uk": "Інфо _послідовного порту / PTY…",
+        "ru": "Сведения о _последовательном порте / PTY…",
     },
     "_View": {
         "zh_CN": "视图(_V)",
@@ -494,6 +556,7 @@ translations = {
         "ca": "_Visualitza",
         "de": "_Ansicht",
         "uk": "_Вигляд",
+        "ru": "_Вид",
     },
     "_User Guide…": {
         "zh_CN": "用户指南(_U)…",
@@ -503,6 +566,7 @@ translations = {
         "ca": "_Guia d'Usuari…",
         "de": "_Benutzerhandbuch…",
         "uk": "_Посібник користувача…",
+        "ru": "_Руководство пользователя…",
     },
     "_Keyboard Shortcuts…": {
         "zh_CN": "键盘快捷键(_K)…",
@@ -512,6 +576,17 @@ translations = {
         "ca": "_Dreceres de teclat…",
         "de": "_Tastenkürzel…",
         "uk": "_Клавіатурні скорочення…",
+        "ru": "_Сочетания клавиш…",
+    },
+    "Report a _Bug Online...": {
+        "zh_CN": "在线报告问题(_B)...",
+        "it": "Segnala un _bug online...",
+        "es": "Informar de un _error en línea...",
+        "fr": "Signaler une _anomalie en ligne...",
+        "ca": "Informa d'un _error en línia...",
+        "de": "_Fehler online melden...",
+        "uk": "Повідомити про _помилку в мережі...",
+        "ru": "Сообщить об _ошибке...",
     },
     "_About XWay48": {
         "zh_CN": "关于 XWay48(_A)",
@@ -521,6 +596,7 @@ translations = {
         "ca": "_Quant a XWay48",
         "de": "_Über XWay48",
         "uk": "_Про XWay48",
+        "ru": "_О XWay48",
     },
     "_Help": {
         "zh_CN": "帮助(_H)",
@@ -530,6 +606,7 @@ translations = {
         "ca": "_Ajuda",
         "de": "_Hilfe",
         "uk": "_Довідка",
+        "ru": "_Справка",
     },
     "Load ROM and initialize calculator memory?": {
         "zh_CN": "加载 ROM 并初始化计算器内存？",
@@ -539,6 +616,7 @@ translations = {
         "ca": "Voleu carregar la ROM i inicialitzar la memòria?",
         "de": "ROM laden und Rechnerspeicher initialisieren?",
         "uk": "Завантажити ROM та ініціалізувати пам'ять?",
+        "ru": "Загрузить ROM и инициализировать память калькулятора?",
     },
     "Selected ROM:\n%s\n\nCurrent RAM state will be reset to a fresh boot.": {
         "zh_CN": "已选 ROM：\n%s\n\n当前 RAM 状态将被重置为全新启动。",
@@ -548,6 +626,7 @@ translations = {
         "ca": "ROM seleccionada:\n%s\n\nL'estat RAM actual es restablirà.",
         "de": "Ausgewähltes ROM:\n%s\n\nDer aktuelle RAM-Zustand wird zurückgesetzt.",
         "uk": "Вибраний ROM:\n%s\n\nПоточний стан RAM буде скинуто.",
+        "ru": "Выбранный ROM:\n%s\n\nТекущее состояние RAM будет сброшено, как при новом запуске.",
     },
     "Failed to load HP 48 ROM image": {
         "zh_CN": "加载 HP 48 ROM 镜像失败",
@@ -557,6 +636,7 @@ translations = {
         "ca": "Error en carregar la imatge ROM HP 48",
         "de": "HP-48-ROM-Abbild konnte nicht geladen werden",
         "uk": "Не вдалося завантажити образ ROM HP 48",
+        "ru": "Не удалось загрузить образ ROM HP 48",
     },
     "The file could not be parsed as a valid HP 48SX or HP 48GX ROM:\n%s": {
         "zh_CN": "该文件不是有效的 HP 48SX 或 HP 48GX ROM：\n%s",
@@ -566,6 +646,7 @@ translations = {
         "ca": "El fitxer no és una ROM HP 48SX o HP 48GX vàlida:\n%s",
         "de": "Die Datei ist kein gültiges HP-48SX- oder HP-48GX-ROM:\n%s",
         "uk": "Файл не є дійсним ROM HP 48SX або HP 48GX:\n%s",
+        "ru": "Файл не удалось распознать как корректный ROM HP 48SX или HP 48GX:\n%s",
     },
     "Installed ROMs": {
         "zh_CN": "已安装的 ROM",
@@ -575,6 +656,7 @@ translations = {
         "ca": "ROMs instal·lades",
         "de": "Installierte ROMs",
         "uk": "Встановлені ROM",
+        "ru": "Установленные ROM",
     },
     "_Download ROMs from hpcalc.org…": {
         "zh_CN": "从 hpcalc.org 下载 ROM(_D)…",
@@ -584,6 +666,7 @@ translations = {
         "ca": "_Baixa ROMs des de hpcalc.org…",
         "de": "ROMs von hpcalc.org _herunterladen…",
         "uk": "_Завантажити ROM з hpcalc.org…",
+        "ru": "_Скачать ROM с hpcalc.org…",
     },
     "_Import Local ROM File…": {
         "zh_CN": "导入本地 ROM 文件(_I)…",
@@ -593,6 +676,7 @@ translations = {
         "ca": "_Importa fitxer ROM local…",
         "de": "Lokale ROM-Datei _importieren…",
         "uk": "_Імпортувати локальний файл ROM…",
+        "ru": "_Импортировать локальный файл ROM…",
     },
     "Cold Reset (Initialize Memory)?": {
         "zh_CN": "执行冷重启（初始化内存）？",
@@ -602,6 +686,7 @@ translations = {
         "ca": "Voleu fer un reinici en fred (inicialitza memòria)?",
         "de": "Kaltstart ausführen (Speicher initialisieren)?",
         "uk": "Виконати холодне скидання (очистити пам'ять)?",
+        "ru": "Холодный сброс (очистить память)?",
     },
     "This clears calculator RAM and reboots from the loaded ROM (same as --initialize).": {
         "zh_CN": "这将清除计算器 RAM 并从当前 ROM 重新启动（等同于 --initialize）。",
@@ -611,6 +696,7 @@ translations = {
         "ca": "Esborra la RAM de la calculadora i reinicia des de la ROM carregada (com --initialize).",
         "de": "Löscht den Rechner-RAM und startet vom geladenen ROM neu (wie --initialize).",
         "uk": "Очищає RAM калькулятора та перезапускає з поточного ROM (як --initialize).",
+        "ru": "Память RAM калькулятора будет очищена, и он перезапустится с загруженного ROM (как --initialize).",
     },
     "Serial / Wire Connection Info": {
         "zh_CN": "串口 / 有线连接信息",
@@ -620,6 +706,7 @@ translations = {
         "ca": "Informació de connexió sèrie / Wire",
         "de": "Serielle / Wire-Verbindungsinfo",
         "uk": "Інформація про послідовне з'єднання / Wire",
+        "ru": "Сведения о последовательном порте / Wire",
     },
     "Wire Serial (PTY):  %s\n": {
         "zh_CN": "有线串口 (PTY)：%s\n",
@@ -629,6 +716,7 @@ translations = {
         "ca": "Sèrie Wire (PTY):   %s\n",
         "de": "Wire Seriell (PTY): %s\n",
         "uk": "Порт Wire (PTY):    %s\n",
+        "ru": "Wire (PTY):         %s\n",
     },
     "IR Serial Device:   %s\n\n": {
         "zh_CN": "红外串口设备：%s\n\n",
@@ -638,6 +726,7 @@ translations = {
         "ca": "Dispositiu IR:      %s\n\n",
         "de": "IR-Gerät:           %s\n\n",
         "uk": "ІЧ-пристрій:        %s\n\n",
+        "ru": "ИК-устройство:      %s\n\n",
     },
     "Use the Wire PTY path with Kermit or XMODEM tools for file transfers.": {
         "zh_CN": "使用 Wire PTY 路径配合 Kermit 或 XMODEM 工具进行文件传输。",
@@ -647,6 +736,7 @@ translations = {
         "ca": "Utilitzeu el camí Wire PTY amb Kermit o XMODEM per transferir fitxers.",
         "de": "Verwenden Sie den Wire-PTY-Pfad mit Kermit oder XMODEM für Dateiübertragungen.",
         "uk": "Використовуйте шлях Wire PTY з Kermit або XMODEM для передачі файлів.",
+        "ru": "Для передачи файлов используйте путь Wire PTY с Kermit или XMODEM.",
     },
     "XWay48 Keyboard Shortcuts": {
         "zh_CN": "XWay48 键盘快捷键",
@@ -656,6 +746,7 @@ translations = {
         "ca": "Dreceres de teclat d'XWay48",
         "de": "XWay48-Tastenkürzel",
         "uk": "Клавіатурні скорочення XWay48",
+        "ru": "Сочетания клавиш XWay48",
     },
     "0–9, . + - * /   Digits & operators (PC Shift stays pure)\n": {
         "zh_CN": "0–9, . + - * /   数字与运算符（PC Shift 保持原样）\n",
@@ -665,6 +756,7 @@ translations = {
         "ca": "0–9, . + - * /   Dígits i operadors (Shift PC pur)\n",
         "de": "0–9, . + - * /   Ziffern & Operatoren (PC-Shift bleibt rein)\n",
         "uk": "0–9, . + - * /   Цифри та оператори (PC Shift чистий)\n",
+        "ru": "0–9, . + - * /   Цифры и операции (PC Shift не влияет)\n",
     },
     "Enter / Return   ENTER\n": {
         "zh_CN": "Enter / Return   ENTER\n",
@@ -674,6 +766,7 @@ translations = {
         "ca": "Retorn           ENTER\n",
         "de": "Eingabetaste     ENTER\n",
         "uk": "Enter            ENTER\n",
+        "ru": "Enter / Return   ENTER\n",
     },
     "BackSpace / Del  DROP/BS and DEL\n": {
         "zh_CN": "BackSpace / Del  DROP/BS 与 DEL\n",
@@ -683,6 +776,7 @@ translations = {
         "ca": "Retrocés / Supr  DROP/BS i DEL\n",
         "de": "Rücktaste / Entf DROP/BS und DEL\n",
         "uk": "BackSpace / Del  DROP/BS та DEL\n",
+        "ru": "BackSpace / Del  DROP/BS и DEL\n",
     },
     "Escape           ON / CANCEL\n": {
         "zh_CN": "Escape           ON / CANCEL\n",
@@ -692,6 +786,7 @@ translations = {
         "ca": "Esc              ON / CANCEL\n",
         "de": "Escape           ON / CANCEL\n",
         "uk": "Escape           ON / CANCEL\n",
+        "ru": "Escape           ON / CANCEL\n",
     },
     "F1 – F6          Soft menu keys A – F\n": {
         "zh_CN": "F1 – F6          菜单软键 A – F\n",
@@ -701,6 +796,7 @@ translations = {
         "ca": "F1 – F6          Tecles de menú A – F\n",
         "de": "F1 – F6          Menütasten A – F\n",
         "uk": "F1 – F6          Клавіші меню A – F\n",
+        "ru": "F1 – F6          Клавиши программного меню A – F\n",
     },
     "Arrow Keys       Cursor Up / Down / Left / Right\n": {
         "zh_CN": "方向键           光标 上 / 下 / 左 / 右\n",
@@ -710,6 +806,7 @@ translations = {
         "ca": "Fletxes          Cursor Amunt / Avall / Esq / Dreta\n",
         "de": "Pfeiltasten      Cursor Hoch / Runter / Links / Rechts\n",
         "uk": "Стрілки          Курсор Вгору / Вниз / Вліво / Вправо\n",
+        "ru": "Стрелки          Курсор вверх / вниз / влево / вправо\n",
     },
     "Tab              NXT\n": {
         "zh_CN": "Tab              NXT\n",
@@ -719,6 +816,7 @@ translations = {
         "ca": "Tab              NXT\n",
         "de": "Tab              NXT\n",
         "uk": "Tab              NXT\n",
+        "ru": "Tab              NXT\n",
     },
     "[ or Left Ctrl   Orange / Purple Left-Shift\n": {
         "zh_CN": "[ 或左 Ctrl      橙色 / 紫色左移键\n",
@@ -728,6 +826,7 @@ translations = {
         "ca": "[ o Ctrl esq.    Left-Shift taronja / lila\n",
         "de": "[ oder Strg L    Orange / Lila Left-Shift\n",
         "uk": "[ або Лівий Ctrl Лівий Shift (помаранчевий/фіолетовий)\n",
+        "ru": "[ / левый Ctrl   Левый Shift (оранжевый / фиолетовый)\n",
     },
     "] or Right Ctrl  Blue / Green Right-Shift\n": {
         "zh_CN": "] 或右 Ctrl      蓝色 / 绿色右移键\n",
@@ -737,6 +836,7 @@ translations = {
         "ca": "] o Ctrl dreta   Right-Shift blau / verd\n",
         "de": "] oder Strg R    Blau / Grün Right-Shift\n",
         "uk": "] або Правий Ctrl Правий Shift (синій/зелений)\n",
+        "ru": "] / правый Ctrl  Правый Shift (синий / зелёный)\n",
     },
     "Alt              Alpha (then A–Z to type)\n": {
         "zh_CN": "Alt              Alpha（然后按 A–Z 输入）\n",
@@ -746,6 +846,7 @@ translations = {
         "ca": "Alt              Alpha (després A–Z per escriure)\n",
         "de": "Alt              Alpha (dann A–Z eingeben)\n",
         "uk": "Alt              Alpha (далі A–Z для введення)\n",
+        "ru": "Alt              Alpha (затем A–Z для ввода)\n",
     },
     "Right-Click LCD  Toggle Frameless Mode\n": {
         "zh_CN": "右键点击 LCD     切换无边框模式\n",
@@ -755,6 +856,7 @@ translations = {
         "ca": "Clic dret LCD    Commuta el mode sense vores\n",
         "de": "Rechtsklick LCD  Rahmenlosen Modus umschalten\n",
         "uk": "ПКМ по LCD       Перемкнути режим без рамки\n",
+        "ru": "ПКМ по LCD       Переключить режим без рамки\n",
     },
     "Ctrl+Shift+Q     Save state & quit": {
         "zh_CN": "Ctrl+Shift+Q     保存状态并退出",
@@ -764,6 +866,7 @@ translations = {
         "ca": "Ctrl+Shift+Q     Desa l'estat i surt",
         "de": "Ctrl+Shift+Q     Zustand speichern & beenden",
         "uk": "Ctrl+Shift+Q     Зберегти стан і вийти",
+        "ru": "Ctrl+Shift+Q     Сохранить состояние и выйти",
     },
     "Select HP 48SX or HP 48GX ROM Image (e.g. sxrom-j / gxrom-r)": {
         "zh_CN": "选择 HP 48SX 或 HP 48GX ROM 镜像（例如 sxrom-j / gxrom-r）",
@@ -773,6 +876,7 @@ translations = {
         "ca": "Seleccioneu una imatge ROM HP 48SX o HP 48GX (p. ex. sxrom-j / gxrom-r)",
         "de": "HP-48SX- oder HP-48GX-ROM-Abbild auswählen (z. B. sxrom-j / gxrom-r)",
         "uk": "Виберіть образ ROM HP 48SX або HP 48GX (напр. sxrom-j / gxrom-r)",
+        "ru": "Выберите образ ROM HP 48SX или HP 48GX (например, sxrom-j / gxrom-r)",
     },
     "_Open": {
         "zh_CN": "打开(_O)",
@@ -782,6 +886,7 @@ translations = {
         "ca": "_Obre",
         "de": "_Öffnen",
         "uk": "_Відкрити",
+        "ru": "_Открыть",
     },
     "Save calculator RAM state before quitting?": {
         "zh_CN": "退出前是否保存计算器 RAM 状态？",
@@ -791,6 +896,7 @@ translations = {
         "ca": "Voleu desar l'estat de la RAM de la calculadora abans de sortir?",
         "de": "RAM-Zustand des Taschenrechners vor dem Beenden speichern?",
         "uk": "Зберегти стан RAM калькулятора перед виходом?",
+        "ru": "Сохранить состояние RAM калькулятора перед выходом?",
     },
     "Your current %s RAM and registers will be preserved for the next launch and across ROM switches.": {
         "zh_CN": "当前的 %s RAM 和寄存器将被保留，以便下次启动和切换 ROM 时恢复。",
@@ -800,6 +906,7 @@ translations = {
         "ca": "La RAM i els registres actuals de la %s es conservaran per al proper inici i en canviar de ROM.",
         "de": "Aktueller RAM und Register der %s bleiben für den nächsten Start und beim ROM-Wechsel erhalten.",
         "uk": "Поточні RAM та регістри %s буде збережено для наступного запуску та перемикання ROM.",
+        "ru": "Текущие RAM и регистры %s сохранятся до следующего запуска и при смене ROM.",
     },
     "_Quit Without Saving": {
         "zh_CN": "不保存退出(_Q)",
@@ -809,6 +916,7 @@ translations = {
         "ca": "_Surt sense desar",
         "de": "_Beenden ohne Speichern",
         "uk": "_Вийти без збереження",
+        "ru": "_Выйти без сохранения",
     },
     "_Save & Quit": {
         "zh_CN": "保存并退出(_S)",
@@ -818,6 +926,7 @@ translations = {
         "ca": "_Desa i surt",
         "de": "_Speichern & Beenden",
         "uk": "_Зберегти і вийти",
+        "ru": "_Сохранить и выйти",
     },
     "Switch ROM?": {
         "zh_CN": "切换 ROM？",
@@ -827,6 +936,7 @@ translations = {
         "ca": "Canviar de ROM?",
         "de": "ROM wechseln?",
         "uk": "Змінити ROM?",
+        "ru": "Сменить ROM?",
     },
     "Target ROM: %s\n\nA saved RAM state was found for this ROM and will be restored automatically.\nDo you want to save the current calculator RAM before switching?": {
         "zh_CN": "目标 ROM：%s\n\n已找到此 ROM 的已保存 RAM 状态，将自动恢复。\n切换前是否保存当前计算器的 RAM？",
@@ -836,6 +946,7 @@ translations = {
         "ca": "ROM de destinació: %s\n\nS'ha trobat un estat de RAM desat per a aquesta ROM i es restaurarà automàticament.\nVoleu desar la RAM actual abans de canviar?",
         "de": "Ziel-ROM: %s\n\nEin gespeicherter RAM-Zustand für dieses ROM wurde gefunden und wird automatisch wiederhergestellt.\nMöchten Sie den aktuellen RAM vor dem Wechsel speichern?",
         "uk": "Цільовий ROM: %s\n\nДля цього ROM знайдено збережений стан RAM, який буде автоматично відновлено.\nЗберегти поточний стан RAM перед перемиканням?",
+        "ru": "Целевой ROM: %s\n\nДля этого ROM найдено сохранённое состояние RAM, оно будет восстановлено автоматически.\nСохранить текущую RAM калькулятора перед сменой?",
     },
     "Target ROM: %s\n\nNo saved state exists yet for this ROM (it will start with a fresh boot).\nDo you want to save the current calculator RAM before switching?": {
         "zh_CN": "目标 ROM：%s\n\n此 ROM 尚无已保存状态（将全新启动）。\n切换前是否保存当前计算器的 RAM？",
@@ -845,6 +956,7 @@ translations = {
         "ca": "ROM de destinació: %s\n\nEncara no existeix cap estat desat per a aquesta ROM (s'iniciarà des de zero).\nVoleu desar la RAM actual abans de canviar?",
         "de": "Ziel-ROM: %s\n\nFür dieses ROM existiert noch kein gespeicherter Zustand (es startet neu).\nMöchten Sie den aktuellen RAM vor dem Wechsel speichern?",
         "uk": "Цільовий ROM: %s\n\nДля цього ROM ще немає збереженого стану (він запуститься з нуля).\nЗберегти поточний стан RAM перед перемиканням?",
+        "ru": "Целевой ROM: %s\n\nДля этого ROM ещё нет сохранённого состояния (он запустится с нуля).\nСохранить текущую RAM калькулятора перед сменой?",
     },
     "_Don't Save & Switch": {
         "zh_CN": "不保存直接切换(_D)",
@@ -854,6 +966,7 @@ translations = {
         "ca": "_Canvia sense desar",
         "de": "_Wechseln ohne Speichern",
         "uk": "_Змінити без збереження",
+        "ru": "_Не сохранять и сменить",
     },
     "_Save & Switch": {
         "zh_CN": "保存并切换(_S)",
@@ -863,6 +976,7 @@ translations = {
         "ca": "_Desa i canvia",
         "de": "_Speichern & Wechseln",
         "uk": "_Зберегти і змінити",
+        "ru": "_Сохранить и сменить",
     },
     "_Preferences…": {
         "zh_CN": "首选项(_P)…",
@@ -872,6 +986,7 @@ translations = {
         "ca": "_Preferències…",
         "de": "_Einstellungen…",
         "uk": "_Налаштування…",
+        "ru": "_Параметры…",
     },
     "XWay48 Preferences": {
         "zh_CN": "XWay48 首选项",
@@ -881,6 +996,7 @@ translations = {
         "ca": "Preferències de XWay48",
         "de": "XWay48-Einstellungen",
         "uk": "Налаштування XWay48",
+        "ru": "Параметры XWay48",
     },
     "State & RAM Persistence": {
         "zh_CN": "状态与 RAM 持久化",
@@ -890,6 +1006,7 @@ translations = {
         "ca": "Persistència d'estat i RAM",
         "de": "Zustands- & RAM-Speicherung",
         "uk": "Збереження стану та RAM",
+        "ru": "Сохранение состояния и RAM",
     },
     "On ROM switch:": {
         "zh_CN": "切换 ROM 时：",
@@ -899,6 +1016,7 @@ translations = {
         "ca": "En canviar de ROM:",
         "de": "Bei ROM-Wechsel:",
         "uk": "При зміні ROM:",
+        "ru": "При смене ROM:",
     },
     "Save current RAM automatically": {
         "zh_CN": "自动保存当前 RAM",
@@ -908,6 +1026,7 @@ translations = {
         "ca": "Desa automàticament la RAM actual",
         "de": "Aktuellen RAM automatisch speichern",
         "uk": "Автоматично зберігати поточну RAM",
+        "ru": "Сохранять текущую RAM автоматически",
     },
     "Ask every time": {
         "zh_CN": "每次询问",
@@ -917,6 +1036,7 @@ translations = {
         "ca": "Pregunta cada vegada",
         "de": "Jedes Mal nachfragen",
         "uk": "Запитувати щоразу",
+        "ru": "Спрашивать каждый раз",
     },
     "Discard unsaved changes": {
         "zh_CN": "放弃未保存的更改",
@@ -926,6 +1046,7 @@ translations = {
         "ca": "Descarta els canvis no desats",
         "de": "Ungespeicherte Änderungen verwerfen",
         "uk": "Відхилити незбережені зміни",
+        "ru": "Отбрасывать несохранённые изменения",
     },
     "On exit:": {
         "zh_CN": "退出时：",
@@ -935,6 +1056,7 @@ translations = {
         "ca": "En sortir:",
         "de": "Beim Beenden:",
         "uk": "При виході:",
+        "ru": "При выходе:",
     },
     "Save RAM automatically": {
         "zh_CN": "自动保存 RAM",
@@ -944,6 +1066,7 @@ translations = {
         "ca": "Desa automàticament la RAM",
         "de": "RAM automatisch speichern",
         "uk": "Автоматично зберігати RAM",
+        "ru": "Сохранять RAM автоматически",
     },
     "Quit without saving": {
         "zh_CN": "不保存直接退出",
@@ -953,6 +1076,7 @@ translations = {
         "ca": "Surt sense desar",
         "de": "Beenden ohne Speichern",
         "uk": "Вийти без збереження",
+        "ru": "Выходить без сохранения",
     },
     "Display, CPU & Audio": {
         "zh_CN": "显示、CPU 与音频",
@@ -962,6 +1086,7 @@ translations = {
         "ca": "Pantalla, CPU i àudio",
         "de": "Anzeige, CPU & Audio",
         "uk": "Екран, ЦП і звук",
+        "ru": "Экран, ЦП и звук",
     },
     "Frameless mode (right-click LCD also toggles)": {
         "zh_CN": "无边框模式（右键点击 LCD 也可切换）",
@@ -971,6 +1096,7 @@ translations = {
         "ca": "Mode sense vores (clic dret a l'LCD també alterna)",
         "de": "Rahmenloser Modus (Rechtsklick auf LCD schaltet ebenfalls um)",
         "uk": "Безрамковий режим (також правий клік по LCD)",
+        "ru": "Режим без рамки (также переключается правым щелчком по LCD)",
     },
     "Throttle CPU (200 Hz real hardware PLL)": {
         "zh_CN": "CPU 限速（200 Hz 真实硬件 PLL）",
@@ -980,6 +1106,7 @@ translations = {
         "ca": "Limita la CPU (PLL de maquinari real 200 Hz)",
         "de": "CPU drosseln (200 Hz reale Hardware-PLL)",
         "uk": "Обмеження ЦП (апаратний PLL 200 Гц)",
+        "ru": "Ограничить ЦП (аппаратный PLL 200 Гц)",
     },
     "Mute beeper audio": {
         "zh_CN": "静音蜂鸣器",
@@ -989,6 +1116,7 @@ translations = {
         "ca": "Silencia el brunzidor",
         "de": "Piepser stummschalten",
         "uk": "Вимкнути звук біпера",
+        "ru": "Выключить звук бипера",
     },
     "Serial / Wire I/O": {
         "zh_CN": "串口 / 有线 I/O",
@@ -998,6 +1126,7 @@ translations = {
         "ca": "E/S sèrie / cable",
         "de": "Serielle / Kabel-E/A",
         "uk": "Послідовний / дротовий I/O",
+        "ru": "Последовательный порт / Wire",
     },
     "Wire PTY:": {
         "zh_CN": "有线 PTY：",
@@ -1007,6 +1136,7 @@ translations = {
         "ca": "PTY cable:",
         "de": "Kabel-PTY:",
         "uk": "Дротовий PTY:",
+        "ru": "Wire PTY:",
     },
     "IR Device:": {
         "zh_CN": "红外设备：",
@@ -1016,6 +1146,7 @@ translations = {
         "ca": "Dispositiu IR:",
         "de": "IR-Gerät:",
         "uk": "ІЧ-пристрій:",
+        "ru": "ИК-устройство:",
     },
 }
 
@@ -1027,6 +1158,7 @@ languages = [
     {"code": "ca",    "locale": "ca_ES.UTF-8", "name": "Català",     "team": "Catalan",              "author": "Sergio Melas <sergiomelas@gmail.com>"},
     {"code": "de",    "locale": "de_DE.UTF-8", "name": "Deutsch",    "team": "German",               "author": "Renate Schwiedernoch <renate.schwiedernoch@gmail.com>"},
     {"code": "uk",    "locale": "uk_UA.UTF-8", "name": "Українська", "team": "Ukrainian",            "author": "Michailo Buchko <mixabuchko@gmail.com>"},
+    {"code": "ru",    "locale": "ru_RU.UTF-8", "name": "Русский",    "team": "Russian",              "author": "sfs <sfslinux@gmail.com>"},
 ]
 
 

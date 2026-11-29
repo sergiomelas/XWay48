@@ -274,7 +274,11 @@ x48_core_get_throttle(void)
 void
 x48_core_set_throttle(bool enabled)
 {
-    throttle = enabled ? 1 : 0;
+    int next = enabled ? 1 : 0;
+    if (throttle != next) {
+        throttle = next;
+        x48_pll_reset();
+    }
 }
 
 void
@@ -429,4 +433,31 @@ uint32_t
 x48_core_get_kbd_scans(void)
 {
     return x48_kbd_scan_count;
+}
+
+bool
+x48_core_is_kbd_ready(void)
+{
+    if (!x48_core_in_shutdown || !saturn.kbd_ien || !saturn.ram)
+        return false;
+    if ((x48_core_get_annunciators() & X48_ANN_BUSY) != 0)
+        return false;
+    long ks_off = opt_gx ? 0x065C : 0x04DD;
+    long kb_off = opt_gx ? 0x0669 : 0x04EA;
+    for (int i = 0; i < 13; i++) {
+        if (saturn.ram[ks_off + i] != 0)
+            return false;
+    }
+    if ((saturn.ram[kb_off] & 0x0f) != (saturn.ram[kb_off + 1] & 0x0f))
+        return false;
+    return true;
+}
+
+uint8_t
+x48_core_get_kbd_tail(void)
+{
+    if (!saturn.ram)
+        return 0;
+    long kb_off = opt_gx ? 0x0669 : 0x04EA;
+    return (uint8_t)(saturn.ram[kb_off + 1] & 0x0f);
 }

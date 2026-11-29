@@ -1,0 +1,360 @@
+================================================================================
+              XWAY48 MULTI-OS & MULTI-COMPOSITOR TEST PROTOCOL (FAT)
+================================================================================
+Date: 2026-11-29
+Milestone: V0.1.0 (Public Beta 1 — Awaiting Community Bug Reports thru Dec 2026)
+Author & Tester: Sergio Melas
+Phase B Consolidation Source: Frozen FAT/2026-11-29 FAT 0.0.4.txt (175/175)
+Platform Validation Status & Qualification Scoreboard (7 Platforms):
+  - FREEBSD GNOME (Mutter — FreeBSD 14.x/15.x): [GATE 1 PENDING — 4.1 & 4.5]
+      23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ] | 0 [NA] | 0 [ko]
+  - FREEBSD KDE PLASMA 6 (KWin — FreeBSD 14.x/15.x): [GATE 1 PENDING — 4.1 & 4.5]
+      23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ] | 0 [NA] | 0 [ko]
+  - FREEBSD LABWC (wlroots — FreeBSD 14.x/15.x): [GATE 1 PENDING — 4.1 & 4.5]
+      23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ] | 0 [NA] | 0 [ko]
+  - WINDOWS (Win32 / DWM — Win 7 <-> 11+): [GATE 1 PENDING — 4.1 & 4.5]
+      23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ] | 0 [NA] | 0 [ko]
+  - LINUX GNOME (Mutter Backend): [GATE 1 PENDING — 4.1 & 4.5]
+      23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ] | 0 [NA] | 0 [ko]
+  - LINUX KDE PLASMA 6 (KWin Backend): [GATE 1 PENDING — 4.1 & 4.5]
+      23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ] | 0 [NA] | 0 [ko]
+  - LINUX LABWC (wlroots Backend): [GATE 1 PENDING — 4.1 & 4.5]
+      23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ] | 0 [NA] | 0 [ko]
+  - TOTAL SCOREBOARD (7 PLATFORMS: 3 FREEBSD + 1 WINDOWS + 3 LINUX):
+      175 Tests Defined | 175 Applicable | 161 [ok] Consolidated (Phase B.1) |
+      0 [ko->ok] | 7 [ko->test] (4.1) | 7 [  ] Pending Gate 2 (4.5 MOC Reset) |
+      0 [NA] | 0 [ko]
+      STATUS: GATE 1 PENDING (161/175 [ok] + 7 [ko->test] 4.1 + 7 [  ] 4.5)
+
+Test Status Legend (ISA-88 Qualification Standard):
+  - [ok]        : Compliant / Passed (Phase B.1: {[ok], [ko->ok]} from frozen
+                  FAT 0.0.4 consolidated on untouched code)
+  - [  ]        : Pending human live Gate 2 test
+  - [ko]        : Non-conformance / Community defect logged
+  - [ko->test]  : Phase B.3 carry-over from [ko->imp] or remediation built;
+                  awaiting follow-up polish & live re-test (Beta 2)
+  - [ko->ok]    : Remediation verified / Passed on human re-test
+  - [ko->imp]   : Verified functional; minor non-blocking polish pending
+  - [NA]        : Not Applicable / Compositor or OS protocol limitation
+
+================================================================================
+SESSION 1: FREEBSD — GNOME (Mutter Backend — FreeBSD 14.x / 15.x & GhostBSD)
+  Status: [GATE 1 PENDING] | 23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [ok] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Warm/Cold Reset
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary compatible)
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence
+   [ok] 1.6 3-OS Single-Instance Protection
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [ok] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATTERY, BUSY, IO)
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% CPU, instant ON wake)
+   [ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle Toggle
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping (Pure PC Shift, F1-F6, Alt)
+   [ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [ok] 3.3 Focus-Out Stuck-Key Safety (Alt+Tab clean release)
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->test] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Gate 1: Added Help -> Report a Bug Online... (VERSION IssuesUrl via
+          x48_hal_open_uri); V004-EE-001 showcase polish queued for Beta 2.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [  ] 4.5 Offline Illustrated User Guide (58 PNGs) & 9-Lang GResource i18n:
+        - Gate 1 MOC Reset ([ok] -> [  ]): 0-LaTeX pure Unicode USER_GUIDE.md,
+          ru option in UserGuide.vala, 102/102 strings across 9 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, OSS /dev/dsp) & Mute
+   [ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences
+
+================================================================================
+SESSION 2: FREEBSD — KDE PLASMA 6 (KWin Backend — FreeBSD 14.x / 15.x)
+  Status: [GATE 1 PENDING] | 23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [ok] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Warm/Cold Reset
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary compatible)
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence
+   [ok] 1.6 3-OS Single-Instance Protection
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [ok] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATTERY, BUSY, IO)
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% CPU, instant ON wake)
+   [ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle Toggle
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping (Pure PC Shift, F1-F6, Alt)
+   [ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [ok] 3.3 Focus-Out Stuck-Key Safety (Alt+Tab clean release)
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->test] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Gate 1: Added Help -> Report a Bug Online... (VERSION IssuesUrl via
+          x48_hal_open_uri); V004-EE-001 showcase polish queued for Beta 2.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [  ] 4.5 Offline Illustrated User Guide (58 PNGs) & 9-Lang GResource i18n:
+        - Gate 1 MOC Reset ([ok] -> [  ]): 0-LaTeX pure Unicode USER_GUIDE.md,
+          ru option in UserGuide.vala, 102/102 strings across 9 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, OSS /dev/dsp) & Mute
+   [ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences
+
+================================================================================
+SESSION 3: FREEBSD — LABWC (wlroots Backend — FreeBSD 14.x / 15.x)
+  Status: [GATE 1 PENDING] | 23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [ok] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Warm/Cold Reset
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary compatible)
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence
+   [ok] 1.6 3-OS Single-Instance Protection
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [ok] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATTERY, BUSY, IO)
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% CPU, instant ON wake)
+   [ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle Toggle
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping (Pure PC Shift, F1-F6, Alt)
+   [ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [ok] 3.3 Focus-Out Stuck-Key Safety (Alt+Tab clean release)
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->test] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Gate 1: Added Help -> Report a Bug Online... (VERSION IssuesUrl via
+          x48_hal_open_uri); V004-EE-001 showcase polish queued for Beta 2.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [  ] 4.5 Offline Illustrated User Guide (58 PNGs) & 9-Lang GResource i18n:
+        - Gate 1 MOC Reset ([ok] -> [  ]): 0-LaTeX pure Unicode USER_GUIDE.md,
+          ru option in UserGuide.vala, 102/102 strings across 9 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, OSS /dev/dsp) & Mute
+   [ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences
+
+================================================================================
+SESSION 4: WINDOWS (Win32 / DWM Backend — Windows 7 <-> 11+ Zero-DLL)
+  Status: [GATE 1 PENDING] | 23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [ok] 0.2 Native Win32 Zero-DLL verification (Gate 6 GREEN — System32 only)
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Warm/Cold Reset
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary compatible)
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence
+   [ok] 1.6 3-OS Single-Instance Protection
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [ok] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATTERY, BUSY, IO)
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% CPU, instant ON wake)
+   [ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle Toggle
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping (Pure PC Shift, F1-F6, Alt)
+   [ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [ok] 3.3 Focus-Out Stuck-Key Safety (Alt+Tab clean release)
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->test] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Gate 1: Added Help -> Report a Bug Online... (VERSION IssuesUrl via
+          x48_hal_open_uri); V004-EE-001 showcase polish queued for Beta 2.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [  ] 4.5 Offline Illustrated User Guide (58 PNGs) & 9-Lang GResource i18n:
+        - Gate 1 MOC Reset ([ok] -> [  ]): 0-LaTeX pure Unicode USER_GUIDE.md,
+          ru option in UserGuide.vala, 102/102 strings across 9 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, WinMM SPSC) & Mute
+   [ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences
+
+================================================================================
+SESSION 5: LINUX — GNOME (Mutter Wayland Backend)
+  Status: [GATE 1 PENDING] | 23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [ok] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Warm/Cold Reset
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary compatible)
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence
+   [ok] 1.6 3-OS Single-Instance Protection
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [ok] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATTERY, BUSY, IO)
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% CPU, instant ON wake)
+   [ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle Toggle
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping (Pure PC Shift, F1-F6, Alt)
+   [ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [ok] 3.3 Focus-Out Stuck-Key Safety (Alt+Tab clean release)
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->test] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Gate 1: Added Help -> Report a Bug Online... (VERSION IssuesUrl via
+          x48_hal_open_uri); V004-EE-001 showcase polish queued for Beta 2.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [  ] 4.5 Offline Illustrated User Guide (58 PNGs) & 9-Lang GResource i18n:
+        - Gate 1 MOC Reset ([ok] -> [  ]): 0-LaTeX pure Unicode USER_GUIDE.md,
+          ru option in UserGuide.vala, 102/102 strings across 9 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, PipeWire/PA) & Mute
+   [ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences
+
+================================================================================
+SESSION 6: LINUX — KDE PLASMA 6 (KWin Wayland Backend)
+  Status: [GATE 1 PENDING] | 23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [ok] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Warm/Cold Reset
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary compatible)
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence
+   [ok] 1.6 3-OS Single-Instance Protection
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [ok] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATTERY, BUSY, IO)
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% CPU, instant ON wake)
+   [ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle Toggle
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping (Pure PC Shift, F1-F6, Alt)
+   [ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [ok] 3.3 Focus-Out Stuck-Key Safety (Alt+Tab clean release)
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->test] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Gate 1: Added Help -> Report a Bug Online... (VERSION IssuesUrl via
+          x48_hal_open_uri); V004-EE-001 showcase polish queued for Beta 2.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [  ] 4.5 Offline Illustrated User Guide (58 PNGs) & 9-Lang GResource i18n:
+        - Gate 1 MOC Reset ([ok] -> [  ]): 0-LaTeX pure Unicode USER_GUIDE.md,
+          ru option in UserGuide.vala, 102/102 strings across 9 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, PipeWire/PA) & Mute
+   [ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences
+
+================================================================================
+SESSION 7: LINUX — LABWC (wlroots Wayland Backend)
+  Status: [GATE 1 PENDING] | 23 [ok] | 0 [ko->ok] | 1 [ko->test] | 1 [  ]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [ok] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Warm/Cold Reset
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary compatible)
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence
+   [ok] 1.6 3-OS Single-Instance Protection
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [ok] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATTERY, BUSY, IO)
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% CPU, instant ON wake)
+   [ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle Toggle
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping (Pure PC Shift, F1-F6, Alt)
+   [ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [ok] 3.3 Focus-Out Stuck-Key Safety (Alt+Tab clean release)
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->test] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Gate 1: Added Help -> Report a Bug Online... (VERSION IssuesUrl via
+          x48_hal_open_uri); V004-EE-001 showcase polish queued for Beta 2.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [  ] 4.5 Offline Illustrated User Guide (58 PNGs) & 9-Lang GResource i18n:
+        - Gate 1 MOC Reset ([ok] -> [  ]): 0-LaTeX pure Unicode USER_GUIDE.md,
+          ru option in UserGuide.vala, 102/102 strings across 9 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, PipeWire/PA) & Mute
+   [ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences

@@ -11,7 +11,7 @@ readelf -d /usr/local/bin/xway48 | grep -E 'libX11|libXext' && echo "FAIL" || ec
 ## 2. FreeBSD-Specific Verification
 1. **Native OSS Audio (`/dev/dsp`):** Trigger HP 48 key beep / `440 .2 BEEP` → verify clean low-latency OSS tone with zero PulseAudio dependency.
 2. **Wayland Native (KWin / Mutter / Labwc):** Verify crisp `NEAREST` LCD rendering, HiDPI scaling, frameless toggle (right-click LCD), and Maximize/Restore.
-3. **8-Language Embedded Localization:**
+3. **9-Language Embedded Localization:**
    ```sh
    ./FAT/Test\ Files/Freedesktop/Localization/switch_lang.sh it
    ./FAT/Test\ Files/Freedesktop/Localization/switch_lang.sh de

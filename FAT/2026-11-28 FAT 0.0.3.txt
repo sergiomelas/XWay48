@@ -4,26 +4,29 @@
 Date: 2026-11-28
 Milestone: V0.0.3 (Native Wayland & Multi-OS HP 48SX/48GX Saturn Emulator)
 Author & Tester: Sergio Melas
+Closeout Note: CONCLUDED & FROZEN — Full 7-platform FAT deferred and executed
+               under V0.0.4 (FAT/2026-11-29 FAT 0.0.4.txt). All 161 items [NA];
+               11 unique M3 bring-up defects formally carried into live FAT 0.0.4.
 Platform Validation Status & Qualification Scoreboard (7 Platforms):
-  - FREEBSD GNOME (Mutter — FreeBSD 14.x/15.x): [NOT STARTED — 0.0%]
-      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ] | 0 [NA] | 0 [ko]
-  - FREEBSD KDE PLASMA 6 (KWin — FreeBSD 14.x/15.x): [NOT STARTED — 0.0%]
-      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ] | 0 [NA] | 0 [ko]
-  - FREEBSD LABWC (wlroots — FreeBSD 14.x/15.x): [NOT STARTED — 0.0%]
-      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ] | 0 [NA] | 0 [ko]
-  - WINDOWS (Win32 / DWM — Win 7 <-> 11+): [NOT STARTED — 0.0%]
-      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ] | 0 [NA] | 0 [ko]
-  - LINUX GNOME (Mutter Backend): [NOT STARTED — 0.0%]
-      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ] | 0 [NA] | 0 [ko]
-  - LINUX KDE PLASMA 6 (KWin Backend): [NOT STARTED — 0.0%]
-      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ] | 0 [NA] | 0 [ko]
-  - LINUX LABWC (wlroots Backend): [NOT STARTED — 0.0%]
-      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ] | 0 [NA] | 0 [ko]
+  - FREEBSD GNOME (Mutter — FreeBSD 14.x/15.x): [CONCLUDED & FROZEN — 23 NA]
+      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 0 [  ] | 23 [NA] | 0 [ko]
+  - FREEBSD KDE PLASMA 6 (KWin — FreeBSD 14.x/15.x): [CONCLUDED & FROZEN — 23 NA]
+      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 0 [  ] | 23 [NA] | 0 [ko]
+  - FREEBSD LABWC (wlroots — FreeBSD 14.x/15.x): [CONCLUDED & FROZEN — 23 NA]
+      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 0 [  ] | 23 [NA] | 0 [ko]
+  - WINDOWS (Win32 / DWM — Win 7 <-> 11+): [CONCLUDED & FROZEN — 23 NA]
+      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 0 [  ] | 23 [NA] | 0 [ko]
+  - LINUX GNOME (Mutter Backend): [CONCLUDED & FROZEN — 23 NA]
+      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 0 [  ] | 23 [NA] | 0 [ko]
+  - LINUX KDE PLASMA 6 (KWin Backend): [CONCLUDED & FROZEN — 23 NA]
+      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 0 [  ] | 23 [NA] | 0 [ko]
+  - LINUX LABWC (wlroots Backend): [CONCLUDED & FROZEN — 23 NA]
+      0 [ok] | 0 [ko->ok] | 0 [ko->test] | 0 [  ] | 23 [NA] | 0 [ko]
   - TOTAL SCOREBOARD (7 PLATFORMS: 3 FREEBSD + 1 WINDOWS + 3 LINUX):
-      140 Tests Defined | 140 Applicable | 0 [ok] Qualified |
+      161 Tests Defined | 0 Applicable | 0 [ok] Qualified |
       0 [ko->ok] Squashed | 0 [ko->test] Re-Test |
-      140 Pending [  ] | 0 [NA] | 0 [ko]
-      STATUS: NOT STARTED (0/140 = 0.0% QUALIFIED)
+      0 Pending [  ] | 161 [NA] (Deferred to V0.0.4) | 0 [ko]
+      STATUS: CONCLUDED & FROZEN (SUPERSEDED BY V0.0.4)
 
 Test Status Legend (ISA-88 Qualification Standard):
   - [ok]        : Compliant / Passed (Verified live by human tester)
@@ -36,314 +39,314 @@ Test Status Legend (ISA-88 Qualification Standard):
 
 ================================================================================
 SESSION 1: FREEBSD — GNOME (Mutter Backend — FreeBSD 14.x / 15.x & GhostBSD)
-  Status: [NOT STARTED (0.0%)] | 0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ]
+  Status: [CONCLUDED & FROZEN] | 0 [ok] | 0 [  ] | 23 [NA] (Deferred to V0.0.4)
 ================================================================================
 
 0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
-   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
-   [  ] 0.2 Native Wayland verification:
+   [NA] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [NA] 0.2 Native Wayland verification:
         - Runs under native Wayland (zero XWayland window)
         - Zero direct libX11 / libXext linkage (readelf -d)
 
 1. STARTUP, ROM WIZARD, SWITCH ROM & STATE PERSISTENCE
-   [  ] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import):
+   [NA] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import):
         - With empty data dir, wizard offers Download from hpcalc.org (GX/SX)
           and Import Local File (.rom / raw / .zip)
-   [  ] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset:
+   [NA] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset:
         - File -> Switch ROM switches model cleanly, updates faceplate & title
         - Warm Reset and Cold Reset (Initialize Memory) operate cleanly
-   [  ] 1.3 State Save & Resume on Clean Window Close:
+   [NA] 1.3 State Save & Resume on Clean Window Close:
         - Push values onto stack, close window -> relaunch -> stack, flags,
           and RAM restored intact (0.6.4 binary compatibility)
-   [  ] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+   [NA] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
         - First run copies rom/hp48/ram/port1/port2 into data dir without
           modifying or deleting ~/.hp48/
-   [  ] 1.5 CLI Options & Settings Persistence:
+   [NA] 1.5 CLI Options & Settings Persistence:
         - settings.ini persists frameless, throttle, mute, window size/pos
         - Verify --reset, --home, --throttle, --version, --help
 
 2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
-   [  ] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+   [NA] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
         - Crisp, non-blurry pixels with zero tearing or clipped rows
-   [  ] 2.2 All 6 Top Annunciators:
+   [NA] 2.2 All 6 Top Annunciators:
         - LEFT, RIGHT, ALPHA, BATTERY, BUSY, and IO illuminate accurately
-   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+   [NA] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
         - Contrast levels 0..31 visibly lighten/darken LCD ink
-   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage:
+   [NA] 2.4 Display Off / Idle SHUTDN CPU Usage:
         - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast
-   [  ] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle:
+   [NA] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle:
         - HP 48 clock stays locked to host wall clock; View -> Throttle toggles
           between real hardware speed (1x) and unthrottled
 
 3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
-   [  ] 3.1 Smart Hybrid PC Keyboard Mapping:
+   [NA] 3.1 Smart Hybrid PC Keyboard Mapping:
         - 0-9, ., +-*/, Return, BS, Del, Esc (ON), Arrows, F1-F6 (A-F),
           [/CtrlL = LShift, ]/CtrlR = RShift, Alt = Alpha; PC Shift stays pure
-   [  ] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+   [NA] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
         - Click every button on SX & GX; sharp Unicode legends & press effect
-   [  ] 3.3 Focus-Out Stuck-Key Safety:
+   [NA] 3.3 Focus-Out Stuck-Key Safety:
         - Hold key, Alt+Tab away -> key releases cleanly with zero stuck repeat
 
 4. WINDOWING, GLOBAL MENU, FRAMELESS MODE & HIDPI
-   [  ] 4.1 Framed Global Menu (File/Edit/View/Help) & 3-Tab About Dialog:
+   [NA] 4.1 Framed Global Menu (File/Edit/View/Help) & 3-Tab About Dialog:
         - Global Menu / menubar works; About shows About/Credits/License + VER
-   [  ] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+   [NA] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
         - View -> Frameless & right-click LCD toggle decorations cleanly;
           dragging non-button bezel moves window
-   [  ] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+   [NA] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
         - Smooth diagonal 1:2 resize with zero jitter/black borders;
           Maximize & Restore return to exact prior position
-   [  ] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+   [NA] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
         - Crisp LCD, sharp legends, and exact pointer hit-testing
 
 5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
-   [  ] 5.1 HP 48 Beeper Audio (440 .2 BEEP) & Mute Toggle:
+   [NA] 5.1 HP 48 Beeper Audio (440 .2 BEEP) & Mute Toggle:
         - Clean audible tone via native OSS /dev/dsp; View -> Mute silences it
-   [  ] 5.2 Clipboard Copy Level 1 / Paste Numbers:
+   [NA] 5.2 Clipboard Copy Level 1 / Paste Numbers:
         - Edit -> Copy Stack Level 1 & Paste Numbers work cleanly
-   [  ] 5.3 Drag-and-Drop ROM / .zip Loading:
+   [NA] 5.3 Drag-and-Drop ROM / .zip Loading:
         - Drop .rom or .zip onto window imports into roms/ and loads cleanly
-   [  ] 5.4 Wire Serial PTY Link & Serial Info Dialog:
+   [NA] 5.4 Wire Serial PTY Link & Serial Info Dialog:
         - View -> Serial / Wire PTY Info displays active endpoint cleanly
 
 ================================================================================
 SESSION 2: FREEBSD — KDE PLASMA 6 (KWin Backend — FreeBSD 14.x / 15.x)
-  Status: [NOT STARTED (0.0%)] | 0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ]
+  Status: [CONCLUDED & FROZEN] | 0 [ok] | 0 [  ] | 23 [NA] (Deferred to V0.0.4)
 ================================================================================
 
 0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
-   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
-   [  ] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+   [NA] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [NA] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
 
 1. STARTUP, ROM WIZARD, SWITCH ROM & STATE PERSISTENCE
-   [  ] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
-   [  ] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
-   [  ] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
-   [  ] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
-   [  ] 1.5 CLI Options & Settings Persistence (settings.ini)
+   [NA] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [NA] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
+   [NA] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
+   [NA] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [NA] 1.5 CLI Options & Settings Persistence (settings.ini)
 
 2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
-   [  ] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
-   [  ] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
-   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
-   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
-   [  ] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
+   [NA] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [NA] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
+   [NA] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [NA] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
+   [NA] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
 
 3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
-   [  ] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
-   [  ] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
-   [  ] 3.3 Focus-Out Stuck-Key Safety
+   [NA] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
+   [NA] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [NA] 3.3 Focus-Out Stuck-Key Safety
 
 4. WINDOWING, GLOBAL MENU, FRAMELESS MODE & HIDPI
-   [  ] 4.1 Framed Global Menu (KWin Plasma Global Menu) & 3-Tab About Dialog
-   [  ] 4.2 Live Frameless Mode Toggle (KWin SSD/CSD), Bezel Drag & LCD R-Click
-   [  ] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
-   [  ] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [NA] 4.1 Framed Global Menu (KWin Plasma Global Menu) & 3-Tab About Dialog
+   [NA] 4.2 Live Frameless Mode Toggle (KWin SSD/CSD), Bezel Drag & LCD R-Click
+   [NA] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [NA] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
 
 5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
-   [  ] 5.1 HP 48 Beeper Audio (native OSS /dev/dsp) & Mute Toggle
-   [  ] 5.2 Clipboard Copy Level 1 / Paste Numbers
-   [  ] 5.3 Drag-and-Drop ROM / .zip Loading
-   [  ] 5.4 Wire Serial PTY Link & Serial Info Dialog
+   [NA] 5.1 HP 48 Beeper Audio (native OSS /dev/dsp) & Mute Toggle
+   [NA] 5.2 Clipboard Copy Level 1 / Paste Numbers
+   [NA] 5.3 Drag-and-Drop ROM / .zip Loading
+   [NA] 5.4 Wire Serial PTY Link & Serial Info Dialog
 
 ================================================================================
 SESSION 3: FREEBSD — LABWC (wlroots Backend — FreeBSD 14.x / 15.x)
-  Status: [NOT STARTED (0.0%)] | 0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ]
+  Status: [CONCLUDED & FROZEN] | 0 [ok] | 0 [  ] | 23 [NA] (Deferred to V0.0.4)
 ================================================================================
 
 0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
-   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
-   [  ] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+   [NA] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [NA] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
 
 1. STARTUP, ROM WIZARD, SWITCH ROM & STATE PERSISTENCE
-   [  ] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
-   [  ] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
-   [  ] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
-   [  ] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
-   [  ] 1.5 CLI Options & Settings Persistence (settings.ini)
+   [NA] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [NA] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
+   [NA] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
+   [NA] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [NA] 1.5 CLI Options & Settings Persistence (settings.ini)
 
 2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
-   [  ] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
-   [  ] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
-   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
-   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
-   [  ] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
+   [NA] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [NA] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
+   [NA] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [NA] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
+   [NA] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
 
 3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
-   [  ] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
-   [  ] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
-   [  ] 3.3 Focus-Out Stuck-Key Safety
+   [NA] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
+   [NA] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [NA] 3.3 Focus-Out Stuck-Key Safety
 
 4. WINDOWING, GLOBAL MENU, FRAMELESS MODE & HIDPI
-   [  ] 4.1 Framed Menubar & 3-Tab About Dialog
-   [  ] 4.2 Live Frameless Mode Toggle (Labwc SSD/CSD), Bezel Drag & LCD R-Click
-   [  ] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
-   [  ] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [NA] 4.1 Framed Menubar & 3-Tab About Dialog
+   [NA] 4.2 Live Frameless Mode Toggle (Labwc SSD/CSD), Bezel Drag & LCD R-Click
+   [NA] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [NA] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
 
 5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
-   [  ] 5.1 HP 48 Beeper Audio (native OSS /dev/dsp) & Mute Toggle
-   [  ] 5.2 Clipboard Copy Level 1 / Paste Numbers
-   [  ] 5.3 Drag-and-Drop ROM / .zip Loading
-   [  ] 5.4 Wire Serial PTY Link & Serial Info Dialog
+   [NA] 5.1 HP 48 Beeper Audio (native OSS /dev/dsp) & Mute Toggle
+   [NA] 5.2 Clipboard Copy Level 1 / Paste Numbers
+   [NA] 5.3 Drag-and-Drop ROM / .zip Loading
+   [NA] 5.4 Wire Serial PTY Link & Serial Info Dialog
 
 ================================================================================
 SESSION 4: WINDOWS (Win32 / DWM — Windows 7 <-> 11+ Zero-DLL Monolith)
-  Status: [NOT STARTED (0.0%)] | 0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ]
+  Status: [CONCLUDED & FROZEN] | 0 [ok] | 0 [  ] | 23 [NA] (Deferred to V0.0.4)
 ================================================================================
 
 0. CRASHES, FREEZES & ZERO-DLL VERIFICATION
-   [  ] 0.1 Zero crashes, freezes, or access violations during full test session
-   [  ] 0.2 Zero-DLL & NSIS Installer Verification:
+   [NA] 0.1 Zero crashes, freezes, or access violations during full test session
+   [NA] 0.2 Zero-DLL & NSIS Installer Verification:
         - XWay48-0.0.3-Setup.exe installs & uninstalls cleanly
         - Standalone xway48.exe runs with zero third-party/GTK/MinGW DLLs
 
 1. STARTUP, ROM WIZARD, SWITCH ROM & STATE PERSISTENCE
-   [  ] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
-   [  ] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
-   [  ] 1.3 State Save & Resume (%LOCALAPPDATA%\xway48\ binary-safe rb/wb)
-   [  ] 1.4 Non-Destructive Read-Only Migration from %USERPROFILE%\.hp48\
-   [  ] 1.5 CLI Options & Settings Persistence (settings.ini)
+   [NA] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [NA] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
+   [NA] 1.3 State Save & Resume (%LOCALAPPDATA%\xway48\ binary-safe rb/wb)
+   [NA] 1.4 Non-Destructive Read-Only Migration from %USERPROFILE%\.hp48\
+   [NA] 1.5 CLI Options & Settings Persistence (settings.ini)
 
 2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
-   [  ] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
-   [  ] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
-   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
-   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
-   [  ] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
+   [NA] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [NA] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
+   [NA] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [NA] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
+   [NA] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
 
 3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
-   [  ] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
-   [  ] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
-   [  ] 3.3 Focus-Out Stuck-Key Safety
+   [NA] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
+   [NA] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [NA] 3.3 Focus-Out Stuck-Key Safety
 
 4. WINDOWING, MENUBAR, FRAMELESS MODE & HIDPI
-   [  ] 4.1 Native Win32 Frame, In-Window Menubar & 3-Tab About Dialog
-   [  ] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
-   [  ] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
-   [  ] 4.4 Per-Monitor DPI / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [NA] 4.1 Native Win32 Frame, In-Window Menubar & 3-Tab About Dialog
+   [NA] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [NA] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [NA] 4.4 Per-Monitor DPI / HiDPI Scaling (100%, 125%, 150%, 200%)
 
 5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
-   [  ] 5.1 HP 48 Beeper Audio (WinMM Beep) & Mute Toggle
-   [  ] 5.2 Win32 Clipboard Copy Level 1 / Paste Numbers
-   [  ] 5.3 Win32 OLE Drag-and-Drop ROM / .zip Loading
-   [  ] 5.4 Serial Info Dialog (graceful Win32 status display)
+   [NA] 5.1 HP 48 Beeper Audio (WinMM Beep) & Mute Toggle
+   [NA] 5.2 Win32 Clipboard Copy Level 1 / Paste Numbers
+   [NA] 5.3 Win32 OLE Drag-and-Drop ROM / .zip Loading
+   [NA] 5.4 Serial Info Dialog (graceful Win32 status display)
 
 ================================================================================
 SESSION 5: LINUX — GNOME SHELL (Mutter Wayland Backend)
-  Status: [NOT STARTED (0.0%)] | 0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ]
+  Status: [CONCLUDED & FROZEN] | 0 [ok] | 0 [  ] | 23 [NA] (Deferred to V0.0.4)
 ================================================================================
 
 0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
-   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
-   [  ] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+   [NA] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [NA] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
 
 1. STARTUP, ROM WIZARD, SWITCH ROM & STATE PERSISTENCE
-   [  ] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
-   [  ] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
-   [  ] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
-   [  ] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
-   [  ] 1.5 CLI Options & Settings Persistence (settings.ini)
+   [NA] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [NA] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
+   [NA] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
+   [NA] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [NA] 1.5 CLI Options & Settings Persistence (settings.ini)
 
 2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
-   [  ] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
-   [  ] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
-   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
-   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
-   [  ] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
+   [NA] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [NA] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
+   [NA] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [NA] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
+   [NA] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
 
 3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
-   [  ] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
-   [  ] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
-   [  ] 3.3 Focus-Out Stuck-Key Safety
+   [NA] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
+   [NA] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [NA] 3.3 Focus-Out Stuck-Key Safety
 
 4. WINDOWING, MENUBAR, FRAMELESS MODE & HIDPI
-   [  ] 4.1 Framed Menubar & 3-Tab About Dialog
-   [  ] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
-   [  ] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
-   [  ] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [NA] 4.1 Framed Menubar & 3-Tab About Dialog
+   [NA] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click
+   [NA] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [NA] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
 
 5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
-   [  ] 5.1 HP 48 Beeper Audio (PipeWire/PulseAudio) & Mute Toggle
-   [  ] 5.2 Clipboard Copy Level 1 / Paste Numbers
-   [  ] 5.3 Drag-and-Drop ROM / .zip Loading
-   [  ] 5.4 Unix98 PTY Wire Serial Link & Serial Info Dialog
+   [NA] 5.1 HP 48 Beeper Audio (PipeWire/PulseAudio) & Mute Toggle
+   [NA] 5.2 Clipboard Copy Level 1 / Paste Numbers
+   [NA] 5.3 Drag-and-Drop ROM / .zip Loading
+   [NA] 5.4 Unix98 PTY Wire Serial Link & Serial Info Dialog
 
 ================================================================================
 SESSION 6: LINUX — KDE PLASMA 6 (KWin Wayland Backend)
-  Status: [NOT STARTED (0.0%)] | 0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ]
+  Status: [CONCLUDED & FROZEN] | 0 [ok] | 0 [  ] | 23 [NA] (Deferred to V0.0.4)
 ================================================================================
 
 0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
-   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
-   [  ] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+   [NA] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [NA] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
 
 1. STARTUP, ROM WIZARD, SWITCH ROM & STATE PERSISTENCE
-   [  ] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
-   [  ] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
-   [  ] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
-   [  ] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
-   [  ] 1.5 CLI Options & Settings Persistence (settings.ini)
+   [NA] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [NA] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
+   [NA] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
+   [NA] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [NA] 1.5 CLI Options & Settings Persistence (settings.ini)
 
 2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
-   [  ] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
-   [  ] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
-   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
-   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
-   [  ] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
+   [NA] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [NA] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
+   [NA] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [NA] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
+   [NA] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
 
 3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
-   [  ] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
-   [  ] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
-   [  ] 3.3 Focus-Out Stuck-Key Safety
+   [NA] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
+   [NA] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [NA] 3.3 Focus-Out Stuck-Key Safety
 
 4. WINDOWING, GLOBAL MENU, FRAMELESS MODE & HIDPI
-   [  ] 4.1 Framed Global Menu (KWin Plasma Global Menu) & 3-Tab About Dialog
-   [  ] 4.2 Live Frameless Mode Toggle (KWin SSD/CSD), Bezel Drag & LCD R-Click
-   [  ] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
-   [  ] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [NA] 4.1 Framed Global Menu (KWin Plasma Global Menu) & 3-Tab About Dialog
+   [NA] 4.2 Live Frameless Mode Toggle (KWin SSD/CSD), Bezel Drag & LCD R-Click
+   [NA] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [NA] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
 
 5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
-   [  ] 5.1 HP 48 Beeper Audio (PipeWire/PulseAudio) & Mute Toggle
-   [  ] 5.2 Clipboard Copy Level 1 / Paste Numbers
-   [  ] 5.3 Drag-and-Drop ROM / .zip Loading
-   [  ] 5.4 Unix98 PTY Wire Serial Link & Serial Info Dialog
+   [NA] 5.1 HP 48 Beeper Audio (PipeWire/PulseAudio) & Mute Toggle
+   [NA] 5.2 Clipboard Copy Level 1 / Paste Numbers
+   [NA] 5.3 Drag-and-Drop ROM / .zip Loading
+   [NA] 5.4 Unix98 PTY Wire Serial Link & Serial Info Dialog
 
 ================================================================================
 SESSION 7: LINUX — LABWC (wlroots Wayland Backend)
-  Status: [NOT STARTED (0.0%)] | 0 [ok] | 0 [ko->ok] | 0 [ko->test] | 20 [  ]
+  Status: [CONCLUDED & FROZEN] | 0 [ok] | 0 [  ] | 23 [NA] (Deferred to V0.0.4)
 ================================================================================
 
 0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
-   [  ] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
-   [  ] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
+   [NA] 0.1 Zero crashes, freezes, or SIGSEGV during full test session
+   [NA] 0.2 Native Wayland verification (zero XWayland, zero libX11/libXext)
 
 1. STARTUP, ROM WIZARD, SWITCH ROM & STATE PERSISTENCE
-   [  ] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
-   [  ] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
-   [  ] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
-   [  ] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
-   [  ] 1.5 CLI Options & Settings Persistence (settings.ini)
+   [NA] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Local Import)
+   [NA] 1.2 Switch ROM (HP 48GX <-> HP 48SX) & Warm / Cold Reset
+   [NA] 1.3 State Save & Resume on Clean Window Close (0.6.4 compatible)
+   [NA] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/
+   [NA] 1.5 CLI Options & Settings Persistence (settings.ini)
 
 2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
-   [  ] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
-   [  ] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
-   [  ] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
-   [  ] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
-   [  ] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
+   [NA] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST)
+   [NA] 2.2 All 6 Top Annunciators (LEFT, RIGHT, ALPHA, BATT, BUSY, IO)
+   [NA] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-')
+   [NA] 2.4 Display Off / Idle SHUTDN CPU Usage (~0% idle) & Instant Wake
+   [NA] 2.5 Real-Time Clock (0.0 s Drift) & 200 Hz PI-DPLL Throttle Toggle
 
 3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
-   [  ] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
-   [  ] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
-   [  ] 3.3 Focus-Out Stuck-Key Safety
+   [NA] 3.1 Smart Hybrid PC Keyboard Mapping (PC Shift stays pure)
+   [NA] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels
+   [NA] 3.3 Focus-Out Stuck-Key Safety
 
 4. WINDOWING, MENUBAR, FRAMELESS MODE & HIDPI
-   [  ] 4.1 Framed Menubar & 3-Tab About Dialog
-   [  ] 4.2 Live Frameless Mode Toggle (Labwc SSD/CSD), Bezel Drag & LCD R-Click
-   [  ] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
-   [  ] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
+   [NA] 4.1 Framed Menubar & 3-Tab About Dialog
+   [NA] 4.2 Live Frameless Mode Toggle (Labwc SSD/CSD), Bezel Drag & LCD R-Click
+   [NA] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore
+   [NA] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%)
 
 5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
-   [  ] 5.1 HP 48 Beeper Audio (PipeWire/PulseAudio) & Mute Toggle
-   [  ] 5.2 Clipboard Copy Level 1 / Paste Numbers
-   [  ] 5.3 Drag-and-Drop ROM / .zip Loading
-   [  ] 5.4 Unix98 PTY Wire Serial Link & Serial Info Dialog
+   [NA] 5.1 HP 48 Beeper Audio (PipeWire/PulseAudio) & Mute Toggle
+   [NA] 5.2 Clipboard Copy Level 1 / Paste Numbers
+   [NA] 5.3 Drag-and-Drop ROM / .zip Loading
+   [NA] 5.4 Unix98 PTY Wire Serial Link & Serial Info Dialog

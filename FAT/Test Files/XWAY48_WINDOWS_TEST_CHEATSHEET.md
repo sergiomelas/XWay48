@@ -10,7 +10,7 @@
 1. **In-Process WinHTTP + zlib ROM Wizard:** Click **Download from hpcalc.org…** → verify `gxrom-r.zip` and `sxrom-j.zip` download and extract in-process with zero console flash and clean AV status.
 2. **Maximize / Restore & Per-Monitor V2 HiDPI:** Click the native Maximize button → verify full workarea height (no collapse to `240×483`); click Restore → returns to previous size/position.
 3. **Real-Time Clock (`-40 SF`) & WinMM Audio:** Verify `0.0 s` clock drift over 60s and clean `waveOut` beeper audio.
-4. **8-Language Embedded Localization (PowerShell):**
+4. **9-Language Embedded Localization (PowerShell):**
    ```powershell
    .\FAT\Test Files\Windows\Localization\switch_lang.ps1 it
    .\FAT\Test Files\Windows\Localization\switch_lang.ps1 fr

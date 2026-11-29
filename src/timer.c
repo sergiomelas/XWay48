@@ -40,6 +40,7 @@
 
 #include "global.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -48,18 +49,12 @@
 #include "timer.h"
 #include "debugger.h"
 #include "romio.h"
+#include "x48_frontend.h"
 
 #include <assert.h>
 
 /* #define DEBUG_TIMER 1 */
 /* #define DEBUG_TIMER_ADJUST 1 */
-
-#ifdef SOLARIS
-extern int gettimeofday __ProtoType__((struct timeval *tp));
-#endif
-#ifdef SUNOS
-extern int gettimeofday __ProtoType__((struct timeval *, struct timezone *));
-#endif
 
 typedef struct x48_timer_t {
   word_1  run;
@@ -75,8 +70,8 @@ static long systime_offset = 0;
 /*
  * Ticks for THU 01.01.1970 00:00:00
  */
-word_64 unix_0_time  = 0x1CF2E8F800000L;
-word_64 ticks_10_min = 0x00b40000L;
+word_64 unix_0_time  = INT64_C(0x1CF2E8F800000);
+word_64 ticks_10_min = INT64_C(0x00b40000);
 
 /*
  * Will be in saturn_t in the future
@@ -115,6 +110,22 @@ word_64 time_offset = 0x0;
  * 8. Prevent AutoOff by setting TIMEOUT
  *
  */
+static inline void
+get_local_wall_time(int64_t *out_sec, int32_t *out_usec)
+{
+  x48_hal_wall_time(out_sec, out_usec);
+  *out_sec -= (int64_t)systime_offset;
+}
+
+static inline word_64
+wall_8192hz_ticks(int64_t sec, int32_t usec)
+{
+  word_64 t = (word_64)sec;
+  t <<= 13;
+  t += ((word_64)usec << 7) / 15625;
+  return t;
+}
+
 void
 #ifdef __FunctionProto__
 set_accesstime(void)
@@ -122,10 +133,8 @@ set_accesstime(void)
 set_accesstime()
 #endif
 {
-  struct timeval  tv;
-#ifndef SOLARIS
-  struct timezone tz;
-#endif
+  int64_t	  wall_sec;
+  int32_t	  wall_usec;
   word_64	  ticks, timeout, timer2;
   word_20	  accesstime_loc, timeout_loc;
   word_20	  accesscrc_loc, timeoutclk_loc;
@@ -148,16 +157,9 @@ set_accesstime()
   systime_offset = -ltm->tm_gmtoff;
 #endif
 
-#ifdef SOLARIS
-  gettimeofday(&tv);
-#else
-  gettimeofday(&tv, &tz);
-#endif
-  tv.tv_sec -= systime_offset;
+  get_local_wall_time(&wall_sec, &wall_usec);
 
-  ticks = tv.tv_sec;
-  ticks <<= 13;
-  ticks += (tv.tv_usec << 7) / 15625;
+  ticks = wall_8192hz_ticks(wall_sec, wall_usec);
 
   time_offset = unix_0_time + set_0_time;
   ticks += time_offset;
@@ -211,15 +213,6 @@ set_accesstime()
   saturn.ram[timeoutclk_loc] = 0xf;
 }
 
-static inline word_64
-wall_8192hz_ticks(const struct timeval *tv)
-{
-  word_64 t = (word_64)tv->tv_sec;
-  t <<= 13;
-  t += ((word_64)tv->tv_usec << 7) / 15625;
-  return t;
-}
-
 void
 #ifdef __FunctionProto__
 start_timer(int timer)
@@ -228,27 +221,20 @@ start_timer(timer)
 int timer;
 #endif
 {
-  struct timeval  tv;
-#ifndef SOLARIS
-  struct timezone tz;
-#endif
+  int64_t wall_sec;
+  int32_t wall_usec;
   assert(timer <= NR_TIMERS);
 
   if (timers[timer].run == 1)
     return;
 
-#ifdef SOLARIS
-  gettimeofday(&tv);
-#else
-  gettimeofday(&tv, &tz);
-#endif
-  tv.tv_sec -= systime_offset;
+  get_local_wall_time(&wall_sec, &wall_usec);
 
   timers[timer].run = 1;
   if (timer == T1_TIMER) {
-    timers[timer].start = wall_8192hz_ticks(&tv) >> 9;
+    timers[timer].start = wall_8192hz_ticks(wall_sec, wall_usec) >> 9;
   } else {
-    timers[timer].start = wall_8192hz_ticks(&tv);
+    timers[timer].start = wall_8192hz_ticks(wall_sec, wall_usec);
   }
 #ifdef DEBUG_TIMER
   fprintf(stderr, "Timer%c[%d] start at 0x%lx\n", timer == T1_TIMER?'*':' ', timer, timers[timer].start);
@@ -263,10 +249,8 @@ restart_timer(timer)
 int timer;
 #endif
 {
-  struct timeval  tv;
-#ifndef SOLARIS
-  struct timezone tz;
-#endif
+  int64_t wall_sec;
+  int32_t wall_usec;
 
   if (timer > NR_TIMERS)
     return;
@@ -275,18 +259,13 @@ int timer;
   timers[timer].stop = 0;
   timers[timer].value = 0;
 
-#ifdef SOLARIS
-  gettimeofday(&tv);
-#else
-  gettimeofday(&tv, &tz);
-#endif
-  tv.tv_sec -= systime_offset;
+  get_local_wall_time(&wall_sec, &wall_usec);
 
   timers[timer].run = 1;
   if (timer == T1_TIMER) {
-    timers[timer].start = wall_8192hz_ticks(&tv) >> 9;
+    timers[timer].start = wall_8192hz_ticks(wall_sec, wall_usec) >> 9;
   } else {
-    timers[timer].start = wall_8192hz_ticks(&tv);
+    timers[timer].start = wall_8192hz_ticks(wall_sec, wall_usec);
   }
 #ifdef DEBUG_TIMER
   fprintf(stderr, "Timer[%d] restart at 0x%lx\n", timer,
@@ -302,10 +281,8 @@ stop_timer(timer)
 int timer;
 #endif
 {
-  struct timeval  tv;
-#ifndef SOLARIS
-  struct timezone tz;
-#endif
+  int64_t wall_sec;
+  int32_t wall_usec;
 
   if (timer > NR_TIMERS)
     return;
@@ -313,22 +290,16 @@ int timer;
   if (timers[timer].run == 0)
     return;
 
-#ifdef SOLARIS
-  gettimeofday(&tv);
-#else
-  gettimeofday(&tv, &tz);
-#endif
-  tv.tv_sec -= systime_offset;
+  get_local_wall_time(&wall_sec, &wall_usec);
 
   timers[timer].run = 0;
   if (timer == T1_TIMER) {
-    timers[timer].stop = wall_8192hz_ticks(&tv) >> 9;
+    timers[timer].stop = wall_8192hz_ticks(wall_sec, wall_usec) >> 9;
   } else {
-    timers[timer].stop = wall_8192hz_ticks(&tv);
+    timers[timer].stop = wall_8192hz_ticks(wall_sec, wall_usec);
   }
 
   timers[timer].value += timers[timer].stop - timers[timer].start;
-//  add_sub_64(&timers[timer].stop, &timers[timer].start, &timers[timer].value);
 
 #ifdef DEBUG_TIMER
   fprintf(stderr, "Timer[%d] stop at 0x%llx, value 0x%llx\n",
@@ -365,28 +336,20 @@ get_timer(timer)
 int timer;
 #endif
 {
-  struct timeval  tv;
-#ifndef SOLARIS
-  struct timezone tz;
-#endif
+  int64_t         wall_sec;
+  int32_t         wall_usec;
   word_64         stop;
 
   if (timer > NR_TIMERS)
     return zero;
 
   if (timers[timer].run) {
-
-#ifdef SOLARIS
-    gettimeofday(&tv);
-#else
-    gettimeofday(&tv, &tz);
-#endif
-    tv.tv_sec -= systime_offset;
+    get_local_wall_time(&wall_sec, &wall_usec);
 
     if (timer == T1_TIMER) {
-      stop = wall_8192hz_ticks(&tv) >> 9;
+      stop = wall_8192hz_ticks(wall_sec, wall_usec) >> 9;
     } else {
-      stop = wall_8192hz_ticks(&tv);
+      stop = wall_8192hz_ticks(wall_sec, wall_usec);
     }
     if (timers[timer].start <= stop) {
       timers[timer].value += stop - timers[timer].start;
@@ -400,9 +363,9 @@ int timer;
 /*
  * Calculate TIMER 2 Ticks:
  *
- * 1. TICKS = 8192 * gettimeofday()  (UNIX System Time)
- * 2. TICKS += unix_0_time           (TICKS for 1.1.1970, 0:00)
- * 3. TICKS += set_0_time            (Time adjustment from User)
+ * 1. TICKS = 8192 * x48_hal_wall_time()  (Zone 2 Anchored Host Wall Time)
+ * 2. TICKS += unix_0_time                (TICKS for 1.1.1970, 0:00)
+ * 3. TICKS += set_0_time                 (Time adjustment from User)
  * 4. Get value of ACCESSTIME
  * 5. Return (ACCESSTIME - TICKS)
  *
@@ -415,10 +378,8 @@ get_t1_t2(void)
 get_t1_t2()
 #endif
 {
-  struct timeval  tv;
-#ifndef SOLARIS
-  struct timezone tz;
-#endif
+  int64_t         wall_sec;
+  int32_t         wall_usec;
   word_64         stop;
   t1_t2_ticks	  ticks;
   word_64	  access_time;
@@ -428,14 +389,9 @@ get_t1_t2()
   word_20	  accesstime_loc;
   int             i;
 
-#ifdef SOLARIS
-  gettimeofday(&tv);
-#else
-  gettimeofday(&tv, &tz);
-#endif
-  tv.tv_sec -= systime_offset;
+  get_local_wall_time(&wall_sec, &wall_usec);
 
-  word_64 now_8192 = wall_8192hz_ticks(&tv);
+  word_64 now_8192 = wall_8192hz_ticks(wall_sec, wall_usec);
 
   if (timers[T1_TIMER].run)
     {
@@ -448,7 +404,7 @@ get_t1_t2()
 	  fprintf(stderr, "clock running backwards\n");
 	}
     }
-  ticks.t1_ticks = timers[T1_TIMER].value;
+  ticks.t1_ticks = (uint64_t)timers[T1_TIMER].value;
 
   stop = now_8192 + time_offset;
 
@@ -466,7 +422,7 @@ get_t1_t2()
 
   if (adj_time_pending || in_debugger)
     {
-      ticks.t2_ticks = (word_32)(int32_t)access_time;
+      ticks.t2_ticks = (int32_t)access_time;
       return ticks;
     }
 
@@ -491,7 +447,7 @@ get_t1_t2()
     }
 
   /* Lock Timer 2 directly to exact 8192 Hz host wall time (zero drift) */
-  ticks.t2_ticks = (word_32)(int32_t)access_time;
+  ticks.t2_ticks = (int32_t)access_time;
 
   return ticks;
 }

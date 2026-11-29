@@ -412,6 +412,11 @@ int val;
     case 0x137:						/* TIMER1 */
       saturn.timer1 = val;
       device.t1_touched = 1;
+      if (val == 0 && (saturn.t1_ctrl & 0x07) == 0x06) {
+        extern int got_alarm;
+        got_alarm = 1;
+        schedule_event = 0;
+      }
       return;
     case 0x138: case 0x139: case 0x13a: case 0x13b:
     case 0x13c: case 0x13d: case 0x13e: case 0x13f:	/* TIMER2 */

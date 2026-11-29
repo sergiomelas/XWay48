@@ -1,0 +1,10 @@
+TICKS SWAP → t0 n
+  « 0 1
+    1 n START
+      SWAP OVER +
+    NEXT
+    DROP
+    "Fib" →TAG
+    TICKS t0 - B→R 8192 /
+    "Sec" →TAG
+  »

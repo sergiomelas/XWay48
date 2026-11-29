@@ -2,17 +2,17 @@
 #  XWay48 — Windows FAT Localization Switcher
 #  Copyright (C) 2026 Sergio Melas <sergiomelas@gmail.com>
 #
-#  Launches xway48.exe in any of the 8 embedded languages without changing
+#  Launches xway48.exe in any of the 9 embedded languages without changing
 #  the Windows OS display language.
 #
-#  Usage: .\switch_lang.ps1 it   (or: en, it, es, fr, ca, de, uk, zh_CN)
+#  Usage: .\switch_lang.ps1 it   (or: en, it, es, fr, ca, de, uk, ru, zh_CN)
 #
 param(
     [Parameter(Position=0)]
     [string]$Lang = ""
 )
 
-$ValidLangs = @("en", "zh_CN", "it", "es", "fr", "ca", "de", "uk")
+$ValidLangs = @("en", "zh_CN", "it", "es", "fr", "ca", "de", "uk", "ru")
 if (-not $Lang -or ($ValidLangs -notcontains $Lang)) {
     Write-Host "XWay48 Windows Localization Switcher" -ForegroundColor Cyan
     Write-Host "Usage: .\switch_lang.ps1 <lang>"
@@ -21,6 +21,7 @@ if (-not $Lang -or ($ValidLangs -notcontains $Lang)) {
 }
 
 $Candidates = @(
+    (Join-Path $PSScriptRoot "xway48.exe"),
     "C:\Program Files\XWay48\xway48.exe",
     "$env:LOCALAPPDATA\Programs\XWay48\xway48.exe",
     (Join-Path $PSScriptRoot "..\..\..\..\build\windows\xway48.exe")

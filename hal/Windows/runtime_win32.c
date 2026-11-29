@@ -65,30 +65,51 @@ win32_cleanup_timer_res(void)
     }
 }
 
-void
-x48_hal_sleep_ns(int64_t ns)
+static void
+win32_ensure_timer_res(void)
 {
-    if (ns <= 0)
-        return;
     if (!g_timer_res_init) {
         timeBeginPeriod(1);
         atexit(win32_cleanup_timer_res);
         g_timer_res_init = true;
     }
+}
+
+void
+x48_hal_sleep_ns(int64_t ns)
+{
+    if (ns <= 0)
+        return;
+    win32_ensure_timer_res();
     DWORD ms = (DWORD)((ns + 500000LL) / 1000000LL);
     if (ms > 0)
         Sleep(ms);
 }
 
+static uint64_t g_wall_anchor_unix_us = 0;
+static int64_t  g_wall_anchor_mono_ns = 0;
+
 void
 x48_hal_wall_time(int64_t *out_sec, int32_t *out_usec)
 {
-    FILETIME ft;
-    GetSystemTimeAsFileTime(&ft);
-    uint64_t ticks = ((uint64_t)ft.dwHighDateTime << 32) | (uint64_t)ft.dwLowDateTime;
-    /* FILETIME epoch (1601-01-01) -> Unix epoch (1970-01-01) in 100ns units */
-    const uint64_t epoch_diff = 116444736000000000ULL;
-    uint64_t unix_us = (ticks > epoch_diff) ? ((ticks - epoch_diff) / 10ULL) : 0ULL;
+    /*
+     * Evergreen Win7-11 microsecond wall time:
+     * Anchors GetSystemTimeAsFileTime() (15.625 ms quantum) to QPC monotonic
+     * clock and re-anchors every 60 s so NTP/DST adjustments propagate cleanly
+     * without 128-tick Timer 2 jumps.
+     */
+    int64_t mono_ns = x48_hal_monotonic_ns();
+    if (g_wall_anchor_unix_us == 0 || (mono_ns - g_wall_anchor_mono_ns) >= 60000000000LL) {
+        FILETIME ft;
+        GetSystemTimeAsFileTime(&ft);
+        uint64_t ticks = ((uint64_t)ft.dwHighDateTime << 32) | (uint64_t)ft.dwLowDateTime;
+        /* FILETIME epoch (1601-01-01) -> Unix epoch (1970-01-01) in 100ns units */
+        const uint64_t epoch_diff = 116444736000000000ULL;
+        g_wall_anchor_unix_us = (ticks > epoch_diff) ? ((ticks - epoch_diff) / 10ULL) : 0ULL;
+        g_wall_anchor_mono_ns = mono_ns;
+    }
+    int64_t delta_us = (mono_ns - g_wall_anchor_mono_ns) / 1000LL;
+    uint64_t unix_us = g_wall_anchor_unix_us + (uint64_t)(delta_us > 0 ? delta_us : 0);
     if (out_sec)  *out_sec  = (int64_t)(unix_us / 1000000ULL);
     if (out_usec) *out_usec = (int32_t)(unix_us % 1000000ULL);
 }
@@ -147,6 +168,7 @@ x48_hal_join_user_rel_path(const char *rel, char *out_path, size_t out_size)
 void
 x48_hal_install_quit_signals(void (*on_quit)(void))
 {
+    win32_ensure_timer_res();
     g_quit_cb = on_quit;
     signal(SIGINT, win32_signal_handler);
     signal(SIGTERM, win32_signal_handler);

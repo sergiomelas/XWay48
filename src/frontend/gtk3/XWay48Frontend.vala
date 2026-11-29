@@ -23,6 +23,28 @@ namespace XWay48 {
         ON, N0, PERIOD, SPC, PLUS
     }
 
+    private enum PasteKind {
+        KEY_TAP,
+        ENSURE_ALPHA_ON,
+        ENSURE_ALPHA_OFF,
+        PREPARE_DEMO_EXEC
+    }
+
+    private struct PasteStep {
+        public PasteKind kind;
+        public int       btn;
+    }
+
+    private enum PastePhase {
+        WAIT_IDLE,
+        WAIT_CONSUMED
+    }
+
+    public struct DemoLine {
+        public string rpl;
+        public bool   realtime_exec;
+    }
+
     public class Frontend : Object {
         public static Frontend? instance = null;
 
@@ -31,6 +53,24 @@ namespace XWay48 {
         private FaceplateView? view = null;
         private Settings settings;
         private EasterEgg easter_egg = new EasterEgg ();
+
+        /* Deterministic zero-timer hardware clipboard paste state machine (KEYSTATE/KEYBUFFER) */
+        private PasteStep[] paste_queue = {};
+        private int paste_idx = 0;
+        private bool paste_running = false;
+        private PastePhase paste_phase = PastePhase.WAIT_IDLE;
+        private int paste_active_btn = -1;
+        private uint8 paste_tail_before = 0;
+        private int paste_alpha_taps = 0;
+        private int paste_alpha_retries = 0;
+        private bool paste_turbo_active = false;
+        private bool paste_saved_throttle = true;
+        private bool paste_saved_muted = false;
+        private bool paste_is_demo = false;
+        private DemoLine[] demo_lines = {};
+        private int demo_line_idx = 0;
+        private bool demo_loop_active = false;
+        private bool demo_user_muted = false;
 
         private GLib.Menu? m_switch_rom = null;
 
@@ -159,6 +199,7 @@ namespace XWay48 {
         private void setup_menubar () {
             var act_save = new SimpleAction ("save-state", null);
             act_save.activate.connect (() => {
+                cancel_paste ();
                 easter_egg.stop ();
                 X48Hal.core_save_state ();
             });
@@ -181,6 +222,7 @@ namespace XWay48 {
 
             var act_warm = new SimpleAction ("warm-reset", null);
             act_warm.activate.connect (() => {
+                cancel_paste ();
                 easter_egg.stop ();
                 X48Hal.core_warm_reset ();
             });
@@ -210,6 +252,10 @@ namespace XWay48 {
             act_paste.activate.connect (() => on_paste_numbers ());
             app.add_action (act_paste);
 
+            var act_paste_str = new SimpleAction ("paste-string", null);
+            act_paste_str.activate.connect (() => on_paste_string ());
+            app.add_action (act_paste_str);
+
             var act_guide = new SimpleAction ("user-guide", null);
             act_guide.activate.connect (() => UserGuide.open (window));
             app.add_action (act_guide);
@@ -218,9 +264,14 @@ namespace XWay48 {
             act_keys.activate.connect (() => on_shortcuts ());
             app.add_action (act_keys);
 
+            var act_bug = new SimpleAction ("report-bug", null);
+            act_bug.activate.connect (() => X48Hal.open_uri (AboutDialog.get_issues_url ()));
+            app.add_action (act_bug);
+
             var act_about = new SimpleAction ("about", null);
             act_about.activate.connect (() => {
                 if (AboutDialog.show (window)) {
+                    cancel_paste ();
                     easter_egg.start (view);
                 }
             });
@@ -255,12 +306,14 @@ namespace XWay48 {
             var m_edit = new GLib.Menu ();
             m_edit.append (_("_Copy Stack Level 1"), "app.copy-stack");
             m_edit.append (_("_Paste Numbers"), "app.paste-numbers");
+            m_edit.append (_("Paste _String / Command"), "app.paste-string");
             menubar.append_submenu (_("_Edit"), m_edit);
 
             /* Help */
             var m_help = new GLib.Menu ();
             m_help.append (_("_User Guide…"), "app.user-guide");
             m_help.append (_("_Keyboard Shortcuts…"), "app.shortcuts");
+            m_help.append (_("Report a _Bug Online..."), "app.report-bug");
             m_help.append (_("_About XWay48"), "app.about");
             menubar.append_submenu (_("_Help"), m_help);
 
@@ -402,6 +455,9 @@ namespace XWay48 {
                 easter_egg.stop ();
                 return true;
             }
+            if (paste_running) {
+                return true;
+            }
             if (pressed &&
                 (ev.state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)) ==
                 (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK) &&
@@ -423,7 +479,8 @@ namespace XWay48 {
         }
 
         private bool on_focus_out (Gdk.EventFocus ev) {
-            X48Hal.core_release_all_keys ();
+            if (!paste_running)
+                X48Hal.core_release_all_keys ();
             if (view != null)
                 view.release_all_keys ();
             return false;
@@ -463,6 +520,7 @@ namespace XWay48 {
         private void request_quit_with_confirmation () {
             if (quit_dialog_open)
                 return;
+            cancel_paste ();
             easter_egg.stop ();
 
             if (settings.on_exit == StatePolicy.SAVE) {
@@ -502,6 +560,7 @@ namespace XWay48 {
         private void apply_rom_switch (string path) {
             if (path.length == 0)
                 return;
+            cancel_paste ();
             easter_egg.stop ();
 
             bool save_current = true;
@@ -597,6 +656,7 @@ namespace XWay48 {
         }
 
         private void on_cold_reset () {
+            cancel_paste ();
             easter_egg.stop ();
             var confirm = new Gtk.MessageDialog (
                 window, Gtk.DialogFlags.DESTROY_WITH_PARENT,
@@ -618,28 +678,624 @@ namespace XWay48 {
             }
         }
 
+        private void cancel_paste () {
+            paste_running = false;
+            paste_is_demo = false;
+            demo_loop_active = false;
+            demo_lines = {};
+            demo_line_idx = 0;
+            if (paste_active_btn >= 0) {
+                X48Hal.core_key_event (paste_active_btn, false);
+                paste_active_btn = -1;
+            }
+            if (paste_turbo_active) {
+                paste_turbo_active = false;
+                X48Hal.core_set_throttle (paste_saved_throttle);
+                X48Hal.audio_set_muted (paste_saved_muted);
+            }
+            paste_queue = {};
+            paste_idx = 0;
+            paste_alpha_taps = 0;
+            paste_alpha_retries = 0;
+        }
+
+        public void cancel_demo_paste () {
+            if (!paste_is_demo && !demo_loop_active)
+                return;
+            paste_running = false;
+            paste_is_demo = false;
+            demo_loop_active = false;
+            demo_lines = {};
+            demo_line_idx = 0;
+            paste_turbo_active = false;
+            if (paste_active_btn >= 0) {
+                X48Hal.core_key_event (paste_active_btn, false);
+                paste_active_btn = -1;
+            }
+            paste_queue = {};
+            paste_idx = 0;
+            paste_alpha_taps = 0;
+            paste_alpha_retries = 0;
+        }
+
+        private static int paste_alpha_btn (char c) {
+            switch (c) {
+                case 'A': return Btn.A;
+                case 'B': return Btn.B;
+                case 'C': return Btn.C;
+                case 'D': return Btn.D;
+                case 'E': return Btn.E;
+                case 'F': return Btn.F;
+                case 'G': return Btn.MTH;
+                case 'H': return Btn.PRG;
+                case 'I': return Btn.CST;
+                case 'J': return Btn.VAR;
+                case 'K': return Btn.UP;
+                case 'L': return Btn.NXT;
+                case 'M': return Btn.QUOTE;
+                case 'N': return Btn.STO;
+                case 'O': return Btn.EVAL;
+                case 'P': return Btn.LEFT;
+                case 'Q': return Btn.DOWN;
+                case 'R': return Btn.RIGHT;
+                case 'S': return Btn.SIN;
+                case 'T': return Btn.COS;
+                case 'U': return Btn.TAN;
+                case 'V': return Btn.SQRT;
+                case 'W': return Btn.POWER;
+                case 'X': return Btn.INV;
+                case 'Y': return Btn.NEG;
+                case 'Z': return Btn.EEX;
+                case '0': return Btn.N0;
+                case '1': return Btn.N1;
+                case '2': return Btn.N2;
+                case '3': return Btn.N3;
+                case '4': return Btn.N4;
+                case '5': return Btn.N5;
+                case '6': return Btn.N6;
+                case '7': return Btn.N7;
+                case '8': return Btn.N8;
+                case '9': return Btn.N9;
+                case '.': return Btn.PERIOD;
+                case ' ': return Btn.SPC;
+                case '-': return Btn.MINUS;
+                case '+': return Btn.PLUS;
+                case '*': return Btn.MUL;
+                case '/': return Btn.DIV;
+                default:  return -1;
+            }
+        }
+
+        private static void add_paste_tap (GLib.Array<PasteStep> q, int btn) {
+            PasteStep st = PasteStep () { kind = PasteKind.KEY_TAP, btn = btn };
+            q.append_val (st);
+        }
+
+        private static void add_paste_alpha (GLib.Array<PasteStep> q, bool on) {
+            PasteKind k = on ? PasteKind.ENSURE_ALPHA_ON : PasteKind.ENSURE_ALPHA_OFF;
+            if (q.length > 0 && q.index (q.length - 1).kind == k)
+                return;
+            PasteStep st = PasteStep () { kind = k, btn = -1 };
+            q.append_val (st);
+        }
+
+        private void start_paste (GLib.Array<PasteStep> steps, bool is_demo = false) {
+            if (!is_demo) {
+                cancel_paste ();
+                if (steps.length == 0)
+                    return;
+                easter_egg.stop ();
+            } else {
+                if (paste_active_btn >= 0) {
+                    X48Hal.core_key_event (paste_active_btn, false);
+                    paste_active_btn = -1;
+                }
+                if (steps.length == 0)
+                    return;
+            }
+            X48Hal.core_release_all_keys ();
+            PasteStep[] arr = new PasteStep[steps.length];
+            for (uint i = 0; i < steps.length; i++)
+                arr[i] = steps.index (i);
+            paste_queue = arr;
+            paste_idx = 0;
+            paste_running = true;
+            paste_is_demo = is_demo;
+            paste_phase = PastePhase.WAIT_IDLE;
+            paste_active_btn = -1;
+            paste_alpha_taps = 0;
+            paste_alpha_retries = 0;
+            if (!is_demo) {
+                paste_saved_throttle = X48Hal.core_get_throttle ();
+                paste_saved_muted = X48Hal.audio_is_muted ();
+                paste_turbo_active = true;
+                if (paste_saved_throttle)
+                    X48Hal.core_set_throttle (false);
+                if (!paste_saved_muted)
+                    X48Hal.audio_set_muted (true);
+            } else {
+                /* Demo line typing always runs in Turbo + Muted; PREPARE_DEMO_EXEC
+                 * switches to 1x Real-Time + user audio only for musical BEEP acts. */
+                paste_turbo_active = false;
+                X48Hal.core_set_throttle (false);
+                X48Hal.audio_set_muted (true);
+            }
+            if (view != null)
+                view.event_occurred = true;
+        }
+
+        private void launch_next_demo_line () {
+            if (!demo_loop_active || demo_lines.length == 0) {
+                cancel_demo_paste ();
+                return;
+            }
+            DemoLine ln = demo_lines[demo_line_idx];
+            demo_line_idx = (demo_line_idx + 1) % demo_lines.length;
+
+            var q = compile_rpl_string (ln.rpl);
+            if (q.length == 0)
+                return;
+            add_paste_tap (q, Btn.ENTER);
+            if (ln.realtime_exec) {
+                PasteStep prep = PasteStep () { kind = PasteKind.PREPARE_DEMO_EXEC, btn = -1 };
+                q.append_val (prep);
+            }
+            add_paste_tap (q, Btn.EVAL);
+            start_paste (q, true);
+        }
+
+        public void start_rpl_demo_lines (DemoLine[] lines, bool user_muted) {
+            cancel_paste ();
+            if (lines.length == 0)
+                return;
+            demo_lines = lines;
+            demo_line_idx = 0;
+            demo_loop_active = true;
+            demo_user_muted = user_muted;
+            launch_next_demo_line ();
+        }
+
+        private void paste_press_btn (int btn) {
+            paste_active_btn = btn;
+            paste_tail_before = X48Hal.core_get_kbd_tail ();
+            X48Hal.core_key_event (paste_active_btn, true);
+            if (view != null)
+                view.event_occurred = true;
+            paste_phase = PastePhase.WAIT_CONSUMED;
+        }
+
+        /* 100% zero-timer pure hardware handshake (HP 48 KEYSTATE == 0 + KEYBUFFER head/tail) */
+        private void step_paste_handshake () {
+            if (!paste_running) {
+                cancel_paste ();
+                return;
+            }
+
+            if (paste_phase == PastePhase.WAIT_IDLE) {
+                if (!X48Hal.core_is_kbd_ready ())
+                    return;
+
+                if (paste_idx >= paste_queue.length && paste_alpha_taps == 0) {
+                    if (demo_loop_active) {
+                        launch_next_demo_line ();
+                    } else {
+                        cancel_paste ();
+                    }
+                    return;
+                }
+
+                if (paste_alpha_taps > 0) {
+                    paste_alpha_taps--;
+                    paste_press_btn (Btn.ALPHA);
+                    return;
+                }
+
+                bool is_alpha = (X48Hal.core_get_annunciators () & X48Hal.ANN_ALPHA) != 0;
+                PasteStep st = paste_queue[paste_idx];
+                if (st.kind == PasteKind.ENSURE_ALPHA_ON) {
+                    if (is_alpha || paste_alpha_retries >= 4) {
+                        paste_idx++;
+                        paste_alpha_retries = 0;
+                        if (paste_idx >= paste_queue.length)
+                            cancel_paste ();
+                        return;
+                    }
+                    paste_alpha_retries++;
+                    paste_alpha_taps = 1;
+                    paste_press_btn (Btn.ALPHA);
+                    return;
+                }
+
+                if (st.kind == PasteKind.ENSURE_ALPHA_OFF) {
+                    if (!is_alpha || paste_alpha_retries >= 4) {
+                        paste_idx++;
+                        paste_alpha_retries = 0;
+                        if (paste_idx >= paste_queue.length)
+                            cancel_paste ();
+                        return;
+                    }
+                    paste_alpha_retries++;
+                    paste_press_btn (Btn.ALPHA);
+                    return;
+                }
+
+                if (st.kind == PasteKind.PREPARE_DEMO_EXEC) {
+                    paste_idx++;
+                    paste_alpha_retries = 0;
+                    X48Hal.core_set_throttle (true);
+                    X48Hal.audio_set_muted (demo_user_muted);
+                    if (paste_idx >= paste_queue.length) {
+                        if (demo_loop_active)
+                            launch_next_demo_line ();
+                        else
+                            cancel_paste ();
+                    }
+                    return;
+                }
+
+                paste_alpha_retries = 0;
+                paste_idx++;
+                paste_press_btn (st.btn);
+                return;
+            }
+
+            /* PastePhase.WAIT_CONSUMED: ROM incremented KEYBUFFER tail -> release immediately */
+            if (X48Hal.core_get_kbd_tail () == paste_tail_before)
+                return;
+
+            if (paste_active_btn >= 0) {
+                X48Hal.core_key_event (paste_active_btn, false);
+                if (view != null)
+                    view.event_occurred = true;
+                paste_active_btn = -1;
+            }
+            paste_phase = PastePhase.WAIT_IDLE;
+        }
+
         private void on_paste_numbers () {
             var cb = Gtk.Clipboard.get (Gdk.SELECTION_CLIPBOARD);
-            cb.request_text ((clip, text) => {
-                if (text == null) return;
-                int limit = (text.length < 64) ? text.length : 64;
-                for (int i = 0; i < limit; i++) {
-                    char ch = text[i];
-                    int btn = -1;
-                    if (ch >= '0' && ch <= '9') {
+            cb.request_text ((clip, raw_text) => {
+                if (raw_text == null || raw_text.length == 0)
+                    return;
+
+                string text = raw_text.chomp ();
+                if (text.length == 0)
+                    return;
+
+                var q = new GLib.Array<PasteStep> ();
+                add_paste_alpha (q, false);
+
+                bool pending_neg = false;
+                bool in_exp = false;
+                bool has_digit = false;
+                int pos = 0;
+                int count = 0;
+                unichar uc = 0;
+                while (count < 512 && text.get_next_char (ref pos, out uc)) {
+                    count++;
+                    if (uc >= '0' && uc <= '9') {
                         int[] digits = { Btn.N0, Btn.N1, Btn.N2, Btn.N3, Btn.N4, Btn.N5, Btn.N6, Btn.N7, Btn.N8, Btn.N9 };
-                        btn = digits[ch - '0'];
-                    } else if (ch == '.') btn = Btn.PERIOD;
-                    else if (ch == '-') btn = Btn.NEG;
-                    else if (ch == ' ') btn = Btn.SPC;
-                    else if (ch == 'e' || ch == 'E') btn = Btn.EEX;
-                    else if (ch == '\n' || ch == '\r') btn = Btn.ENTER;
-                    if (btn >= 0) {
-                        X48Hal.core_key_event (btn, true);
-                        X48Hal.core_key_event (btn, false);
+                        add_paste_tap (q, digits[(int) (uc - '0')]);
+                        if (pending_neg) {
+                            add_paste_tap (q, Btn.NEG);
+                            pending_neg = false;
+                        }
+                        has_digit = true;
+                    } else if (uc == '.') {
+                        add_paste_tap (q, Btn.PERIOD);
+                    } else if (uc == '-' || uc == 0x2212) {
+                        if (!has_digit || in_exp)
+                            pending_neg = true;
+                        else
+                            add_paste_tap (q, Btn.NEG);
+                    } else if (uc == 'e' || uc == 'E') {
+                        add_paste_tap (q, Btn.EEX);
+                        in_exp = true;
+                        has_digit = false;
+                    } else if (uc == ' ' || uc == '\t') {
+                        add_paste_tap (q, Btn.SPC);
+                        pending_neg = false;
+                        in_exp = false;
+                        has_digit = false;
+                    } else if (uc == '\r' || uc == '\n') {
+                        if (uc == '\r' && pos < text.length && text[pos] == '\n')
+                            pos++;
+                        add_paste_tap (q, Btn.ENTER);
+                        pending_neg = false;
+                        in_exp = false;
+                        has_digit = false;
                     }
                 }
-                if (view != null) view.event_occurred = true;
+                start_paste (q);
+            });
+        }
+
+        private static bool paste_peek_guillemet (string text, int from_pos, out int next_pos) {
+            int p = from_pos;
+            while (p < text.length && (text[p] == ' ' || text[p] == '\t'))
+                p++;
+            next_pos = p;
+            if (p >= text.length)
+                return false;
+            if (text[p] == '\\' && p + 2 < text.length) {
+                char a = text[p + 1];
+                char b = text[p + 2];
+                if ((a == '<' && b == '<') || (a == '>' && b == '>'))
+                    return true;
+            }
+            if (p + 1 < text.length) {
+                char a = text[p];
+                char b = text[p + 1];
+                if ((a == '<' && b == '<') || (a == '>' && b == '>'))
+                    return true;
+            }
+            int tmp = p;
+            unichar u = 0;
+            if (text.get_next_char (ref tmp, out u) && (u == 0x00AB || u == 0x00BB))
+                return true;
+            return false;
+        }
+
+        private static GLib.Array<PasteStep> compile_rpl_string (string raw_text) {
+            var q = new GLib.Array<PasteStep> ();
+            string text = raw_text.chomp ();
+            if (text.length == 0)
+                return q;
+
+            int guillemet_depth = 0;
+            int paren_depth = 0;
+            int bracket_depth = 0;
+            int brace_depth = 0;
+            bool in_quote = false;
+            bool in_tick = false;
+            bool just_closed_guil = false;
+
+            int pos = 0;
+            int count = 0;
+            unichar uc = 0;
+            while (count < 8192 && text.get_next_char (ref pos, out uc)) {
+                    count++;
+
+                    /* Collapse CRLF / LF / CR into native HP 48 editor newline (RSHIFT + . = ↵).
+                     * Skip redundant newline/indent right before nested « or » because the
+                     * HP 48 ROM already auto-inserts newlines around multi-line « » delimiters. */
+                    if (uc == '\r' || uc == '\n') {
+                        if (uc == '\r' && pos < text.length && text[pos] == '\n')
+                            pos++;
+                        int next_p = pos;
+                        if (!in_quote && guillemet_depth > 0 && paste_peek_guillemet (text, pos, out next_p)) {
+                            pos = next_p;
+                            continue;
+                        }
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHR);
+                        add_paste_tap (q, Btn.PERIOD);
+                        just_closed_guil = false;
+                        continue;
+                    }
+
+                    /* Double quotes "" (tracked so <<, >>, -> inside strings stay literal!) */
+                    if (uc == '"') {
+                        add_paste_alpha (q, false);
+                        if (!in_quote) {
+                            add_paste_tap (q, Btn.SHR);
+                            add_paste_tap (q, Btn.MINUS);
+                            in_quote = true;
+                        } else {
+                            add_paste_tap (q, Btn.RIGHT);
+                            in_quote = false;
+                        }
+                        just_closed_guil = false;
+                        continue;
+                    }
+
+                    /* Optional classic HP 48 / Kermit backslash prefix (\<<, \>>, \->) outside strings */
+                    if (!in_quote && uc == '\\' && pos + 1 < text.length) {
+                        char n1 = text[pos];
+                        char n2 = text[pos + 1];
+                        if ((n1 == '<' && n2 == '<') || (n1 == '>' && n2 == '>') || (n1 == '-' && n2 == '>')) {
+                            text.get_next_char (ref pos, out uc);
+                        }
+                    }
+
+                    /* Program delimiters « » (or ASCII << >> / \<< \>>) outside strings */
+                    if (!in_quote && (uc == 0x00AB || (uc == '<' && pos < text.length && text[pos] == '<'))) {
+                        if (uc == '<') pos++;
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHL);
+                        add_paste_tap (q, Btn.MINUS);
+                        guillemet_depth++;
+                        if (pos < text.length && text[pos] == ' ')
+                            pos++;
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && (uc == 0x00BB || (uc == '>' && pos < text.length && text[pos] == '>'))) {
+                        if (uc == '>') pos++;
+                        if (guillemet_depth > 0) {
+                            add_paste_alpha (q, false);
+                            add_paste_tap (q, Btn.RIGHT);
+                            add_paste_tap (q, Btn.RIGHT);
+                            if (!just_closed_guil)
+                                add_paste_tap (q, Btn.RIGHT);
+                            guillemet_depth--;
+                            just_closed_guil = true;
+                        }
+                        continue;
+                    }
+
+                    /* HP 48 Right Arrow → (Unicode →, or ASCII -> / \-> outside strings): ALPHA ON + RSHIFT + 0 */
+                    if (uc == 0x2192 || (!in_quote && uc == '-' && pos < text.length && text[pos] == '>')) {
+                        if (uc == '-') pos++;
+                        add_paste_alpha (q, true);
+                        add_paste_tap (q, Btn.SHR);
+                        add_paste_tap (q, Btn.N0);
+                        just_closed_guil = false;
+                        continue;
+                    }
+
+                    /* Single quotes '' (variable names & algebraic expressions) outside strings */
+                    if (!in_quote && uc == '\'') {
+                        add_paste_alpha (q, false);
+                        if (!in_tick) {
+                            add_paste_tap (q, Btn.QUOTE);
+                            in_tick = true;
+                        } else {
+                            add_paste_tap (q, Btn.RIGHT);
+                            in_tick = false;
+                        }
+                        just_closed_guil = false;
+                        continue;
+                    }
+
+                    /* Paired brackets (), [], {} outside strings */
+                    if (!in_quote && uc == '(') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHL);
+                        add_paste_tap (q, Btn.DIV);
+                        paren_depth++;
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == ')' && paren_depth > 0) {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.RIGHT);
+                        paren_depth--;
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == '[') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHL);
+                        add_paste_tap (q, Btn.MUL);
+                        bracket_depth++;
+                        if (pos < text.length && text[pos] == ' ')
+                            pos++;
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == ']' && bracket_depth > 0) {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.RIGHT);
+                        add_paste_tap (q, Btn.RIGHT);
+                        bracket_depth--;
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == '{') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHL);
+                        add_paste_tap (q, Btn.PLUS);
+                        brace_depth++;
+                        if (pos < text.length && text[pos] == ' ')
+                            pos++;
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == '}' && brace_depth > 0) {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.RIGHT);
+                        add_paste_tap (q, Btn.RIGHT);
+                        brace_depth--;
+                        just_closed_guil = false;
+                        continue;
+                    }
+
+                    /* Common HP 48 symbols identical on SX & GX */
+                    if (!in_quote && uc == '=') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHL);
+                        add_paste_tap (q, Btn.N0);
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == ',') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHL);
+                        add_paste_tap (q, Btn.PERIOD);
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == '#') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHR);
+                        add_paste_tap (q, Btn.DIV);
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == '_') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHR);
+                        add_paste_tap (q, Btn.MUL);
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (uc == 0x03C0) { /* π */
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHL);
+                        add_paste_tap (q, Btn.SPC);
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == 0x221A) { /* √ */
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SQRT);
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == 0x2202) { /* ∂ */
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.SHR);
+                        add_paste_tap (q, Btn.SIN);
+                        just_closed_guil = false;
+                        continue;
+                    }
+                    if (!in_quote && uc == '^') {
+                        add_paste_alpha (q, false);
+                        add_paste_tap (q, Btn.POWER);
+                        just_closed_guil = false;
+                        continue;
+                    }
+
+                    /* Lowercase letters a..z: ALPHA + LSHIFT + letter */
+                    if (uc >= 'a' && uc <= 'z') {
+                        int lb = paste_alpha_btn ((char) (uc - 'a' + 'A'));
+                        if (lb >= 0) {
+                            add_paste_alpha (q, true);
+                            add_paste_tap (q, Btn.SHL);
+                            add_paste_tap (q, lb);
+                        }
+                        just_closed_guil = false;
+                        continue;
+                    }
+
+                    /* Normalize Unicode math signs & tabs */
+                    char ascii = '\0';
+                    if (uc == '\t') ascii = ' ';
+                    else if (uc == 0x2212) ascii = '-'; /* − */
+                    else if (uc == 0x00D7) ascii = '*'; /* × */
+                    else if (uc == 0x00F7) ascii = '/'; /* ÷ */
+                    else if (uc < 128) ascii = (char) uc;
+
+                    int ab = paste_alpha_btn (ascii);
+                    if (ab >= 0) {
+                        add_paste_alpha (q, true);
+                        add_paste_tap (q, ab);
+                        just_closed_guil = false;
+                    }
+                }
+
+                add_paste_alpha (q, false);
+                return q;
+        }
+
+        private void on_paste_string () {
+            var cb = Gtk.Clipboard.get (Gdk.SELECTION_CLIPBOARD);
+            cb.request_text ((clip, raw_text) => {
+                if (raw_text == null || raw_text.length == 0)
+                    return;
+                var q = compile_rpl_string (raw_text);
+                start_paste (q, false);
             });
         }
 
@@ -717,12 +1373,23 @@ namespace XWay48 {
         public bool poll_events () {
             if (view != null)
                 view.event_occurred = false;
+            if (paste_running)
+                step_paste_handshake ();
             while (Gtk.events_pending ())
                 Gtk.main_iteration_do (false);
             return (view != null) ? view.event_occurred : false;
         }
 
         public void wait_event (int timeout_ms) {
+            if (paste_running && (paste_idx < paste_queue.length || paste_alpha_taps > 0 || paste_phase == PastePhase.WAIT_CONSUMED)) {
+                step_paste_handshake ();
+                while (Gtk.events_pending ())
+                    Gtk.main_iteration_do (false);
+                return;
+            }
+            if (paste_running) {
+                step_paste_handshake ();
+            }
             if (timeout_ms <= 0) {
                 poll_events ();
                 return;
@@ -740,6 +1407,7 @@ namespace XWay48 {
         }
 
         public void shutdown () {
+            cancel_paste ();
             easter_egg.stop ();
             save_settings ();
             X48Hal.audio_shutdown ();

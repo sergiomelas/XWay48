@@ -1,0 +1,55 @@
+================================================================================
+              XWAY48 PRE-FAT BRING-UP PROTOCOL (M2 — V0.0.2)
+================================================================================
+Date: 2026-11-28
+Milestone: V0.0.2 (M2 — 49-Button SX/GX Vector Faceplate, PangoCairo & Resize)
+Author & Tester: Sergio Melas
+Target Platform: LINUX KDE PLASMA 6 (KWin Wayland Backend — SX & GX ROMs)
+Scoreboard: 7 Tests Defined | 7 Applicable | 3 [ok] |
+            4 [ko->ok] (4 unique IDs 1:1: 1.2, 2.1, 3.1, 3.2) | 0 [ko]
+STATUS: CONCLUDED & FROZEN — 100.0% BRING-UP PASSED (7/7)
+
+Test Status Legend (ISA-88 Qualification Standard):
+  - [ok]        : Passed live on first pass (or consolidated from M1)
+  - [ko->ok]    : Unique defect found during M2 live testing, fixed & verified
+  - [NA]        : Multi-OS / FreeBSD / Windows scope deferred to M3/M4
+
+================================================================================
+SESSION 1: LINUX — KDE PLASMA 6 (KWin Wayland SX & GX) [CONCLUDED & FROZEN]
+  Status: 3 [ok] | 4 [ko->ok] | 0 [ko->test] | 0 [  ] | 0 [ko]
+================================================================================
+
+1. DUAL-MODEL FACEPLATE & UNICODE TYPOGRAPHY (HP 48SX & HP 48GX)
+   [ok] 1.1 Dual-Model Faceplate Rendering (sxrom-j & gxrom-r):
+        - Verified both HP 48SX (gold/orange & blue legends, boxed left-shifts)
+          and HP 48GX (silver/violet & teal legends, 128K header) live on KWin.
+   [ko->ok] 1.2 Full 49-Button Unicode Legend Rendering:
+        - Bug (FE-SYM-001): Several math/arrow symbols rendered as broken boxes
+          under Cairo's toy show_text() API.
+        - Fix: Migrated all faceplate typography to PangoCairo with complete
+          Unicode fallback (arrows, sqrt, integral, partial, pi, angle, enter).
+   [ok] 1.3 Exact 49-Button Mouse Hit-Testing Across Window Sizes:
+        - Inverse logical coordinate transform hits all 49 keys accurately on
+          both SX and GX layouts with tactile press depression feedback.
+
+2. SMART HYBRID KEYBOARD MAPPING
+   [ko->ok] 2.1 Smart Hybrid PC Keyboard Layout (International Safe):
+        - Bug (FE-KBD-001): F6 menu key did nothing and PC Shift+= failed to
+          inject '+' cleanly on international layouts.
+        - Fix: Kept PC Shift pure; mapped F1-F6 to A-F, [/Ctrl-L to LShift,
+          ]/Ctrl-R to RShift, Alt to Alpha, Esc to ON, BS/Del to DROP/DEL.
+
+3. LOCKED 1:2 ASPECT-RATIO RESIZE, MAXIMIZE & HIDPI
+   [ko->ok] 3.1 Aspect-Ratio Window Resize (Zero Bezel Distortion):
+        - Bug (FE-002): Window could expand beyond 1:2 aspect ratio creating an
+          ugly wide bezel, and async resize in configure-event caused shrinking
+          loops and drag jitter.
+        - Fix: Enforced native Gdk.Geometry MIN_SIZE | ASPECT (334:672) hints
+          with zero competing window.resize() calls.
+   [ko->ok] 3.2 Native Maximize & Restore Geometry Preservation:
+        - Bug (FE-003): Unmaximizing forgot the pre-maximize window size and
+          re-centered instead of returning to prior user position.
+        - Fix: Saved/restored geometry strictly from non-maximized window state.
+   [ok] 3.3 Fractional HiDPI Scaling & Pixel-Sharp LCD:
+        - Verified CAIRO_FILTER_NEAREST 131x64 LCD and vector legends crisp at
+          fractional Wayland display scales.

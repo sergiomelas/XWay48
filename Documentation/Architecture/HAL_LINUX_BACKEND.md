@@ -2,7 +2,7 @@
 
 > **Canonical Specification for Zone 3B Linux Native Drivers (`hal/Linux/`), Meson/Ninja Pipeline, 6-Gate HAL Purity Firewall & `.deb`/`.rpm` Packaging**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-LIN-005` • **Revision `2.1`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Vala Zone 3A, `xway48-*` CLI Namespacing & Runtime Download/Unzip)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-LIN-005` • **Revision `2.2`** (`2026-11-29` • `v0.1.0` Public Beta 1 & `MOC-0.0.4-TIME-001` — Pure-Mono 44.1 kHz SPSC Audio Locked to `saturn_ns` + `end_note`, `flock` Single-Instance Lock & Double-`fork` `x48_hal_open_uri()`)  
 > **Target Platforms:** Debian / Ubuntu / Mint / Pop!_OS (`.deb`), Fedora / openSUSE / RHEL (`.rpm`), Arch Linux — across **KWin**, **Mutter**, and **Labwc**  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [HAL_AUDIO_AND_IO.md](HAL_AUDIO_AND_IO.md) • [HAL_BSD_BACKEND.md](HAL_BSD_BACKEND.md) • [HAL_WINDOWS_BACKEND.md](HAL_WINDOWS_BACKEND.md)
 
@@ -38,8 +38,8 @@ flowchart TD
     subgraph BUILD ["📦 Linux Packaging Pipeline (builders/linux/ -> build/linux/)"]
         FW["6-Gate Dual-Zone HAL Purity Firewall + readelf -d (0 libX11)"]
         MESON["Meson + Ninja (builddir/ release -O2/-O3, 0 warnings)"]
-        DEB["BuildDeb.sh -> build/linux/xway48_<ver>_amd64.deb"]
-        RPM["BuildRpm.sh -> build/linux/xway48-<ver>-1.x86_64.rpm"]
+        DEB["BuildDeb.sh -> build/linux/xway48_{ver}_amd64.deb"]
+        RPM["BuildRpm.sh -> build/linux/xway48-{ver}-1.x86_64.rpm"]
         FW --> MESON --> DEB
         MESON --> RPM
     end
@@ -56,9 +56,9 @@ flowchart TD
 
 | File | Zone 2 Contract Implemented | Linux APIs Used | Horizontal Isolation Law |
 | :--- | :--- | :--- | :--- |
-| **`hal/Linux/audio_linux.c`** | `x48_audio_hal.h` | `libpulse-simple` (`pa_simple_new`, `pa_simple_write`), `pthread`, `clock_gettime(CLOCK_MONOTONIC)` | Zero GTK/X11/FreeBSD/Win32 headers. |
+| **`hal/Linux/audio_linux.c`** | `x48_audio_hal.h` | `libpulse-simple` (`pa_simple_new`, `pa_simple_write`, `pa_simple_drain` on `end_note`, 44.1 kHz 1-ch mono S16LE locked to `saturn_ns`), `pthread`, `clock_gettime(CLOCK_MONOTONIC)` | Zero GTK/X11/FreeBSD/Win32 headers. |
 | **`hal/Linux/serial_linux.c`** | `x48_serial_hal.h` | `_GNU_SOURCE`, `/dev/ptmx`, `grantpt`, `unlockpt`, `ptsname_r`, `<termios.h>`, `select` | Zero GTK/X11/FreeBSD/Win32 headers. |
-| **`hal/Linux/runtime_linux.c`** | `x48_runtime_hal.h` | `clock_gettime`, `nanosleep`, `gettimeofday`, POSIX `mkdir(0755)`, `sigaction(SIGINT/SIGTERM)`, `SIGPIPE=IGN`, `fork`/`execvp` (`curl`/`wget`, `unzip`/`tar`), `getenv("HOME")` | Zero GTK/X11/FreeBSD/Win32 headers. |
+| **`hal/Linux/runtime_linux.c`** | `x48_runtime_hal.h` | `clock_gettime`, `nanosleep`, `gettimeofday`, POSIX `mkdir(0755)`, `flock(LOCK_EX\|LOCK_NB)` single-instance lock, `sigaction(SIGINT/SIGTERM)`, `SIGPIPE=IGN`, `fork`/`execvp` (`curl`/`wget`, `unzip`/`tar`), double-`fork` `xdg-open`/`gio open` (`x48_hal_open_uri`), `getenv("HOME")` | Zero GTK/X11/FreeBSD/Win32 headers. |
 
 ---
 

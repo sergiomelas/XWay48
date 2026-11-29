@@ -3,7 +3,7 @@
 > **Project:** XWay48 (Native Wayland & Multi-OS HP 48SX / HP 48GX Saturn Calculator Emulator)  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026
 
-XWay48 follows the same **100% self-contained monolithic localization standard** as WayPlank. Unlike legacy applications that scatter external `.mo` files across `/usr/share/locale/<lang>/LC_MESSAGES/`, all compiled translation catalogs live **embedded in RAM via GLib `GResource`** inside the single `xway48` / `xway48.exe` executable.
+XWay48 uses a **100% self-contained monolithic localization standard**. Unlike legacy applications that scatter external `.mo` files across `/usr/share/locale/<lang>/LC_MESSAGES/`, all compiled translation catalogs live **embedded in RAM via GLib `GResource`** inside the single `xway48` / `xway48.exe` executable.
 
 ---
 
@@ -14,18 +14,19 @@ XWay48 follows the same **100% self-contained monolithic localization standard**
 
 ---
 
-## 1. 🗣️ Supported Languages (8 Languages — 100% Coverage)
+## 1. 🗣️ Supported Languages (9 Languages — 100% Coverage)
 
-| # | Language | Locale | Contributor & Reviewer | Status |
+| # | Language | Locale | Maintainer / Review Status | Coverage |
 | :---: | :--- | :---: | :--- | :---: |
-| 1 | **简体中文** (Simplified Chinese) | `zh_CN` | 史有虎 (IFtiger-hu) `<2212363803@qq.com>` | **100% Translated** |
-| 2 | **Italiano** (Italian) | `it` | Sergio Melas `<sergiomelas@gmail.com>` | **100% Translated** |
-| 3 | **Español** (Spanish) | `es` | Sergio Melas `<sergiomelas@gmail.com>` | **100% Translated** |
-| 4 | **Français** (French) | `fr` | Sergio Melas `<sergiomelas@gmail.com>` | **100% Translated** |
-| 5 | **Català** (Catalan) | `ca` | Sergio Melas `<sergiomelas@gmail.com>` | **100% Translated** |
-| 6 | **Deutsch** (German) | `de` | Renate Schwiedernoch `<renate.schwiedernoch@gmail.com>` | **100% Translated** |
-| 7 | **Українська** (Ukrainian) | `uk` | Michailo Buchko `<mixabuchko@gmail.com>` | **100% Translated** |
-| 8 | **English** | `en` | Native in-source fallback language | **100% Native** (Zero files needed) |
+| 1 | **简体中文** (Simplified Chinese) | `zh_CN` | Initial catalog (native speaker review welcome) | **100% (`102/102`)** |
+| 2 | **Italiano** (Italian) | `it` | Sergio Melas `<sergiomelas@gmail.com>` | **100% (`102/102`)** |
+| 3 | **Español** (Spanish) | `es` | Sergio Melas `<sergiomelas@gmail.com>` | **100% (`102/102`)** |
+| 4 | **Français** (French) | `fr` | Sergio Melas `<sergiomelas@gmail.com>` | **100% (`102/102`)** |
+| 5 | **Català** (Catalan) | `ca` | Sergio Melas `<sergiomelas@gmail.com>` | **100% (`102/102`)** |
+| 6 | **Deutsch** (German) | `de` | Initial catalog (native speaker review welcome) | **100% (`102/102`)** |
+| 7 | **Українська** (Ukrainian) | `uk` | Initial catalog (native speaker review welcome) | **100% (`102/102`)** |
+| 8 | **Русский** (Russian) | `ru` | [sfs](https://github.com/sfs-pra) (`@sfs-pra`) | **100% (`102/102`)** |
+| 9 | **English** | `en` | Native in-source fallback language | **100% Native** |
 
 ---
 

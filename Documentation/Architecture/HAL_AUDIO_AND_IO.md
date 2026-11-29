@@ -2,7 +2,7 @@
 
 > **Canonical Specification for Zone 2 Contracts `x48_audio_hal.h`, `x48_serial_hal.h` & `x48_runtime_hal.h` Across Linux, FreeBSD & Windows**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-IO-004` • **Revision `2.3`** (`2026-11-28` • `MOC-0.0.4-IO-003` — Added 3-OS Single-Instance Lock Contracts `x48_hal_{acquire,release}_single_instance` and Native URI Opener `x48_hal_open_uri`)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-IO-004` • **Revision `2.5`** (`2026-11-29` • `MOC-0.0.4-TIME-001` — Single Synchronized Saturn Clock `saturn_ns` in `x48_hal_audio_set_level`, Pure 1-Channel Mono Across All 3 OSes, OSS Negotiated Channel/Rate Check & Win7–11 QPC-Interpolated `x48_hal_wall_time`)  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [SATURN_CORE_ENGINE.md](SATURN_CORE_ENGINE.md) • [HAL_LINUX_BACKEND.md](HAL_LINUX_BACKEND.md) • [HAL_BSD_BACKEND.md](HAL_BSD_BACKEND.md) • [HAL_WINDOWS_BACKEND.md](HAL_WINDOWS_BACKEND.md)
 
 ---
@@ -23,14 +23,16 @@ On real HP 48 hardware, the ROM `BEEP` routine bit-bangs bit 3 of Saturn registe
 ```mermaid
 flowchart LR
     subgraph CORE ["⚙️ Zone 1: Saturn CPU Thread (emulate.c)"]
-        OUT["OUT=C Opcode: bit 3 edge detected"] -->|"x48_hal_audio_set_level(0|1)"| RING["Lock-Free Atomic SPSC Ring Buffer (4096 edges: ts_ns + level)"]
+        CLK["500 Hz PI-DPLL Synchronized Clock (saturn_clock_ns)"] --> OUT["OUT=C Opcode: bit 3 edge detected"]
+        OUT -->|"x48_hal_audio_set_level(0|1, saturn_ns)"| RING["Lock-Free Atomic SPSC Ring Buffer (4096 edges: saturn_ns + host_ns + level)"]
+        SH["SHUTDN Entry"] -->|"x48_hal_audio_end_note()"| RING
     end
 
-    subgraph WORKER ["🔊 Zone 3B/3C/3D: Dedicated Audio Worker Thread"]
-        RING -->|"Drains edge burst every 5ms"| SYNTH["Frequency & Duration Estimator (60..8000 Hz) + Soft Square-Wave PCM (44.1 kHz S16LE)"]
-        SYNTH -->|"Linux: hal/Linux/audio_linux.c"| PA["libpulse-simple (PipeWire / PulseAudio)"]
-        SYNTH -->|"FreeBSD: hal/BSD/audio_bsd.c"| OSS["Native FreeBSD OSS (/dev/dsp ioctl)"]
-        SYNTH -->|"Windows: hal/Windows/audio_win32.c"| WINMM["Win32 WinMM (Beep / waveOut)"]
+    subgraph WORKER ["🔊 Zone 3B/3C/3D: Dedicated Mono Audio Worker Thread"]
+        RING -->|"Coalesces Saturn-time edges to end_note / 250 ms"| SYNTH["Continuous-Phase Mono Synthesizer (60..8000 Hz, 2 ms soft ramp, 44.1 kHz 1-ch S16LE)"]
+        SYNTH -->|"Linux: hal/Linux/audio_linux.c"| PA["libpulse-simple 1-ch Mono (pa_buffer_attr + drain on end_note)"]
+        SYNTH -->|"FreeBSD: hal/BSD/audio_bsd.c"| OSS["Native FreeBSD OSS /dev/dsp (1-ch Mono + ioctl rate/ch verification)"]
+        SYNTH -->|"Windows: hal/Windows/audio_win32.c"| WINMM["Win32 WinMM persistent waveOut (44.1 kHz 1-ch Mono PCM)"]
     end
 ```
 
@@ -43,7 +45,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    START["Startup: x48_resolve_state_dir()"] --> CLI{"--home <dir> passed on CLI?"}
+    START["Startup: x48_resolve_state_dir()"] --> CLI{"--home {dir} passed on CLI?"}
     CLI -->|"Yes"| USE_CLI["Use explicit --home path"]
     CLI -->|"No"| DEFAULT["Query x48_fe_get_default_data_dir(): Linux/BSD ~/.local/share/xway48 • Windows %LOCALAPPDATA%/xway48"]
     DEFAULT --> HAS_ROM{"Target dir already has 'rom'?"}
@@ -74,11 +76,11 @@ flowchart TD
 
 | # | Zone 2 Contract Symbol | 🐧 `hal/Linux/` (Zone 3B) | 😈 `hal/BSD/` (Zone 3C) | 🪟 `hal/Windows/` (Zone 3D) |
 | :---: | :--- | :--- | :--- | :--- |
-| 1 | `x48_hal_audio_init` / `shutdown` | `pa_simple_new` (PipeWire/Pulse) | `open("/dev/dsp")` + OSS `ioctl` | `CreateThread` + `QueryPerformanceFrequency` |
-| 2 | `x48_hal_audio_set_level` | Atomic ring push + `CLOCK_MONOTONIC` | Atomic ring push + `CLOCK_MONOTONIC` | Atomic ring push + `QueryPerformanceCounter` |
+| 1 | `x48_hal_audio_init` / `shutdown` | `pa_simple_new` 1-ch Mono (PipeWire/Pulse) | `open("/dev/dsp")` + OSS `ioctl` 1-ch Mono (verified) | Persistent `waveOutOpen` 1-ch Mono (`WINMM.DLL`) |
+| 2 | `x48_hal_audio_set_level` / `end_note` | Atomic ring push with synchronized `saturn_ns` + `end_note` | Atomic ring push with synchronized `saturn_ns` + `end_note` | Atomic ring push with synchronized `saturn_ns` + `end_note` |
 | 3 | `x48_hal_serial_init` | `/dev/ptmx` + `ptsname_r` | `posix_openpt` + `ptsname` | Clean no-op / Win32 Named Pipe |
 | 4 | `x48_hal_monotonic_ns` | `clock_gettime(CLOCK_MONOTONIC)` | `clock_gettime(CLOCK_MONOTONIC)` | `QueryPerformanceCounter` |
-| 5 | `x48_hal_wall_time` | `gettimeofday()` | `gettimeofday()` | `GetSystemTimeAsFileTime()` |
+| 5 | `x48_hal_wall_time` | `gettimeofday()` (~1 µs) | `gettimeofday()` (~1 µs) | QPC-interpolated `GetSystemTimeAsFileTime()` (~1 µs, Win7–11 evergreen) |
 | 6 | `x48_hal_mkdir_p` | POSIX `mkdir(dir, 0755)` | POSIX `mkdir(dir, 0755)` | Win32 `_mkdir(dir)` (handles `/` and `\`) |
 | 7 | `x48_hal_get_legacy_hp48_dir` | `$HOME/.hp48` | `$HOME/.hp48` | `%USERPROFILE%\.hp48` (or none) |
 | 8 | `x48_hal_install_quit_signals` | `sigaction(SIGINT/SIGTERM)` + `SIGPIPE=IGN` | `sigaction(SIGINT/SIGTERM)` + `SIGPIPE=IGN` | `signal(SIGINT/SIGTERM)` |

@@ -72,6 +72,11 @@ bool x48_core_snapshot_save(void);
 void x48_core_snapshot_restore(void);
 bool x48_core_is_idle(void);
 uint32_t x48_core_get_kbd_scans(void);
+uint8_t x48_core_get_annunciators(void);
+uint32_t x48_core_get_period_seq(void);
+bool x48_core_is_pll_locked(void);
+bool x48_core_is_kbd_ready(void);
+uint8_t x48_core_get_kbd_tail(void);
 
 /* Zone 1 pure LCD & path helpers */
 void lcd_core_present_if_dirty(void);

@@ -233,6 +233,7 @@ namespace XWay48 {
         <option value="pt">Português</option>
         <option value="ca">Català</option>
         <option value="uk">Українська</option>
+        <option value="ru">Русский</option>
         <option value="zh-CN">中文 (简体)</option>
         <option value="ja">日本語</option>
       </select>
@@ -292,7 +293,7 @@ namespace XWay48 {
           img.style.maxWidth = '100%';
           img.style.height = 'auto';
           if (src.startsWith('../')) {
-            if (HAS_LOCAL_BANNER && src.toLowerCase().includes('alpha')) {
+            if (HAS_LOCAL_BANNER && (src.toLowerCase().includes('alpha') || src.toLowerCase().includes('beta') || src.toLowerCase().includes('release'))) {
               img.src = 'alpha_banner.jpg';
               img.style.borderRadius = '10px';
             } else {

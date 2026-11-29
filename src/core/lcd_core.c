@@ -226,3 +226,9 @@ lcd_core_present_if_dirty(void)
         lcd_state.dirty = false;
     }
 }
+
+uint8_t
+x48_core_get_annunciators(void)
+{
+    return normalize_annunciators(saturn.annunc);
+}

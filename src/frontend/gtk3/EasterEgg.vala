@@ -4,47 +4,23 @@
  *
  *  Zone 3A: Non-Destructive Looping Easter Egg (HP 48SX & HP 48GX Verified)
  *  Triggered via Ctrl + Alt + Shift + Click on the XWay48 emblem in About.
- *  - Atomic in-RAM snapshot save/restore + PC real-time clock resync on exit
- *  - Deterministic Saturn SHUTDN + IN scan handshake with 55 ms hardware debounce
- *  - 100% real hardware keys, pure RPN & native softkeys (zero text-typed commands)
- *  - Bypasses faceplate keycap animation so focus stays cleanly on the LCD
+ *  - Zero host timers: runs act-by-act short native HP 48 RPL snippets via
+ *    XWay48Frontend's deterministic KEYSTATE/KEYBUFFER paste engine
+ *  - Uses native HP 48 `7 FREEZE` to hold banners, plots & credit pages cleanly
+ *    between snippets (zero blank stack flashes), renders heavy plots in Turbo
+ *    (< 0.1 s), and holds each showcase frame for 2.0 s via `PVIEW` + `WAIT`
+ *  - Any mouse click or keyboard key stops immediately and restores the exact
+ *    pre-demo RAM snapshot, CPU registers, throttle, audio mute & RTC clock
  *  - Reads developer & translator credits dynamically from embedded VERSION
  */
 
 namespace XWay48 {
     public class EasterEgg : Object {
-        private enum StepKind {
-            KEY_TAP,
-            VISUAL_HOLD,
-            ENSURE_ALPHA_ON,
-            ENSURE_ALPHA_OFF
-        }
-
-        private enum Phase {
-            WAIT_IDLE,
-            WAIT_CONSUMED,
-            WAIT_HOLD
-        }
-
-        private struct Step {
-            public StepKind kind;
-            public int btn;
-            public uint hold_ms;
-        }
-
         public bool running { get; private set; default = false; }
 
         private FaceplateView? view = null;
-        private Step[] script = {};
-        private int step_idx = 0;
-        private Phase phase = Phase.WAIT_IDLE;
-        private int active_btn = -1;
-        private uint32 scans_before = 0;
-        private int idle_ticks = 0;
-        private int64 phase_start_us = 0;
-        private uint poll_id = 0;
         private bool saved_throttle = true;
-        private int alpha_lock_taps_left = 0;
+        private bool saved_muted = false;
 
         public void start (FaceplateView? faceplate) {
             if (running || faceplate == null)
@@ -56,312 +32,43 @@ namespace XWay48 {
             view = faceplate;
             view.demo_active = true;
             saved_throttle = X48Hal.core_get_throttle ();
-            /* Disable PLL throttle for crisp, fast demo execution */
-            X48Hal.core_set_throttle (false);
-
+            saved_muted = X48Hal.audio_is_muted ();
             running = true;
-            step_idx = 0;
-            phase = Phase.WAIT_IDLE;
-            active_btn = -1;
-            idle_ticks = 0;
-            alpha_lock_taps_left = 0;
-            phase_start_us = get_monotonic_time ();
 
-            build_script (faceplate.model == X48Hal.Model.GX);
-            poll_id = Timeout.add (10, on_handshake_poll);
+            DemoLine[] lines = (faceplate.model == X48Hal.Model.GX)
+                ? build_gx_lines ()
+                : build_sx_lines ();
+
+            if (Frontend.instance != null)
+                Frontend.instance.start_rpl_demo_lines (lines, saved_muted);
         }
 
         public void stop () {
             if (!running)
                 return;
 
-            if (poll_id != 0) {
-                Source.remove (poll_id);
-                poll_id = 0;
-            }
-            if (active_btn >= 0) {
-                X48Hal.core_key_event (active_btn, false);
-                active_btn = -1;
-            }
-
             running = false;
-            idle_ticks = 0;
-            alpha_lock_taps_left = 0;
+            if (Frontend.instance != null)
+                Frontend.instance.cancel_demo_paste ();
+
             X48Hal.core_set_throttle (saved_throttle);
+            X48Hal.audio_set_muted (saved_muted);
             X48Hal.core_snapshot_restore ();
+
             if (view != null) {
                 view.demo_active = false;
                 view.release_all_keys ();
                 view.queue_draw ();
-            }
-            view = null;
-        }
-
-        /* Send hardware key directly to Saturn core without ghost keycap animation */
-        private void press_btn (int btn, int64 now_us) {
-            active_btn = btn;
-            scans_before = X48Hal.core_get_kbd_scans ();
-            X48Hal.core_key_event (active_btn, true);
-            if (view != null)
-                view.event_occurred = true;
-            phase = Phase.WAIT_CONSUMED;
-            phase_start_us = now_us;
-            idle_ticks = 0;
-        }
-
-        private bool on_handshake_poll () {
-            if (!running || script.length == 0) {
-                poll_id = 0;
-                return false;
-            }
-
-            int64 now_us = get_monotonic_time ();
-            int64 elapsed_ms = (now_us - phase_start_us) / 1000;
-            Step st = script[step_idx];
-
-            if (phase == Phase.WAIT_IDLE) {
-                bool idle = X48Hal.core_is_idle () && (view == null || !view.is_busy);
-                if (!idle && elapsed_ms < 45000) {
-                    idle_ticks = 0;
-                    return true;
-                }
-                idle_ticks++;
-
-                if (st.kind == StepKind.VISUAL_HOLD) {
-                    phase = Phase.WAIT_HOLD;
-                    phase_start_us = now_us;
-                    idle_ticks = 0;
-                    return true;
-                }
-
-                /* Enforce >= 55 ms key-up debounce so Saturn ROM never merges consecutive keys */
-                if (elapsed_ms < 55 || idle_ticks < 2)
-                    return true;
-
-                if (alpha_lock_taps_left > 0) {
-                    alpha_lock_taps_left--;
-                    press_btn (Btn.ALPHA, now_us);
-                    return true;
-                }
-
-                if (st.kind == StepKind.ENSURE_ALPHA_ON) {
-                    step_idx = (step_idx + 1) % script.length;
-                    if (view != null && view.is_alpha) {
-                        /* Already in Alpha (e.g. auto-enabled by RSHIFT+- "") */
-                        phase_start_us = now_us;
-                        idle_ticks = 0;
-                        return true;
-                    }
-                    /* Tap ALPHA twice to lock Alpha mode cleanly */
-                    alpha_lock_taps_left = 1;
-                    press_btn (Btn.ALPHA, now_us);
-                    return true;
-                }
-
-                if (st.kind == StepKind.ENSURE_ALPHA_OFF) {
-                    step_idx = (step_idx + 1) % script.length;
-                    if (view == null || !view.is_alpha) {
-                        phase_start_us = now_us;
-                        idle_ticks = 0;
-                        return true;
-                    }
-                    press_btn (Btn.ALPHA, now_us);
-                    return true;
-                }
-
-                step_idx = (step_idx + 1) % script.length;
-                press_btn (st.btn, now_us);
-                return true;
-            }
-
-            if (phase == Phase.WAIT_CONSUMED) {
-                uint32 delta = X48Hal.core_get_kbd_scans () - scans_before;
-                /* Guarantee BOTH Saturn scan handshake AND >= 55 ms key-down debounce */
-                if (elapsed_ms < 55 || (delta < 2 && elapsed_ms < 220))
-                    return true;
-
-                if (active_btn >= 0) {
-                    X48Hal.core_key_event (active_btn, false);
-                    if (view != null)
-                        view.event_occurred = true;
-                    active_btn = -1;
-                }
-                phase = Phase.WAIT_IDLE;
-                phase_start_us = now_us;
-                idle_ticks = 0;
-                return true;
-            }
-
-            /* Phase.WAIT_HOLD */
-            if (elapsed_ms >= (int64) st.hold_ms) {
-                step_idx = (step_idx + 1) % script.length;
-                phase = Phase.WAIT_IDLE;
-                phase_start_us = now_us;
-                idle_ticks = 0;
-            }
-            return true;
-        }
-
-        private void tap (int btn) {
-            script += Step () { kind = StepKind.KEY_TAP, btn = btn, hold_ms = 0 };
-        }
-
-        private void hold (uint ms) {
-            script += Step () { kind = StepKind.VISUAL_HOLD, btn = -1, hold_ms = ms };
-        }
-
-        private void alpha_on () {
-            script += Step () { kind = StepKind.ENSURE_ALPHA_ON, btn = -1, hold_ms = 0 };
-        }
-
-        private void alpha_off () {
-            script += Step () { kind = StepKind.ENSURE_ALPHA_OFF, btn = -1, hold_ms = 0 };
-        }
-
-        private int alpha_btn_for_char (char c) {
-            switch (c) {
-                case 'A': return Btn.A;
-                case 'B': return Btn.B;
-                case 'C': return Btn.C;
-                case 'D': return Btn.D;
-                case 'E': return Btn.E;
-                case 'F': return Btn.F;
-                case 'G': return Btn.MTH;
-                case 'H': return Btn.PRG;
-                case 'I': return Btn.CST;
-                case 'J': return Btn.VAR;
-                case 'K': return Btn.UP;
-                case 'L': return Btn.NXT;
-                case 'M': return Btn.QUOTE;
-                case 'N': return Btn.STO;
-                case 'O': return Btn.EVAL;
-                case 'P': return Btn.LEFT;
-                case 'Q': return Btn.DOWN;
-                case 'R': return Btn.RIGHT;
-                case 'S': return Btn.SIN;
-                case 'T': return Btn.COS;
-                case 'U': return Btn.TAN;
-                case 'V': return Btn.SQRT;
-                case 'W': return Btn.POWER;
-                case 'X': return Btn.INV;
-                case 'Y': return Btn.NEG;
-                case 'Z': return Btn.EEX;
-                case '0': return Btn.N0;
-                case '1': return Btn.N1;
-                case '2': return Btn.N2;
-                case '3': return Btn.N3;
-                case '4': return Btn.N4;
-                case '5': return Btn.N5;
-                case '6': return Btn.N6;
-                case '7': return Btn.N7;
-                case '8': return Btn.N8;
-                case '9': return Btn.N9;
-                case '.': return Btn.PERIOD;
-                case ' ': return Btn.SPC;
-                case '-': return Btn.MINUS;
-                case '+': return Btn.PLUS;
-                case '*': return Btn.MUL;
-                case '/': return Btn.DIV;
-                default:  return -1;
+                view = null;
             }
         }
 
-        /* Hardware CLEAR key (ZERO text typing) */
-        private void key_clear (bool is_gx) {
-            alpha_off ();
-            if (is_gx) {
-                tap (Btn.SHL); tap (Btn.DEL);
-            } else {
-                tap (Btn.SHR); tap (Btn.BS);
-            }
-        }
-
-        /* Hardware RAD mode key (ZERO text typing) */
-        private void key_rad (bool is_gx) {
-            alpha_off ();
-            if (is_gx) {
-                tap (Btn.SHL); tap (Btn.MTH);
-            } else {
-                tap (Btn.SHL); tap (Btn.N1);
-            }
-        }
-
-        /* Push string via hardware RSHIFT + MINUS ("") which auto-enables ALPHA */
-        private void push_string (string text, uint view_ms = 700) {
-            alpha_off ();
-            tap (Btn.SHR);
-            tap (Btn.MINUS);
-            alpha_on ();
-            string up = text.up ();
-            for (int i = 0; i < up.length; i++) {
-                int b = alpha_btn_for_char (up[i]);
-                if (b >= 0)
-                    tap (b);
-            }
-            tap (Btn.ENTER);
-            alpha_off ();
-            if (view_ms > 0)
-                hold (view_ms);
-        }
-
-        private void push_number (string num) {
-            alpha_off ();
-            for (int i = 0; i < num.length; i++) {
-                int b = alpha_btn_for_char (num[i]);
-                if (b >= 0)
-                    tap (b);
-            }
-            tap (Btn.ENTER);
-        }
-
-        /* Play 3-note opening fanfare via native PRG softkeys (ZERO text typing!) */
-        private void play_fanfare (bool is_gx) {
-            alpha_off ();
-            int beep_btn;
-            if (is_gx) {
-                /* HP 48GX: PRG -> NXT -> B (OUT) -> NXT -> [A]=BEEP */
-                tap (Btn.PRG); tap (Btn.NXT); tap (Btn.B); tap (Btn.NXT);
-                beep_btn = Btn.A;
-            } else {
-                /* HP 48SX: PRG -> D (CTRL) -> NXT -> NXT -> [E]=BEEP */
-                tap (Btn.PRG); tap (Btn.D); tap (Btn.NXT); tap (Btn.NXT);
-                beep_btn = Btn.E;
-            }
-            push_number ("440"); push_number (".06"); tap (beep_btn);
-            push_number ("554"); push_number (".06"); tap (beep_btn);
-            push_number ("659"); push_number (".10"); tap (beep_btn);
-        }
-
-        /* Play 4-note finale arpeggio (C5-E5-G5-C6) via native PRG softkeys */
-        private void play_finale_arpeggio (bool is_gx) {
-            alpha_off ();
-            int beep_btn;
-            if (is_gx) {
-                tap (Btn.PRG); tap (Btn.NXT); tap (Btn.B); tap (Btn.NXT);
-                beep_btn = Btn.A;
-            } else {
-                tap (Btn.PRG); tap (Btn.D); tap (Btn.NXT); tap (Btn.NXT);
-                beep_btn = Btn.E;
-            }
-            push_number ("523");  push_number (".05"); tap (beep_btn);
-            push_number ("659");  push_number (".05"); tap (beep_btn);
-            push_number ("784");  push_number (".05"); tap (beep_btn);
-            push_number ("1047"); push_number (".12"); tap (beep_btn);
-        }
-
-        private void push_var_x () {
-            tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.INV); tap (Btn.ENTER);
-        }
-
-        private void push_var_y () {
-            tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.NEG); tap (Btn.ENTER);
-        }
-
-        /* Pure hardware complex unit (0,1) via LSHIFT+DIV () and LSHIFT+DOT , */
-        private void push_imag_unit () {
-            tap (Btn.SHL); tap (Btn.DIV);
-            tap (Btn.N0); tap (Btn.SHL); tap (Btn.PERIOD); tap (Btn.N1);
-            tap (Btn.ENTER);
+        /* Center a sanitized ASCII string across the 21-column HP 48 LCD DISP width */
+        private static string center_lcd (string text, int width = 21) {
+            if (text.length >= width)
+                return text.substring (0, width);
+            int pad = (width - text.length) / 2;
+            return string.nfill (pad, ' ') + text;
         }
 
         /* Transliterate UTF-8 names (including CJK -> Pinyin) to clean HP 48 LCD ASCII */
@@ -391,8 +98,8 @@ namespace XWay48 {
             return sb.str.strip ();
         }
 
-        /* Wrap long credit names cleanly onto <= 17-char lines (usable width inside "" on HP 48 stack) */
-        private static string[] wrap_hp48_credit (string raw_name, int max_chars = 17) {
+        /* Wrap long credit names cleanly onto <= 21-char lines for HP 48 DISP */
+        private static string[] wrap_hp48_credit (string raw_name, int max_chars = 21) {
             string clean = sanitize_hp48_credit (raw_name);
             string[] out_lines = {};
             if (clean.length == 0)
@@ -425,7 +132,7 @@ namespace XWay48 {
             return out_lines;
         }
 
-        private string[] load_credits_from_version () {
+        private static string[] load_credits_from_version () {
             string[] lines = {};
             var kf = new KeyFile ();
             bool loaded = false;
@@ -491,205 +198,160 @@ namespace XWay48 {
                 } catch (Error e) {}
             }
 
-            lines += "X48 EDDIE C DOST";
-            lines += "G ALLEN MORRIS";
+            lines += "WAYLAND GTK3 HAL";
             return lines;
         }
 
-        /* Display a brief readable act title banner on stack, pause ~1.1s, then clear */
-        private void announce_act (bool is_gx, string title, uint hold_ms = 1100) {
-            key_clear (is_gx);
-            push_string (title, hold_ms);
-            key_clear (is_gx);
+        private static void add_act (GLib.Array<DemoLine> acts, string rpl, bool realtime_exec) {
+            DemoLine dl = DemoLine () { rpl = rpl, realtime_exec = realtime_exec };
+            acts.append_val (dl);
         }
 
-        private void build_script (bool is_gx) {
-            script = {};
+        /* Plot act: frozen title splash while Turbo renders PICT, then 2.0 s PVIEW hold */
+        private static void add_plot_act (GLib.Array<DemoLine> acts, string title, string draw_rpl) {
+            add_act (acts,
+                "« TEXT CLLCD \"" + center_lcd (title) + "\" 3 DISP 7 FREEZE »",
+                false
+            );
+            add_act (acts, draw_rpl, false);
+            add_act (acts, "« { #0d #0d } PVIEW 2 WAIT »", true);
+        }
 
-            /* Clean slate & Radians mode via real hardware keys */
-            tap (Btn.ON);
-            tap (Btn.ON);
-            key_clear (is_gx);
-            key_rad (is_gx);
+        /* Append paginated 5-row HP 48 DISP Hall of Fame pages (2.0 s Real-Time hold + FREEZE) */
+        private static void append_credits_acts (GLib.Array<DemoLine> acts) {
+            add_act (acts,
+                "« TEXT CLLCD \"" + center_lcd ("HALL OF FAME") + "\" 3 DISP " +
+                "523 .05 BEEP 659 .05 BEEP 784 .05 BEEP 1047 .12 BEEP 1 WAIT 7 FREEZE »",
+                true
+            );
 
-            /* Act 1: XWay48 Banner + Explained Beeper Fanfare */
-            push_string ("XWAY48 2026", 1200);
-            push_string ("BEEP FANFARE", 1000);
-            play_fanfare (is_gx);
-            hold (400);
-
-            /* Act 2: Pure RPN Symbolic Calculus + 2D Equation Writer + Derivative (SX & GX) */
-            announce_act (is_gx, "SYMBOLIC DERIV");
-            tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.INV); tap (Btn.ENTER); /* 'X' */
-            tap (Btn.SIN);                                                    /* 'SIN(X)' */
-            tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.INV); tap (Btn.ENTER); /* 'X' */
-            tap (Btn.N3); tap (Btn.ENTER);                                    /* 3 */
-            tap (Btn.DIV);                                                    /* 'X/3' */
-            tap (Btn.NEG);                                                    /* '-(X/3)' */
-            tap (Btn.SHL); tap (Btn.INV);                                     /* 'EXP(-(X/3))' */
-            tap (Btn.MUL);                                                    /* 'SIN(X)*EXP(-(X/3))' */
-            hold (650);
-
-            /* Open 2D Equation Writer Pretty-Print */
-            if (is_gx) {
-                tap (Btn.SHL); tap (Btn.DOWN);                                /* VIEW (GX) */
-            } else {
-                tap (Btn.DOWN); tap (Btn.B);                                  /* DOWN -> VIEW (SX) */
+            string[] lines = load_credits_from_version ();
+            int per_page = 5;
+            for (int i = 0; i < lines.length; i += per_page) {
+                var sb = new StringBuilder ("« TEXT CLLCD ");
+                for (int r = 0; r < per_page && (i + r) < lines.length; r++) {
+                    sb.append ("\"");
+                    sb.append (center_lcd (lines[i + r]));
+                    sb.append ("\" %d DISP ".printf (r + 2));
+                }
+                sb.append ("2 WAIT 7 FREEZE »");
+                add_act (acts, sb.str, true);
             }
-            hold (2200);
-            tap (Btn.ON);
-            tap (Btn.ON);                                                     /* Exit to stack */
-            hold (250);
+        }
 
-            /* Exact Symbolic Derivative d/dX via hardware RSHIFT + SIN (∂) */
-            tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.INV); tap (Btn.ENTER); /* 'X' */
-            tap (Btn.SHR); tap (Btn.SIN);                                     /* ∂ */
-            hold (2600);
+        private static DemoLine[] to_array (GLib.Array<DemoLine> acts) {
+            DemoLine[] arr = new DemoLine[acts.length];
+            for (uint i = 0; i < acts.length; i++)
+                arr[i] = acts.index (i);
+            return arr;
+        }
 
-            /* Act 3: Pure RPN 2D Sinc Plot 'SIN(X)/X' (SX & GX) */
-            announce_act (is_gx, "2D SINC WAVE");
-            tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.INV); tap (Btn.ENTER); /* 'X' */
-            tap (Btn.SIN);                                                    /* 'SIN(X)' */
-            tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.INV); tap (Btn.ENTER); /* 'X' */
-            tap (Btn.DIV);                                                    /* 'SIN(X)/X' */
-            if (!is_gx) {
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.E);                     /* PLOT -> STEQ */
-                tap (Btn.B); tap (Btn.A);                                     /* PTYPE -> FUNC */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);                     /* PLOTR PG1 */
-                tap (Btn.NXT); tap (Btn.F);                                   /* PLOTR PG2 -> RESET */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);                     /* PLOTR PG1 */
-                tap (Btn.A);                                                  /* ERASE */
-                tap (Btn.C);                                                  /* AUTO (scales & draws!) */
-            } else {
-                tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.E); tap (Btn.ALPHA); tap (Btn.DOWN); tap (Btn.STO);
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A); tap (Btn.A);        /* PLOT -> PTYPE -> FUNC */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.B); tap (Btn.F);        /* PLOT -> PPAR -> RESET */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.D);                     /* ERASE */
-                tap (Btn.NXT); tap (Btn.E);                                   /* AUTO */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.E);                     /* DRAX */
-                tap (Btn.F);                                                  /* DRAW */
-                tap (Btn.SHL); tap (Btn.LEFT);                                /* PICTURE */
-            }
-            hold (3400);
-            tap (Btn.ON);
+        /* =====================================================================
+         * HP 48GX Act-by-Act Native RPL Showcase
+         * ===================================================================== */
+        private static DemoLine[] build_gx_lines () {
+            var acts = new GLib.Array<DemoLine> ();
 
-            /* Act 4+: Model-Native Showcase Finale */
-            if (!is_gx) {
-                /* HP 48SX Act 4: 5-Petal Polar Rose — pure RPN 'SIN(5*X)' */
-                announce_act (false, "5-PETAL ROSE");
-                tap (Btn.N5); tap (Btn.ENTER);
-                push_var_x ();
-                tap (Btn.MUL);
-                tap (Btn.SIN);
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.E);                     /* PLOT -> STEQ */
-                tap (Btn.B); tap (Btn.C);                                     /* PTYPE -> POLAR */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);                     /* PLOTR PG1 */
-                tap (Btn.NXT); tap (Btn.F);                                   /* PLOTR PG2 -> RESET */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);                     /* PLOTR PG1 */
-                tap (Btn.A);                                                  /* ERASE */
-                tap (Btn.C);                                                  /* AUTO (scales & draws!) */
-                hold (3400);
-                tap (Btn.ON);
+            /* Act 1: Welcome Banner + Opening Fanfare (held with 7 FREEZE) */
+            add_act (acts,
+                "« RAD CLEAR TEXT CLLCD " +
+                "\"" + center_lcd ("XWAY48 2026") + "\" 2 DISP " +
+                "\"" + center_lcd ("HP 48GX SATURN") + "\" 4 DISP " +
+                "\"" + center_lcd ("NATIVE RPL DEMO") + "\" 6 DISP " +
+                "440 .06 BEEP 554 .06 BEEP 659 .10 BEEP 2 WAIT 7 FREEZE »",
+                true
+            );
 
-                /* HP 48SX Act 5: Parametric 3:4 Lissajous Harmonic Knot — 'SIN(3*X)+(0,1)*COS(4*X)' */
-                announce_act (false, "LISSAJOUS 3-4");
-                tap (Btn.N3); tap (Btn.ENTER); push_var_x (); tap (Btn.MUL); tap (Btn.SIN);
-                push_imag_unit ();
-                tap (Btn.N4); tap (Btn.ENTER); push_var_x (); tap (Btn.MUL); tap (Btn.COS);
-                tap (Btn.MUL); tap (Btn.PLUS);
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.E);                     /* PLOT -> STEQ */
-                tap (Btn.B); tap (Btn.D);                                     /* PTYPE -> PARAM */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A); tap (Btn.NXT); tap (Btn.F); /* RESET */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);
-                tap (Btn.NXT); tap (Btn.PERIOD); tap (Btn.N0); tap (Btn.N8); tap (Btn.C); /* RES = .08 */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);
-                tap (Btn.A); tap (Btn.C);                                     /* ERASE -> AUTO */
-                hold (3600);
-                tap (Btn.ON);
+            /* Act 2: EquationWriter 2D Pretty-Print & Symbolic Derivative (seamless single act) */
+            add_act (acts,
+                "« TEXT CLLCD \"" + center_lcd ("SYMBOLIC CALCULUS") + "\" 3 DISP 7 FREEZE »",
+                false
+            );
+            add_act (acts,
+                "« 'SIN(X)*EXP(-(X/3))' DUP 0 →GROB CLLCD →LCD 2 WAIT " +
+                "'X' ∂ 0 →GROB CLLCD →LCD 2 WAIT CLEAR 7 FREEZE »",
+                true
+            );
 
-                /* HP 48SX Act 6: Parametric 6-Petal Spirograph Star — '(COS(X)+.4*COS(5*X))+(0,1)*(SIN(X)-.4*SIN(5*X))' */
-                announce_act (false, "SPIROGRAPH STAR");
-                push_var_x (); tap (Btn.COS);
-                tap (Btn.PERIOD); tap (Btn.N4); tap (Btn.ENTER);
-                tap (Btn.N5); tap (Btn.ENTER); push_var_x (); tap (Btn.MUL); tap (Btn.COS);
-                tap (Btn.MUL); tap (Btn.PLUS);
-                push_imag_unit ();
-                push_var_x (); tap (Btn.SIN);
-                tap (Btn.PERIOD); tap (Btn.N4); tap (Btn.ENTER);
-                tap (Btn.N5); tap (Btn.ENTER); push_var_x (); tap (Btn.MUL); tap (Btn.SIN);
-                tap (Btn.MUL); tap (Btn.MINUS);
-                tap (Btn.MUL); tap (Btn.PLUS);
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.E);                     /* PLOT -> STEQ */
-                tap (Btn.B); tap (Btn.D);                                     /* PTYPE -> PARAM */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A); tap (Btn.NXT); tap (Btn.F); /* RESET */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);
-                tap (Btn.NXT); tap (Btn.PERIOD); tap (Btn.N0); tap (Btn.N8); tap (Btn.C); /* RES = .08 */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);
-                tap (Btn.A); tap (Btn.C);                                     /* ERASE -> AUTO */
-                hold (3800);
-                tap (Btn.ON);
+            /* Act 3: 2D Sinc Wave FUNCTION Plot (Turbo draw + 2.0 s PVIEW hold) */
+            add_plot_act (acts, "2D SINC WAVE",
+                "« 'PPAR' PURGE 'SIN(X)/X' STEQ FUNCTION " +
+                "10 NEG 10 XRNG .4 NEG 1.2 YRNG ERASE DRAX DRAW 7 FREEZE »"
+            );
 
-                /* HP 48SX Act 7: TRUTH Top-Down Water-Drop Ripples — 'COS(2*√(X^2+Y^2))>0' (RES = #2) */
-                announce_act (false, "WATER RIPPLES");
-                tap (Btn.PRG); tap (Btn.F); tap (Btn.NXT);                    /* TEST PG2: [D]='>' */
-                push_var_x (); tap (Btn.N2); tap (Btn.POWER);
-                push_var_y (); tap (Btn.N2); tap (Btn.POWER);
-                tap (Btn.PLUS); tap (Btn.SQRT);
-                tap (Btn.N2); tap (Btn.MUL); tap (Btn.COS);
-                tap (Btn.N0); tap (Btn.ENTER);
-                tap (Btn.D);                                                  /* '>' */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.E);                     /* PLOT -> STEQ */
-                tap (Btn.B); tap (Btn.E);                                     /* PTYPE -> TRUTH */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A); tap (Btn.NXT); tap (Btn.F); /* RESET */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);
-                tap (Btn.NXT); tap (Btn.SHR); tap (Btn.DIV); tap (Btn.N2); tap (Btn.ENTER); tap (Btn.C); /* RES = #2 */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.A);
-                tap (Btn.A); tap (Btn.B);                                     /* ERASE -> DRAW */
-                tap (Btn.SHL); tap (Btn.LEFT);                                /* GRAPH */
-                hold (4200);
-            } else {
-                /* HP 48GX Act 4: 3D Water Drop (3x ripples, elevated camera, 15x13 wireframe grid):
-                 * Pure RPN: 'COS(9*√(X^2+Y^2))/(1+1.5*(X^2+Y^2))' */
-                announce_act (true, "3D WATER DROP");
-                push_var_x (); tap (Btn.N2); tap (Btn.POWER);                     /* 'X^2' */
-                push_var_y (); tap (Btn.N2); tap (Btn.POWER);                     /* 'Y^2' */
-                tap (Btn.PLUS);                                                   /* 'X^2+Y^2' */
-                tap (Btn.ENTER);                                                  /* DUP r^2 */
-                tap (Btn.SQRT);                                                   /* '√(X^2+Y^2)' */
-                tap (Btn.N9); tap (Btn.MUL);                                      /* '9*r' (3x ripples!) */
-                tap (Btn.COS);                                                    /* 'COS(9*r)' */
-                tap (Btn.SHL); tap (Btn.RIGHT);                                   /* SWAP */
-                tap (Btn.N1); tap (Btn.PERIOD); tap (Btn.N5); tap (Btn.MUL);      /* '1.5*r^2' */
-                tap (Btn.N1); tap (Btn.PLUS);                                     /* '1+1.5*r^2' */
-                tap (Btn.DIV);                                                    /* Water Drop */
-                tap (Btn.QUOTE); tap (Btn.ALPHA); tap (Btn.E); tap (Btn.ALPHA); tap (Btn.DOWN); tap (Btn.STO);
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.NXT); tap (Btn.A);          /* PLOT -> 3D */
-                tap (Btn.A); tap (Btn.B);                                         /* PTYPE -> WIREF */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.NXT); tap (Btn.A);          /* PLOT -> 3D */
-                tap (Btn.B); tap (Btn.NXT); tap (Btn.E);                          /* VPAR -> PG2 -> RESET */
-                /* Elevated 3/4 camera EYEPT=(0, -2.5, 1.4) + dense 15x13 grid */
-                tap (Btn.N0); tap (Btn.ENTER);
-                tap (Btn.N2); tap (Btn.PERIOD); tap (Btn.N5); tap (Btn.NEG); tap (Btn.ENTER);
-                tap (Btn.N1); tap (Btn.PERIOD); tap (Btn.N4); tap (Btn.ENTER);
-                tap (Btn.A);                                                      /* EYEPT */
-                tap (Btn.N1); tap (Btn.N5); tap (Btn.B);                          /* XSTEP = 15 */
-                tap (Btn.N1); tap (Btn.N3); tap (Btn.C);                          /* YSTEP = 13 */
-                tap (Btn.SHL); tap (Btn.N8); tap (Btn.D);                         /* ERASE */
-                tap (Btn.F);                                                      /* DRAW */
-                tap (Btn.SHL); tap (Btn.LEFT);                                    /* PICTURE */
-                hold (4800);
-            }
-            tap (Btn.ON);
+            /* Act 4: HP 48GX Native 3D Water Drop WIREFRAME (Turbo draw + 2.0 s PVIEW hold) */
+            add_plot_act (acts, "3D WATER DROP",
+                "« 'VPAR' PURGE 'PPAR' PURGE " +
+                "'COS(9*√(X^2+Y^2))/(1+1.5*(X^2+Y^2))' STEQ WIREFRAME " +
+                "{ -1 1 -1 1 -1 1 -1 1 -1 1 0 -2.5 1.4 13 11 } 'VPAR' STO " +
+                "ERASE DRAW 7 FREEZE »"
+            );
 
-            /* Finale Arpeggio + Developer & Translator Credits from VERSION (Single Source of Truth) */
-            key_clear (is_gx);
-            push_string ("FINALE CREDITS", 1000);
-            play_finale_arpeggio (is_gx);
-            key_clear (is_gx);
-            foreach (string line in load_credits_from_version ()) {
-                push_string (line, 850);
-            }
-            hold (2600);
+            /* Finale: Arpeggio + Paginated VERSION Hall of Fame (2.0 s per page) */
+            append_credits_acts (acts);
+            return to_array (acts);
+        }
+
+        /* =====================================================================
+         * HP 48SX Act-by-Act Native RPL Showcase
+         * ===================================================================== */
+        private static DemoLine[] build_sx_lines () {
+            var acts = new GLib.Array<DemoLine> ();
+
+            /* Act 1: Welcome Banner + Opening Fanfare (held with 7 FREEZE) */
+            add_act (acts,
+                "« RAD CLEAR TEXT CLLCD " +
+                "\"" + center_lcd ("XWAY48 2026") + "\" 2 DISP " +
+                "\"" + center_lcd ("HP 48SX SATURN") + "\" 4 DISP " +
+                "\"" + center_lcd ("NATIVE RPL DEMO") + "\" 6 DISP " +
+                "440 .06 BEEP 554 .06 BEEP 659 .10 BEEP 2 WAIT 7 FREEZE »",
+                true
+            );
+
+            /* Act 2: EquationWriter 2D Pretty-Print & Symbolic Derivative (seamless single act) */
+            add_act (acts,
+                "« TEXT CLLCD \"" + center_lcd ("SYMBOLIC CALCULUS") + "\" 3 DISP 7 FREEZE »",
+                false
+            );
+            add_act (acts,
+                "« 'SIN(X)*EXP(-(X/3))' DUP 0 →GROB CLLCD →LCD 2 WAIT " +
+                "'X' ∂ 0 →GROB CLLCD →LCD 2 WAIT CLEAR 7 FREEZE »",
+                true
+            );
+
+            /* Act 3: 2D Sinc Wave FUNCTION Plot */
+            add_plot_act (acts, "2D SINC WAVE",
+                "« 'PPAR' PURGE 'SIN(X)/X' STEQ FUNCTION " +
+                "10 NEG 10 XRNG .4 NEG 1.2 YRNG ERASE DRAX DRAW 7 FREEZE »"
+            );
+
+            /* Act 4: HP 48SX 5-Petal POLAR Rose */
+            add_plot_act (acts, "5-PETAL ROSE",
+                "« 'PPAR' PURGE 'SIN(5*X)' STEQ POLAR " +
+                "1.8 NEG 1.8 XRNG 1.2 NEG 1.2 YRNG ERASE DRAW 7 FREEZE »"
+            );
+
+            /* Act 5: HP 48SX Parametric 3:4 Lissajous Harmonic Knot */
+            add_plot_act (acts, "LISSAJOUS 3-4",
+                "« 'PPAR' PURGE 'SIN(3*X)+(0,1)*COS(4*X)' STEQ PARAMETRIC " +
+                "1.8 NEG 1.8 XRNG 1.2 NEG 1.2 YRNG .08 RES ERASE DRAW 7 FREEZE »"
+            );
+
+            /* Act 6: HP 48SX Parametric 6-Petal Spirograph Star */
+            add_plot_act (acts, "SPIROGRAPH STAR",
+                "« 'PPAR' PURGE '(COS(X)+.4*COS(5*X))+(0,1)*(SIN(X)-.4*SIN(5*X))' STEQ PARAMETRIC " +
+                "2 NEG 2 XRNG 1.5 NEG 1.5 YRNG .08 RES ERASE DRAW 7 FREEZE »"
+            );
+
+            /* Act 7: HP 48SX TRUTH Top-Down Water-Drop Ripples */
+            add_plot_act (acts, "WATER RIPPLES",
+                "« 'PPAR' PURGE 'SIGN(COS(2*√(X^2+Y^2)))==1' STEQ TRUTH " +
+                "4 NEG 4 XRNG 2.5 NEG 2.5 YRNG #3d RES ERASE DRAW 7 FREEZE »"
+            );
+
+            /* Finale: Arpeggio + Paginated VERSION Hall of Fame (2.0 s per page) */
+            append_credits_acts (acts);
+            return to_array (acts);
         }
     }
 }

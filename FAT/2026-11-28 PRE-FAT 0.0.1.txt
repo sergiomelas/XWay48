@@ -1,0 +1,58 @@
+================================================================================
+              XWAY48 PRE-FAT BRING-UP PROTOCOL (M1 — V0.0.1)
+================================================================================
+Date: 2026-11-28
+Milestone: V0.0.1 (M1 — Pure ISO C11 Core Isolation & First Live Wayland LCD)
+Author & Tester: Sergio Melas
+Target Platform: LINUX KDE PLASMA 6 (KWin Wayland Backend — Bring-Up)
+Scoreboard: 8 Tests Defined | 8 Applicable | 2 [ok] |
+            6 [ko->ok] (6 unique IDs 1:1: 0.1, 0.2, 0.3, 1.1, 1.2, 1.3) | 0 [ko]
+STATUS: CONCLUDED & FROZEN — 100.0% BRING-UP PASSED (8/8)
+
+Test Status Legend (ISA-88 Qualification Standard):
+  - [ok]        : Passed live on first pass
+  - [ko->ok]    : Unique defect found during M1 bring-up, fixed & re-verified
+  - [NA]        : Multi-OS / FreeBSD / Windows scope deferred to M3/M4
+
+================================================================================
+SESSION 1: LINUX — KDE PLASMA 6 (KWin Wayland Bring-Up) [CONCLUDED & FROZEN]
+  Status: 2 [ok] | 6 [ko->ok] | 0 [ko->test] | 0 [  ] | 0 [ko]
+================================================================================
+
+0. BUILD, CORE ISOLATION & CRASH BRING-UP
+   [ko->ok] 0.1 Cold Boot Stability (--initialize --rom sxrom-j):
+        - Bug (CORE-003): First launch displayed LCD briefly then crashed into a
+          zombie process due to NULL dereference on saturn.port1 / saturn.port2.
+        - Fix: Added NULL-guards across all SX/GX port read/write paths in
+          src/memory.c; verified clean cold boot & "Try To Recover Memory?" boot.
+   [ko->ok] 0.2 ROM Header Magic Check Integrity (src/romio.c:89):
+        - Bug (UPSTREAM-001): Legacy assignment 'four[1] = 0x49' instead of '=='
+          corrupted ROM detection logic.
+        - Fix: Corrected comparison to '==' in src/romio.c:89 and verified clean
+          SX/GX ROM header parsing.
+   [ko->ok] 0.3 Strict ISO C11 Compilation & Zero X11 Linkage:
+        - Bug (UPSTREAM-003): GCC 16 / Clang warnings, '__FuntionProto__' typo,
+          and raw POSIX fcntl/read in debugger.c broke strict ISO C11 builds.
+        - Fix: Resolved all warnings, purified debugger.c to ISO C11 fgets(),
+          and verified 0 libX11/libXext linkage via readelf -d.
+
+1. STATE COMPATIBILITY, SERIAL ISOLATION & REAL-TIME CLOCK
+   [ko->ok] 1.1 Classic x48 0.6.4 Binary State Save Compatibility:
+        - Bug (CORE-002): Coupling state header version to app VERSION broke
+          compatibility with classic x48 0.6.4 state files.
+        - Fix: Decoupled X48_STATE_VER = 0.6.4 in src/init.c.
+   [ko->ok] 1.2 Serial Subsystem Isolation (Zero Implicit POSIX PTY):
+        - Bug (UPSTREAM-002): Implicit grantpt/unlockpt/ptsname_r in src/serial.c
+          failed strict -std=gnu11 & FreeBSD portability.
+        - Fix: Abstracted behind hal/Interfaces/x48_serial_hal.h.
+   [ko->ok] 1.3 Real-Time Clock Rate Lock (Zero 50x Fast-Clock Bug):
+        - Bug (CORE-001): HP 48 clock ran ~50x faster than wall time because
+          do_shutdown() overwrote set_t1 on every tick.
+        - Fix: Preserved set_t1 invariant and locked T1/T2 to 8192 Hz wall time.
+
+2. LIVE WAYLAND LCD & FIRST RPN INTERACTION
+   [ok] 2.1 First Live Native Wayland 131x64 LCD Framebuffer:
+        - Crisp nearest-neighbor rendering on KWin Wayland (GDK_BACKEND=wayland)
+          with zero XWayland fallback and clean SHUTDN wake-up.
+   [ok] 2.2 First Live RPN Stack Calculation (HP 48SX ROM):
+        - Verified interactive stack entry ("1 ENTER 1 ENTER") on live sxrom-j.

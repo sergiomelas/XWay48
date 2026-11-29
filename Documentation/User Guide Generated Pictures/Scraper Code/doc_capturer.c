@@ -699,7 +699,8 @@ void x48_fe_notify_running_instance(void) {}
 
 void x48_hal_audio_init(void) {}
 void x48_hal_audio_shutdown(void) {}
-void x48_hal_audio_set_level(int l) { (void)l; }
+void x48_hal_audio_set_level(int l, int64_t saturn_ns) { (void)l; (void)saturn_ns; }
+void x48_hal_audio_end_note(void) {}
 void x48_hal_audio_set_muted(bool m) { (void)m; }
 bool x48_hal_audio_is_muted(void) { return true; }
 int  x48_hal_serial_init(void) { return 0; }

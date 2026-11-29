@@ -20,10 +20,8 @@ if [ -n "${XWAY48_WIN32_SYSROOT:-}" ] && [ -d "${XWAY48_WIN32_SYSROOT}/lib/pkgco
   SYSROOT="$XWAY48_WIN32_SYSROOT"
 elif [ -d "$ROOT_DIR/deps/win32/sysroot/lib/pkgconfig" ]; then
   SYSROOT="$ROOT_DIR/deps/win32/sysroot"
-elif [ -d "$ROOT_DIR/../../WayPlank/WayPlank/deps/win32/sysroot/lib/pkgconfig" ]; then
-  SYSROOT="$(cd "$ROOT_DIR/../../WayPlank/WayPlank/deps/win32/sysroot" && pwd)"
 else
-  echo "ERROR: Static Win32 GTK3 sysroot not found. Set XWAY48_WIN32_SYSROOT." >&2
+  echo "ERROR: Static Win32 GTK3 sysroot not found. Set XWAY48_WIN32_SYSROOT or place it in deps/win32/sysroot." >&2
   exit 1
 fi
 
@@ -43,7 +41,6 @@ echo " Sysroot: $SYSROOT"
 echo "================================================================"
 
 echo "[Firewall] Running 6-Gate 3-Zone HAL Purity Firewall (Windows)..."
-
 
 # Gate 1: Zero X11 headers anywhere in Zone 1, Zone 2, Zone 3A, or Zone 3D
 if grep -rn '#include.*<X11/' src/core/ hal/Interfaces/ src/frontend/gtk3/ hal/Windows/ \

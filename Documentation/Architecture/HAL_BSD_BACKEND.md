@@ -2,7 +2,7 @@
 
 > **Canonical Specification for Zone 3C Native FreeBSD Kernel Drivers (`hal/BSD/`), Native VM Build Workflow & `pkg(8)` Packaging**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-BSD-006` • **Revision `2.1`** (`2026-11-28` • `MOC-0.0.1-HAL-001` — Vala Zone 3A, `fetch`/`unzip` Runtime & `xway48-*` CLI Namespacing)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-BSD-006` • **Revision `2.2`** (`2026-11-29` • `v0.1.0` Public Beta 1 & `MOC-0.0.4-TIME-001` — Pure-Mono 44.1 kHz OSS SPSC Audio Locked to `saturn_ns`, Negotiated Rate/Ch Check, `flock` Single-Instance Lock & `x48_hal_open_uri()`)  
 > **Target OS:** Stock **FreeBSD `14.x` / `15.x-RELEASE`** & **GhostBSD** (`amd64` / `aarch64`) across **KWin**, **Mutter**, and **Labwc**  
 > **Target Assets:** `build/bsd/xway48` (+ CLI tools) & `build/bsd/xway48-<ver>.pkg` via POSIX `/bin/sh` `builders/bsd/{BuildBsd,BuildPkg}.sh`  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [HAL_LINUX_BACKEND.md](HAL_LINUX_BACKEND.md) • [HAL_WINDOWS_BACKEND.md](HAL_WINDOWS_BACKEND.md)
@@ -60,9 +60,9 @@ flowchart TD
 
 | File | Zone 2 Contract Implemented | FreeBSD Base APIs Used |
 | :--- | :--- | :--- |
-| **`hal/BSD/audio_bsd.c`** | `x48_audio_hal.h` | `<sys/soundcard.h>`, `open("/dev/dsp", O_WRONLY)`, `ioctl`, `pthread`, `clock_gettime` |
+| **`hal/BSD/audio_bsd.c`** | `x48_audio_hal.h` | `<sys/soundcard.h>`, `open("/dev/dsp", O_WRONLY)`, `ioctl` (`SNDCTL_DSP_SETFMT`, negotiated 1-ch mono `SNDCTL_DSP_CHANNELS` & 44.1 kHz `SNDCTL_DSP_SPEED`), lock-free SPSC ring locked to `saturn_ns` + `end_note`, `pthread`, `clock_gettime` |
 | **`hal/BSD/serial_bsd.c`** | `x48_serial_hal.h` | `posix_openpt(O_RDWR \| O_NOCTTY)`, `grantpt`, `unlockpt`, `ptsname`, `<termios.h>` |
-| **`hal/BSD/runtime_bsd.c`** | `x48_runtime_hal.h` | `clock_gettime`, `nanosleep`, `gettimeofday`, `mkdir(0755)`, `sigaction(SIGINT/SIGTERM)`, `fork`/`execvp` (`fetch`/`curl`, `unzip`/`tar`), `getenv("HOME")` |
+| **`hal/BSD/runtime_bsd.c`** | `x48_runtime_hal.h` | `clock_gettime`, `nanosleep`, `gettimeofday`, `mkdir(0755)`, `flock(LOCK_EX\|LOCK_NB)` single-instance lock, `sigaction(SIGINT/SIGTERM)`, `fork`/`execvp` (`fetch`/`curl`, `unzip`/`tar`), double-`fork` `xdg-open`/`gio open` (`x48_hal_open_uri`), `getenv("HOME")` |
 
 ---
 
@@ -70,9 +70,9 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    HOST["Linux Host Repo (/home/sergio/Others/xway48/xway48 — Single Source of Truth)"]
+    HOST["Linux Host Repo ({repo-root} — Single Source of Truth)"]
     VM["FreeBSD 15.1 VM (cc + pkgconf + pkg create)"]
-    OUT["Linux Host build/bsd/ (xway48 + CLI tools + xway48-<ver>.pkg)"]
+    OUT["Linux Host build/bsd/ (xway48 + CLI tools + xway48-{ver}.pkg)"]
 
     HOST ==>|"1. rsync (exclude .git, build, builddir, deps)"| VM
     VM ==>|"2. ssh: ./builders/bsd/BuildPkg.sh (Firewall + Clang + pkg create)"| VM

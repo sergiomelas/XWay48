@@ -13,7 +13,7 @@ readelf -d /usr/bin/xway48 | grep -E 'libX11|libXext' && echo "FAIL" || echo "PA
 2. **Real-Time Clock Lock (`-40 SF`):** Type `40 +/-` `ENTER` `SF` (or press `LEFT-SHIFT` `TIME`) → compare LCD clock against wall clock for 60s (`0.0 s` drift).
 3. **Hardware Self-Test:** Hold `ON` (`Esc`) + `E` (`F5`) → verify HP 48 self-test passes and audio beeper clicks cleanly via PipeWire/PulseAudio.
 4. **Frameless Mode & Bezel Drag:** Right-click LCD (or `View → Frameless Mode`) → verify native Wayland CSD/SSD toggle, drag by bezel, resize smoothly (`1:2` aspect), Maximize/Restore cleanly.
-5. **Embedded User Guide & 8 Languages:**
+5. **Embedded User Guide & 9 Languages:**
    - Open `Help → User Guide…` → verify dark/light Markdown page opens in browser and online language switcher translates prose while preserving `<code>` blocks.
    - Test embedded UI localization:
      ```bash

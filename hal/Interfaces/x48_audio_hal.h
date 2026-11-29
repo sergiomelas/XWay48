@@ -19,7 +19,8 @@
 
 void x48_hal_audio_init(void);
 void x48_hal_audio_shutdown(void);
-void x48_hal_audio_set_level(int level);
+void x48_hal_audio_set_level(int level, int64_t saturn_ns);
+void x48_hal_audio_end_note(void);
 void x48_hal_audio_set_muted(bool muted);
 bool x48_hal_audio_is_muted(void);
 

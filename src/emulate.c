@@ -58,6 +58,17 @@
 
 extern int throttle;
 
+/* Single synchronized Saturn clock (nanoseconds), driven by PI-DPLL */
+static int64_t           saturn_clock_ns = 0;
+static int64_t           t2_frac_accum = 0;
+static int64_t           t1_frac_accum = 0;
+static int64_t           pll_ref_ns = 0;
+static double            pll_integrator_ns = 0.0;
+static int               pll_burst_count = 0;
+static int               pll_lock_streak = 0;
+static volatile int      x48_pll_locked = 0;
+static volatile uint32_t x48_period_seq = 0;
+
 #if 0
 #define DEBUG_TIMER
 #define DEBUG_SCHED 1
@@ -141,7 +152,7 @@ decode_group_80()
         copy_register(saturn.OUT, saturn.C, OUT_FIELD);
         int next_beep = (saturn.OUT[2] & 0x8) ? 1 : 0;
         if (next_beep != prev_beep)
-          x48_hal_audio_set_level(next_beep);
+          x48_hal_audio_set_level(next_beep, saturn_clock_ns);
       }
       return 0;
     case 2:	/* A=IN */
@@ -2237,27 +2248,13 @@ schedule()
   fprintf(stderr, "schedule called after %ld instructions\n", steps);
 #endif
 
-  if ((sched_timer2 -= steps) <= 0) {
-    if (!saturn.intenable) {
-      sched_timer2 = SCHED_TIMER2;
-    } else {
-      sched_timer2 = saturn.t2_tick;
-    }
-    saturn.t2_instr += steps;
-    if (saturn.t2_ctrl & 0x01) {
-      saturn.timer2--;
-    }
-    if (saturn.timer2 == 0 && (saturn.t2_ctrl & 0x02)) {
-      saturn.t2_ctrl |= 0x08;
-      do_interupt();
-    }
-  }
-  schedule_event = sched_timer2;
-
-#ifdef DEBUG_SCHED
-  fprintf(stderr, "next timer 2 step: %ld, event: %ld\n",
-          sched_timer2, schedule_event);
-#endif
+  /*
+   * Timer 1 (16 Hz) and Timer 2 (8192 Hz) are ticked deterministically per
+   * instruction from the synchronized saturn_clock_ns inside emulate().
+   * schedule() only services devices, serial RX, wall-clock reconciliation,
+   * statistics, instruction rollover, and periodic UI event polling.
+   */
+  schedule_event = SCHED_NEVER;
 
   if (device_check) {
     device_check = 0;
@@ -2299,10 +2296,18 @@ schedule()
 
       ticks = get_t1_t2();
       if (saturn.t2_ctrl & 0x01) {
-        saturn.timer2 = ticks.t2_ticks;
+        if (!throttle) {
+          saturn.timer2 = ticks.t2_ticks;
+        } else {
+          long long drift = (long long)ticks.t2_ticks - (long long)(int32_t)saturn.timer2;
+          if (drift < -128LL || drift > 128LL) {
+            /* Reconcile only after host suspend / >15 ms external stall */
+            saturn.timer2 = ticks.t2_ticks;
+          }
+        }
       }
 
-      if ((saturn.t2_ctrl & 0x08) == 0 && saturn.timer2 <= 0) {
+      if ((saturn.t2_ctrl & 0x08) == 0 && (int32_t)saturn.timer2 <= 0) {
         if (saturn.t2_ctrl & 0x02) {
           saturn.t2_ctrl |= 0x08;
           do_interupt();
@@ -2311,14 +2316,16 @@ schedule()
 
       adj_time_pending = 0;
 
-      saturn.timer1 = set_t1 - ticks.t1_ticks;
-      if ((saturn.t1_ctrl & 0x08) == 0 && saturn.timer1 < 0) {
-        if (saturn.t1_ctrl & 0x02) {
-          saturn.t1_ctrl |= 0x08;
-          do_interupt();
+      if (!throttle) {
+        saturn.timer1 = (char)(set_t1 - (int)ticks.t1_ticks);
+        if ((saturn.t1_ctrl & 0x08) == 0 && saturn.timer1 < 0) {
+          if (saturn.t1_ctrl & 0x02) {
+            saturn.t1_ctrl |= 0x08;
+            do_interupt();
+          }
         }
+        saturn.timer1 &= 0x0f;
       }
-      saturn.timer1 &= 0x0f;
 
     } else {
 
@@ -2331,26 +2338,6 @@ schedule()
 #ifdef DEBUG_SCHED
   fprintf(stderr, "next adjtime: %ld, event: %ld\n",
           sched_adjtime, schedule_event);
-#endif
-
-  if ((sched_timer1 -= steps) <= 0) {
-    if (!saturn.intenable) {
-      sched_timer1 = SCHED_TIMER1;
-    } else {
-      sched_timer1 = saturn.t1_tick;
-    }
-    saturn.t1_instr += steps;
-    saturn.timer1 = (saturn.timer1 - 1) & 0xf;
-    if (saturn.timer1 == 0 && (saturn.t1_ctrl & 0x02)) {
-      saturn.t1_ctrl |= 0x08;
-      do_interupt();
-    }
-  }
-  if (sched_timer1 < schedule_event) schedule_event = sched_timer1;
-
-#ifdef DEBUG_SCHED
-  fprintf(stderr, "next timer 1 step: %ld, event: %ld\n",
-          sched_timer1, schedule_event);
 #endif
 
   if ((sched_statistics -= steps) <= 0) {
@@ -2430,16 +2417,72 @@ schedule()
   }
 }
 
-static int64_t pll_ref_ns = 0;
-static double  pll_integrator_ns = 0.0;
-static int     pll_burst_count = 0;
-
 void
 x48_pll_reset(void)
 {
   pll_ref_ns = 0;
   pll_integrator_ns = 0.0;
   pll_burst_count = 0;
+  pll_lock_streak = 0;
+  x48_pll_locked = 0;
+  t2_frac_accum = 0;
+  t1_frac_accum = 0;
+}
+
+void
+x48_pll_reanchor(void)
+{
+  pll_ref_ns = x48_hal_monotonic_ns();
+  pll_integrator_ns = 0.0;
+  pll_burst_count = 0;
+  t2_frac_accum = 0;
+  t1_frac_accum = 0;
+}
+
+void
+x48_pll_tick_idle(void)
+{
+  if (!throttle) {
+    x48_pll_locked = 1;
+    return;
+  }
+  int64_t now_ns = x48_hal_monotonic_ns();
+  if (pll_ref_ns == 0) {
+    pll_ref_ns = now_ns;
+    pll_integrator_ns = 0.0;
+    pll_lock_streak = 0;
+    x48_pll_locked = 0;
+    return;
+  }
+  int64_t dt_ns = now_ns - pll_ref_ns;
+  pll_ref_ns = now_ns;
+  if (dt_ns > 0 && dt_ns <= 15000000LL) {
+    if (++pll_lock_streak >= 3)
+      x48_pll_locked = 1;
+  } else {
+    pll_lock_streak = 0;
+    x48_pll_locked = 0;
+  }
+}
+
+void
+x48_core_mark_period(void)
+{
+  x48_period_seq++;
+}
+
+uint32_t
+x48_core_get_period_seq(void)
+{
+  return x48_period_seq;
+}
+
+bool
+x48_core_is_pll_locked(void)
+{
+  if (!throttle)
+    return true;
+  return x48_pll_locked != 0;
 }
 
 int
@@ -2462,43 +2505,91 @@ emulate()
   sched_timer2 = t2_i_per_tick = saturn.t2_tick;
 
   set_t1 = saturn.timer1;
+  saturn_clock_ns = 0;
   x48_pll_reset();
 
   do {
     step_instruction();
 
     /*
-     * Sleep-Controlled PI Digital Phase-Locked Loop (200 Hz, T = 5 ms):
-     * Locks Saturn instruction rate to authentic hardware speed
-     * (48SX 2 MHz ~= 50 kIPS -> 250 instr/5ms; 48GX 4 MHz ~= 100 kIPS -> 500 instr/5ms)
-     * with zero cumulative drift and ~1% idle CPU.
+     * Single Synchronized Saturn Clock:
+     * GX (4 MHz nominal) = 100 kIPS -> 10,000 ns/instr (200 instr per 2 ms period)
+     * SX (2 MHz nominal) =  50 kIPS -> 20,000 ns/instr (100 instr per 2 ms period)
+     * Timer 1 (16 Hz), Timer 2 (8192 Hz), and Audio OUT[2] edges all derive
+     * strictly from this single synchronized Saturn clock.
      */
-    if (throttle) {
-      const int burst_target = opt_gx ? 500 : 250;
-      if (++pll_burst_count >= burst_target) {
-        pll_burst_count = 0;
+    const int64_t step_ns = opt_gx ? 10000LL : 20000LL;
+    saturn_clock_ns += step_ns;
+
+    t2_frac_accum += step_ns * 8192LL;
+    if (t2_frac_accum >= 1000000000LL) {
+      int64_t t2_steps = t2_frac_accum / 1000000000LL;
+      t2_frac_accum %= 1000000000LL;
+      if (saturn.t2_ctrl & 0x01) {
+        saturn.timer2 = (word_32)((int32_t)saturn.timer2 - (int32_t)t2_steps);
+        if ((int32_t)saturn.timer2 <= 0 && (saturn.t2_ctrl & 0x08) == 0) {
+          if (saturn.t2_ctrl & 0x02) {
+            saturn.t2_ctrl |= 0x08;
+            do_interupt();
+          }
+        }
+      }
+    }
+
+    t1_frac_accum += step_ns * 16LL;
+    if (t1_frac_accum >= 1000000000LL) {
+      int64_t t1_steps = t1_frac_accum / 1000000000LL;
+      t1_frac_accum %= 1000000000LL;
+      saturn.timer1 = (char)((saturn.timer1 - (int)t1_steps) & 0x0f);
+      if (saturn.timer1 == 0 && (saturn.t1_ctrl & 0x02)) {
+        saturn.t1_ctrl |= 0x08;
+        do_interupt();
+      }
+    }
+
+    /*
+     * Unified 500 Hz (T = 2 ms) PI-DPLL Period Controller:
+     * Locks saturn_clock_ns to host monotonic time and raises the deterministic
+     * end-of-period sync flag (x48_period_seq) at the end of every period.
+     */
+    const int burst_target = opt_gx ? 200 : 100;
+    if (++pll_burst_count >= burst_target) {
+      pll_burst_count = 0;
+      if (throttle) {
         int64_t now_ns = x48_hal_monotonic_ns();
         if (pll_ref_ns == 0) {
           pll_ref_ns = now_ns;
           pll_integrator_ns = 0.0;
+          pll_lock_streak = 0;
+          x48_pll_locked = 0;
         }
-        pll_ref_ns += 5000000LL; /* T = 5 ms (200 Hz reference grid) */
+        pll_ref_ns += 2000000LL; /* T = 2 ms (500 Hz reference grid) */
         int64_t err_ns = pll_ref_ns - now_ns;
         if (err_ns < -50000000LL || err_ns > 50000000LL) {
           /* Unlock / Re-lock guard after suspend or long stall */
           pll_ref_ns = now_ns;
           pll_integrator_ns = 0.0;
+          pll_lock_streak = 0;
+          x48_pll_locked = 0;
         } else {
+          if (err_ns > -1500000LL && err_ns < 1500000LL) {
+            if (++pll_lock_streak >= 3)
+              x48_pll_locked = 1;
+          } else {
+            pll_lock_streak = 0;
+            x48_pll_locked = 0;
+          }
           pll_integrator_ns += 0.15 * (double)err_ns;
-          if (pll_integrator_ns >  2500000.0) pll_integrator_ns =  2500000.0;
-          if (pll_integrator_ns < -2500000.0) pll_integrator_ns = -2500000.0;
+          if (pll_integrator_ns >  1000000.0) pll_integrator_ns =  1000000.0;
+          if (pll_integrator_ns < -1000000.0) pll_integrator_ns = -1000000.0;
           double u_ns = 0.85 * (double)err_ns + pll_integrator_ns;
-          if (u_ns > 5000000.0) u_ns = 5000000.0;
+          if (u_ns > 2000000.0) u_ns = 2000000.0;
           if (u_ns > 50000.0) {
             x48_hal_sleep_ns((int64_t)u_ns);
           }
         }
       }
+      x48_period_seq++;
     }
 
     if (schedule_event-- <= 0)

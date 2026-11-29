@@ -31,7 +31,8 @@
 #define RING_CAP 4096
 
 typedef struct {
-    int64_t ts_ns;
+    int64_t saturn_ns;
+    int64_t host_ns;
     int     level;
 } beep_edge_t;
 
@@ -41,6 +42,8 @@ static atomic_uint   ring_tail = 0;
 static atomic_bool   audio_muted = false;
 static atomic_bool   audio_running = false;
 static atomic_bool   audio_active = false;
+static atomic_bool   has_active_edges = false;
+static atomic_bool   note_ended = false;
 static pthread_t     audio_thread;
 static pa_simple    *pa_conn = NULL;
 
@@ -52,72 +55,159 @@ now_monotonic_ns(void)
     return (int64_t)ts.tv_sec * 1000000000LL + (int64_t)ts.tv_nsec;
 }
 
+static void
+write_pcm_tone(double freq, int total_frames, double *phase,
+               bool fade_in, bool fade_out)
+{
+    int16_t pcm[AUDIO_CHUNK_FRAMES];
+    double step = freq / (double)AUDIO_SAMPLE_RATE;
+    const int ramp_frames = 88; /* ~2 ms soft click-free envelope */
+    int written = 0;
+
+    while (written < total_frames && atomic_load(&audio_running)) {
+        int n = total_frames - written;
+        if (n > AUDIO_CHUNK_FRAMES)
+            n = AUDIO_CHUNK_FRAMES;
+        for (int i = 0; i < n; i++) {
+            int idx = written + i;
+            double env = 1.0;
+            if (fade_in && idx < ramp_frames)
+                env = (double)idx / (double)ramp_frames;
+            if (fade_out && (total_frames - 1 - idx) < ramp_frames) {
+                double e2 = (double)(total_frames - 1 - idx) / (double)ramp_frames;
+                if (e2 < env)
+                    env = e2;
+            }
+            int16_t amp = (int16_t)(3200.0 * env);
+            pcm[i] = (*phase < 0.5) ? amp : (int16_t)(-amp);
+            *phase += step;
+            if (*phase >= 1.0)
+                *phase -= 1.0;
+        }
+        int err = 0;
+        pa_simple_write(pa_conn, pcm, (size_t)n * sizeof(int16_t), &err);
+        written += n;
+    }
+}
+
+static void
+write_pcm_silence_and_drain(void)
+{
+    int16_t zeros[AUDIO_CHUNK_FRAMES];
+    memset(zeros, 0, sizeof(zeros));
+    int err = 0;
+    /* ~12 ms trailing silence so PipeWire/PulseAudio DAC finishes cleanly */
+    pa_simple_write(pa_conn, zeros, sizeof(zeros), &err);
+    pa_simple_write(pa_conn, zeros, sizeof(zeros), &err);
+    if (atomic_load(&audio_running))
+        pa_simple_drain(pa_conn, &err);
+}
+
 static void *
 audio_worker(void *arg)
 {
     (void)arg;
-    int16_t pcm[AUDIO_CHUNK_FRAMES];
-    int cur_level = 0;
-    int64_t last_edge_ns = 0;
+    double  phase = 0.0;
+    bool    in_note = false;
+    int     burst_transitions = 0;
+    int64_t burst_first_saturn_ns = 0;
+    int64_t burst_last_saturn_ns = 0;
+    int64_t burst_last_host_ns = 0;
 
     while (atomic_load(&audio_running)) {
         unsigned int tail = atomic_load(&ring_tail);
         unsigned int head = atomic_load(&ring_head);
+        bool gap_split = false;
 
-        if (tail == head) {
-            int64_t now = now_monotonic_ns();
-            if (cur_level != 0 && (now - last_edge_ns) > 50000000LL) {
-                cur_level = 0;
-            }
-            struct timespec ts = { 0, 5000000L }; /* 5 ms idle sleep */
-            nanosleep(&ts, NULL);
-            continue;
-        }
-
-        /* Drain pending edges and synthesize a short clean square-wave burst */
-        int transitions = 0;
-        int64_t first_ts = ring_buf[tail & (RING_CAP - 1)].ts_ns;
-        int64_t last_ts = first_ts;
-
+        /* Accumulate contiguous edges stamped with synchronized Saturn clock */
         while (tail != head) {
             beep_edge_t e = ring_buf[tail & (RING_CAP - 1)];
+            if (burst_transitions > 0 &&
+                (e.saturn_ns - burst_last_saturn_ns) > 15000000LL) {
+                /* Silence gap > 15 ms in Saturn time -> close previous note */
+                gap_split = true;
+                break;
+            }
+            if (burst_transitions == 0)
+                burst_first_saturn_ns = e.saturn_ns;
+            burst_last_saturn_ns = e.saturn_ns;
+            burst_last_host_ns = e.host_ns;
+            burst_transitions++;
             tail++;
-            cur_level = e.level;
-            last_ts = e.ts_ns;
-            transitions++;
         }
         atomic_store(&ring_tail, tail);
-        last_edge_ns = last_ts;
 
-        if (atomic_load(&audio_muted) || !pa_conn || transitions < 2)
-            continue;
+        int64_t now_host = now_monotonic_ns();
+        bool saturn_end = false;
+        if (!gap_split && atomic_load(&ring_head) == tail) {
+            saturn_end = atomic_exchange(&note_ended, false);
+        }
 
-        double span_sec = (double)(last_ts - first_ts) / 1e9;
-        if (span_sec < 0.0005)
-            span_sec = 0.005;
-        double half_cycles = (double)transitions;
-        double freq = half_cycles / (2.0 * span_sec);
-        if (freq < 60.0) freq = 60.0;
-        if (freq > 8000.0) freq = 8000.0;
+        bool idle_gap = (burst_transitions > 0 &&
+                         (now_host - burst_last_host_ns) >= 25000000LL);
+        bool note_done = gap_split || saturn_end || idle_gap;
+        double span_sec = (burst_transitions >= 2 &&
+                           burst_last_saturn_ns > burst_first_saturn_ns)
+                          ? (double)(burst_last_saturn_ns - burst_first_saturn_ns) / 1e9
+                          : 0.0;
 
-        int total_frames = (int)(span_sec * AUDIO_SAMPLE_RATE);
-        if (total_frames < 64) total_frames = 64;
-        if (total_frames > AUDIO_SAMPLE_RATE / 4) total_frames = AUDIO_SAMPLE_RATE / 4;
+        /*
+         * Whole-note accumulation (up to 250 ms in synchronized Saturn time):
+         * Frequency and duration derive 100% from Saturn's PI-DPLL synchronized
+         * clock (zero host sleep jitter, identical pitch on Linux/FreeBSD/Windows).
+         */
+        if (burst_transitions > 0 && (note_done || span_sec >= 0.250)) {
+            if (!atomic_load(&audio_muted) && pa_conn && burst_transitions >= 2) {
+                double freq;
+                if (span_sec >= 0.002) {
+                    double half_cycles = (double)(burst_transitions - 1);
+                    freq = half_cycles / (2.0 * span_sec);
+                } else {
+                    freq = 880.0;
+                }
+                if (freq < 60.0) freq = 60.0;
+                if (freq > 8000.0) freq = 8000.0;
 
-        double phase = 0.0;
-        double step = freq / (double)AUDIO_SAMPLE_RATE;
-        int remaining = total_frames;
-        while (remaining > 0 && atomic_load(&audio_running)) {
-            int n = remaining < AUDIO_CHUNK_FRAMES ? remaining : AUDIO_CHUNK_FRAMES;
-            for (int i = 0; i < n; i++) {
-                pcm[i] = (phase < 0.5) ? 2600 : -2600;
-                phase += step;
-                if (phase >= 1.0)
-                    phase -= 1.0;
+                double play_sec = span_sec;
+                if (play_sec < 0.035 && note_done && !in_note)
+                    play_sec = 0.035;
+                if (play_sec > 0.30)
+                    play_sec = 0.30;
+
+                int total_frames = (int)(play_sec * AUDIO_SAMPLE_RATE);
+                if (total_frames < 176)
+                    total_frames = 176;
+
+                write_pcm_tone(freq, total_frames, &phase, !in_note, note_done);
+                if (note_done) {
+                    write_pcm_silence_and_drain();
+                    in_note = false;
+                    phase = 0.0;
+                } else {
+                    in_note = true;
+                }
+            } else if (note_done) {
+                if (in_note && pa_conn && !atomic_load(&audio_muted))
+                    write_pcm_silence_and_drain();
+                in_note = false;
+                phase = 0.0;
             }
-            int err = 0;
-            pa_simple_write(pa_conn, pcm, (size_t)n * sizeof(int16_t), &err);
-            remaining -= n;
+            burst_transitions = 0;
+            burst_first_saturn_ns = 0;
+            burst_last_saturn_ns = 0;
+            burst_last_host_ns = 0;
+            if (gap_split)
+                continue;
+        } else if (burst_transitions == 0 && note_done && in_note) {
+            if (pa_conn && !atomic_load(&audio_muted))
+                write_pcm_silence_and_drain();
+            in_note = false;
+            phase = 0.0;
+        }
+
+        if (atomic_load(&ring_head) == atomic_load(&ring_tail)) {
+            struct timespec ts = { 0, 4000000L }; /* 4 ms idle sleep */
+            nanosleep(&ts, NULL);
         }
     }
 
@@ -135,13 +225,22 @@ x48_hal_audio_init(void)
         .rate = AUDIO_SAMPLE_RATE,
         .channels = 1
     };
+    static const pa_buffer_attr ba = {
+        .maxlength = (uint32_t)-1,
+        .tlength   = 16384, /* ~185 ms buffer: whole notes write without underrun */
+        .prebuf    = 512,   /* ~5.8 ms prebuf: short beeps start immediately */
+        .minreq    = (uint32_t)-1,
+        .fragsize  = (uint32_t)-1
+    };
 
     int err = 0;
     pa_conn = pa_simple_new(NULL, "XWay48", PA_STREAM_PLAYBACK, NULL,
-                            "HP 48 Beeper", &ss, NULL, NULL, &err);
+                            "HP 48 Beeper", &ss, NULL, &ba, &err);
     if (!pa_conn)
         return;
 
+    atomic_store(&has_active_edges, false);
+    atomic_store(&note_ended, false);
     atomic_store(&audio_running, true);
     if (pthread_create(&audio_thread, NULL, audio_worker, NULL) == 0) {
         atomic_store(&audio_active, true);
@@ -163,13 +262,15 @@ x48_hal_audio_shutdown(void)
     atomic_store(&audio_active, false);
 
     if (pa_conn) {
+        int err = 0;
+        pa_simple_flush(pa_conn, &err);
         pa_simple_free(pa_conn);
         pa_conn = NULL;
     }
 }
 
 void
-x48_hal_audio_set_level(int level)
+x48_hal_audio_set_level(int level, int64_t saturn_ns)
 {
     if (!atomic_load(&audio_active) || atomic_load(&audio_muted))
         return;
@@ -180,10 +281,22 @@ x48_hal_audio_set_level(int level)
         return; /* Drop gracefully if saturated */
 
     ring_buf[head & (RING_CAP - 1)] = (beep_edge_t){
-        .ts_ns = now_monotonic_ns(),
-        .level = level ? 1 : 0
+        .saturn_ns = saturn_ns,
+        .host_ns   = now_monotonic_ns(),
+        .level     = level ? 1 : 0
     };
+    atomic_store(&has_active_edges, true);
+    atomic_store(&note_ended, false);
     atomic_store(&ring_head, head + 1);
+}
+
+void
+x48_hal_audio_end_note(void)
+{
+    if (!atomic_load(&audio_active))
+        return;
+    if (atomic_exchange(&has_active_edges, false))
+        atomic_store(&note_ended, true);
 }
 
 void
@@ -204,7 +317,8 @@ static bool audio_muted_stub = false;
 
 void x48_hal_audio_init(void) {}
 void x48_hal_audio_shutdown(void) {}
-void x48_hal_audio_set_level(int level) { (void)level; }
+void x48_hal_audio_set_level(int level, int64_t saturn_ns) { (void)level; (void)saturn_ns; }
+void x48_hal_audio_end_note(void) {}
 void x48_hal_audio_set_muted(bool muted) { audio_muted_stub = muted; }
 bool x48_hal_audio_is_muted(void) { return audio_muted_stub; }
 

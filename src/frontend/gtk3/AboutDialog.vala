@@ -54,6 +54,12 @@ namespace XWay48 {
             return fallback;
         }
 
+        public static string get_issues_url () {
+            var kf = open_release_metadata ();
+            return read_key (kf, "Release", "IssuesUrl",
+                             "https://github.com/sergiomelas/XWay48/issues");
+        }
+
         private static string load_license_text () {
             string[] candidates = {
                 "/usr/share/doc/xway48/copyright",
@@ -374,7 +380,7 @@ namespace XWay48 {
             add_credit_row (hist_grid, ref h_row, _("Upstream Maintainer"),
                 "G. Allen Morris III", dlg);
             add_credit_row (hist_grid, ref h_row, _("Upstream Tribute"),
-                _("Modernized for native Wayland, FreeBSD & Windows from the classic X11 x48 project (GPL)."), dlg);
+                Markup.escape_text (_("Modernized for native Wayland, FreeBSD & Windows from the classic X11 x48 project (GPL).")), dlg);
 
             credits_stack.add_titled (xw_grid, "xway48", tab_title);
             credits_stack.add_titled (hist_grid, "x48_historic", "🏛️ x48 (Historic)");

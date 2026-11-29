@@ -590,8 +590,16 @@ do_shutdown()
   if (device.display_touched) {
     device.display_touched = 0;
     update_display();
-    lcd_core_present_if_dirty();
   }
+  if (device.contrast_touched) {
+    device.contrast_touched = 0;
+    lcd_core_set_contrast(display.contrast);
+  }
+  if (device.ann_touched) {
+    device.ann_touched = 0;
+    draw_annunc();
+  }
+  lcd_core_present_if_dirty();
   
   stop_timer(RUN_TIMER);
   start_timer(IDLE_TIMER);
@@ -616,79 +624,93 @@ do_shutdown()
   else
     wake = 0;
 
+  x48_hal_audio_end_note();
   x48_core_in_shutdown = 1;
-  do {
-
-    interrupt_called = 0;
-    x48_fe_wait_event(10);
-    if (x48_fe_quit_requested()) {
-      wake = 1;
-      break;
-    }
-
-    {
+  {
+    extern int  throttle;
+    extern void x48_pll_tick_idle(void);
+    extern void x48_core_mark_period(void);
+    do {
+      if (device.ann_touched) {
+        device.ann_touched = 0;
+        draw_annunc();
+      }
       lcd_core_present_if_dirty();
 
-      ticks = get_t1_t2();
-      if (saturn.t2_ctrl & 0x01) {
-        saturn.timer2 = ticks.t2_ticks;
-      }
-      saturn.timer1 = set_t1 - ticks.t1_ticks;
+      x48_pll_tick_idle();
+      x48_core_mark_period();
 
-      x48_fe_poll_events();
-      if (interrupt_called) {
+      interrupt_called = 0;
+      x48_fe_wait_event((throttle && !x48_core_is_pll_locked()) ? 2 : 10);
+      if (x48_fe_quit_requested()) {
         wake = 1;
+        break;
       }
 
-      if (saturn.timer2 <= 0)
-        {
-          if (saturn.t2_ctrl & 0x04)
-            {
-              wake = 1;
-            }
-          if (saturn.t2_ctrl & 0x02)
-            {
-              wake = 1;
-              saturn.t2_ctrl |= 0x08;
-              do_interupt();
-            }
-        }
-
-      if (saturn.timer1 < 0)
-        {
-          saturn.timer1 &= 0x0f;
-          if (saturn.t1_ctrl & 0x04)
-            {
-              wake = 1;
-            }
-          if (saturn.t1_ctrl & 0x03)
-            {
-              wake = 1;
-              saturn.t1_ctrl |= 0x08;
-              do_interupt();
-            }
-        }
-
-      if (wake == 0) {
-        interrupt_called = 0;
-        x48_hal_serial_receive();
-        if (interrupt_called)
-          wake = 1;
-      }
-    }
-
-    if (enter_debugger)
       {
-        wake = 1;
+        lcd_core_present_if_dirty();
+
+        ticks = get_t1_t2();
+        if (saturn.t2_ctrl & 0x01) {
+          saturn.timer2 = ticks.t2_ticks;
+        }
+        saturn.timer1 = (char)(set_t1 - (int)ticks.t1_ticks);
+
+        x48_fe_poll_events();
+        if (interrupt_called) {
+          wake = 1;
+        }
+
+        if ((int32_t)saturn.timer2 <= 0)
+          {
+            if (saturn.t2_ctrl & 0x04)
+              {
+                wake = 1;
+              }
+            if (saturn.t2_ctrl & 0x02)
+              {
+                wake = 1;
+                saturn.t2_ctrl |= 0x08;
+                do_interupt();
+              }
+          }
+
+        if (saturn.timer1 < 0)
+          {
+            saturn.timer1 &= 0x0f;
+            if (saturn.t1_ctrl & 0x04)
+              {
+                wake = 1;
+              }
+            if (saturn.t1_ctrl & 0x03)
+              {
+                wake = 1;
+                saturn.t1_ctrl |= 0x08;
+                do_interupt();
+              }
+          }
+
+        if (wake == 0) {
+          interrupt_called = 0;
+          x48_hal_serial_receive();
+          if (interrupt_called)
+            wake = 1;
+        }
       }
-  } while (wake == 0);
+
+      if (enter_debugger)
+        {
+          wake = 1;
+        }
+    } while (wake == 0);
+  }
   x48_core_in_shutdown = 0;
 
   stop_timer(IDLE_TIMER);
   start_timer(RUN_TIMER);
   {
-    extern void x48_pll_reset(void);
-    x48_pll_reset();
+    extern void x48_pll_reanchor(void);
+    x48_pll_reanchor();
   }
 }
 

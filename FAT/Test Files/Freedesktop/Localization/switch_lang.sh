@@ -3,7 +3,7 @@
 #  XWay48 — FAT Multi-Compositor Localization Switcher (Linux & FreeBSD)
 #  Copyright (C) 2026 Sergio Melas <sergiomelas@gmail.com>
 #
-#  POSIX /bin/sh — Launches XWay48 in any of the 8 embedded languages
+#  POSIX /bin/sh — Launches XWay48 in any of the 9 embedded languages
 #  without altering the desktop session environment.
 #
 #  Usage: ./switch_lang.sh <locale>
@@ -34,7 +34,7 @@ for po in "${REPO_ROOT}"/po/*.po; do
   AVAILABLE_LANGS="${AVAILABLE_LANGS:+${AVAILABLE_LANGS} }${lang}"
 done
 if [ -z "$AVAILABLE_LANGS" ]; then
-  AVAILABLE_LANGS="ca de es fr it uk zh_CN"
+  AVAILABLE_LANGS="ca de es fr it ru uk zh_CN"
 fi
 AVAILABLE_LANGS="${AVAILABLE_LANGS} en"
 
@@ -81,7 +81,9 @@ esac
 
 COMPOSITOR="$(detect_compositor)"
 
-if [ -x "${REPO_ROOT}/build/linux/xway48" ] && [ "$(uname -s)" = "Linux" ]; then
+if [ -x "${SCRIPT_DIR}/xway48" ]; then
+  XWAY48_BIN="${SCRIPT_DIR}/xway48"
+elif [ -x "${REPO_ROOT}/build/linux/xway48" ] && [ "$(uname -s)" = "Linux" ]; then
   XWAY48_BIN="${REPO_ROOT}/build/linux/xway48"
 elif [ -x "${REPO_ROOT}/build/bsd/xway48" ] && [ "$(uname -s)" = "FreeBSD" ]; then
   XWAY48_BIN="${REPO_ROOT}/build/bsd/xway48"

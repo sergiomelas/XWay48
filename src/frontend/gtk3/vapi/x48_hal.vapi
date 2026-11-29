@@ -74,6 +74,16 @@ namespace X48Hal {
     public bool core_is_idle ();
     [CCode (cname = "x48_core_get_kbd_scans")]
     public uint32 core_get_kbd_scans ();
+    [CCode (cname = "x48_core_get_annunciators")]
+    public uint8 core_get_annunciators ();
+    [CCode (cname = "x48_core_get_period_seq")]
+    public uint32 core_get_period_seq ();
+    [CCode (cname = "x48_core_is_pll_locked")]
+    public bool core_is_pll_locked ();
+    [CCode (cname = "x48_core_is_kbd_ready")]
+    public bool core_is_kbd_ready ();
+    [CCode (cname = "x48_core_get_kbd_tail")]
+    public uint8 core_get_kbd_tail ();
     [CCode (cname = "x48_resolve_state_dir")]
     public void resolve_state_dir ([CCode (array_length_type = "size_t")] uint8[] out_path);
 

@@ -1,0 +1,687 @@
+================================================================================
+              XWAY48 MULTI-OS & MULTI-COMPOSITOR TEST PROTOCOL (FAT)
+================================================================================
+Date: 2026-11-29
+Milestone: V0.0.4 (M4 Finalization — End of Alpha Era, Promoted to v0.1.0)
+Author & Tester: Sergio Melas
+Qualification Matrix: 7 Target Platforms (3 FreeBSD + 1 Windows + 3 Linux)
+Platform Validation Status & Qualification Scoreboard (7 Platforms):
+  - FREEBSD GNOME (Mutter — FreeBSD 14.x/15.x): [100.0% QUALIFIED — FROZEN]
+      12 [ok] | 12 [ko->ok] | 1 [ko->imp] | 0 [ko->test] | 0 [  ] | 0 [ko]
+  - FREEBSD KDE PLASMA 6 (KWin — FreeBSD 14.x/15.x): [100.0% QUALIFIED — FROZEN]
+      12 [ok] | 12 [ko->ok] | 1 [ko->imp] | 0 [ko->test] | 0 [  ] | 0 [ko]
+  - FREEBSD LABWC (wlroots — FreeBSD 14.x/15.x): [100.0% QUALIFIED — FROZEN]
+      12 [ok] | 12 [ko->ok] | 1 [ko->imp] | 0 [ko->test] | 0 [  ] | 0 [ko]
+  - WINDOWS (Win32 / DWM — Win 7 <-> 11+): [100.0% QUALIFIED — FROZEN]
+      11 [ok] | 13 [ko->ok] | 1 [ko->imp] | 0 [ko->test] | 0 [  ] | 0 [ko]
+  - LINUX GNOME (Mutter Backend): [100.0% QUALIFIED — FROZEN]
+      12 [ok] | 12 [ko->ok] | 1 [ko->imp] | 0 [ko->test] | 0 [  ] | 0 [ko]
+  - LINUX KDE PLASMA 6 (KWin Backend): [100.0% QUALIFIED — FROZEN]
+      12 [ok] | 12 [ko->ok] | 1 [ko->imp] | 0 [ko->test] | 0 [  ] | 0 [ko]
+  - LINUX LABWC (wlroots Backend): [100.0% QUALIFIED — FROZEN]
+      12 [ok] | 12 [ko->ok] | 1 [ko->imp] | 0 [ko->test] | 0 [  ] | 0 [ko]
+  - TOTAL SCOREBOARD (7 PLATFORMS: 3 FREEBSD + 1 WINDOWS + 3 LINUX):
+      175 Tests Defined | 175 Applicable | 83 [ok] Qualified |
+      85 [ko->ok] Verifications across 14 unique FAT test IDs
+      (0.2, 1.1, 1.2, 1.3, 1.6, 2.2, 2.5, 3.2, 3.3, 4.2, 4.3, 4.5, 5.1, 5.2;
+       Core/shared UI verified x7, Wayland 4.2 x6, Win32 1.3 & 4.3 x1;
+       30 unique defects documented 1:1 in XWAY48_LIFETIME_BUG_REGISTER.md) |
+      7 [ko->imp] on 1 unique FAT ID (4.1: V004-EE-001 polish -> Beta 2) |
+      0 [ko->test] | 0 Pending [  ] | 0 [NA] | 0 [ko]
+      STATUS: CONCLUDED & FROZEN — 100.0% QUALIFIED (175/175), PROMOTED V0.1.0
+
+Test Status Legend (ISA-88 Qualification Standard):
+  - [ok]        : Compliant / Passed on first live Gate 2 pass (or Phase B.1
+                  consolidated from PRE-FAT 0.0.1 / PRE-FAT 0.0.2)
+  - [  ]        : Pending human live Gate 2 test
+  - [ko]        : Non-conformance / Defect logged
+  - [ko->test]  : Remediation built; awaiting human live re-test
+  - [ko->ok]    : Remediation verified / Defect squashed (indelible audit trail)
+  - [ko->imp]   : Verified functional; minor non-blocking polish pending
+  - [NA]        : Not Applicable / Compositor or OS protocol limitation
+
+================================================================================
+SESSION 1: FREEBSD — GNOME (Mutter Backend — FreeBSD 14.x / 15.x & GhostBSD)
+  Status: [100.0% QUALIFIED — FROZEN] | 12 [ok] | 12 [ko->ok] | 1 [ko->imp]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session:
+        - Clean cold boot & full session stability (CORE-003/UPSTREAM in 0.0.1).
+   [ko->ok] 0.2 Native Wayland verification (zero XWayland, zero libX11):
+        - Bug (CORE-004, V004-BUILD-001): /usr/bin/checkrom conflict with x48
+          and non-uniform OS builders.
+        - Fix: Namespaced xway48-{checkrom,dump2rom,mkcard}; Gates 1-5 GREEN.
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ko->ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Import):
+        - Bug (V004-ROM-001): Stale ROM auto-load bypassed First-Run Wizard.
+        - Fix: Isolated <data_dir>/roms/ library + hpcalc.org/local Wizard.
+   [ko->ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Reset:
+        - Bug (V004-ROM-002): Switching SX/GX overwrote shared flat RAM dir.
+        - Fix: FNV-1a hashed per-ROM states/<sx|gx>-<hash>/ + Warm/Cold Reset.
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary):
+        - X48_STATE_VER=0.6.4 verified (CORE-002 closed in PRE-FAT 0.0.1).
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Copies rom/hp48/ram/port1/port2 read-only without modifying ~/.hp48/.
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence:
+        - Persists On-ROM-Switch, On-Exit, Frameless, Throttle, Mute; CLI OK.
+   [ko->ok] 1.6 3-OS Single-Instance Protection:
+        - Bug (V004-LOCK-001): Concurrent second launch risked RAM corruption.
+        - Fix: Kernel flock (POSIX) / CreateMutexW (Win32) + window focus raise.
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+        - Crisp pixels with zero tearing or clipped rows.
+   [ko->ok] 2.2 All 6 Top Annunciators (LEFT/RIGHT/ALPHA/BATT/BUSY/IO):
+        - Bug (V004-TIME-003): ALPHA/BUSY lagged behind saturn.annunc in SHUTDN.
+        - Fix: Flush annunc + lcd_core_present_if_dirty() on SHUTDN entry.
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Contrast levels 0..31 visibly lighten/darken LCD ink.
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast.
+   [ko->ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle:
+        - Bug (V003-PLL-001, V004-TIME-001, V004-TIME-002): Unthrottled CPU,
+          disjoint T2/audio/PLL clocks, and Win64 32-bit long overflow.
+        - Fix: Unified saturn_clock_ns + 500 Hz PI-DPLL (2 ms), deterministic
+          x48_period_seq, uint64_t timers & Win32 QPC wall time.
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping:
+        - Pure PC Shift + F1-F6=A-F verified (FE-KBD-001 closed in 0.0.2).
+   [ko->ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+        - Bug (FE-COLOR-001): Washed-out faceplate/key contrast across platforms.
+        - Fix: Sculpted 3D graphite chassis & high-contrast SX/GX key legends.
+   [ko->ok] 3.3 Focus-Out Stuck-Key Safety:
+        - Bug (V004-INPUT-001): Stuck shift/keys across Alt+Tab & pre-paste.
+        - Fix: x48_core_release_all_keys() on focus-out and paste start.
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->imp] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Resolved (FE-MENU-001, WIN-004): GLib.Menu Global Menu, 7-res Win32
+          PE icon/About icon, Per-Monitor V2 manifest, NSIS zlib AV hygiene.
+        - Minor Polish Pending (V004-EE-001 -> Beta 2): Embedded About showcase
+          refactored to zero-timer KEYSTATE/KEYBUFFER with clean interrupt &
+          RAM restore, but act pauses & plot flicker remain to be smoothed.
+   [ko->ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+        - Bug (FE-001): KWin ignored set_decorated(false) with libgtk-nocsd.
+        - Fix: Official gdk_wayland_window_announce_csd/ssd() + bezel drag.
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+        - Native MIN_SIZE | ASPECT resize & restore OK (FE-002/003 in 0.0.2).
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Crisp LCD, sharp PangoCairo legends, exact inverse hit-testing.
+   [ko->ok] 4.5 Offline Illustrated User Guide & 8-Language GResource i18n:
+        - Bug (V004-DOC-001/002): 58 PNGs missing in offline HTML guide and
+          banner matcher limited to 'alpha'.
+        - Fix: 58 PNGs + banner in GResource, x48_hal_open_uri, 101/101 strings.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ko->ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, OSS /dev/dsp) & Mute:
+        - Bug (V004-AUD-001..004): Truncated tones & slow beat on Linux;
+          dead click or half-frequency octave drop on Windows WinMM.
+        - Fix: Pure mono lock-free SPSC drivers locked to saturn_clock_ns +
+          x48_hal_audio_end_note() + 4-WAV reference kit matched to real 48SX.
+   [ko->ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command:
+        - Bug (V004-PASTE-001..006): Paste Numbers empty/truncated (12345->1234);
+          early timer/INTOFF Paste String broke on >> newlines, -56 SF & BSD.
+        - Fix: Zero-timer ROM KEYSTATE/KEYBUFFER handshake (x48_core_is_kbd_ready
+          + tail + 0x137 wakeup), just_closed_guil, auto-turbo/mute restore,
+          Unicode/Full-ASCII/Kermit, and uninterrupted normal paste.
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading:
+        - Drop .rom or .zip imports into roms/ and loads cleanly.
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences:
+        - Isolated hal/{Linux,BSD,Windows}/serial_*.c OK (UPSTREAM-002 in 0.0.1).
+
+================================================================================
+SESSION 2: FREEBSD — KDE PLASMA 6 (KWin Backend — FreeBSD 14.x / 15.x)
+  Status: [100.0% QUALIFIED — FROZEN] | 12 [ok] | 12 [ko->ok] | 1 [ko->imp]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session:
+        - Clean cold boot & full session stability (CORE-003/UPSTREAM in 0.0.1).
+   [ko->ok] 0.2 Native Wayland verification (zero XWayland, zero libX11):
+        - Bug (CORE-004, V004-BUILD-001): /usr/bin/checkrom conflict with x48
+          and non-uniform OS builders.
+        - Fix: Namespaced xway48-{checkrom,dump2rom,mkcard}; Gates 1-5 GREEN.
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ko->ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Import):
+        - Bug (V004-ROM-001): Stale ROM auto-load bypassed First-Run Wizard.
+        - Fix: Isolated <data_dir>/roms/ library + hpcalc.org/local Wizard.
+   [ko->ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Reset:
+        - Bug (V004-ROM-002): Switching SX/GX overwrote shared flat RAM dir.
+        - Fix: FNV-1a hashed per-ROM states/<sx|gx>-<hash>/ + Warm/Cold Reset.
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary):
+        - X48_STATE_VER=0.6.4 verified (CORE-002 closed in PRE-FAT 0.0.1).
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Copies rom/hp48/ram/port1/port2 read-only without modifying ~/.hp48/.
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence:
+        - Persists On-ROM-Switch, On-Exit, Frameless, Throttle, Mute; CLI OK.
+   [ko->ok] 1.6 3-OS Single-Instance Protection:
+        - Bug (V004-LOCK-001): Concurrent second launch risked RAM corruption.
+        - Fix: Kernel flock (POSIX) / CreateMutexW (Win32) + window focus raise.
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+        - Crisp pixels with zero tearing or clipped rows.
+   [ko->ok] 2.2 All 6 Top Annunciators (LEFT/RIGHT/ALPHA/BATT/BUSY/IO):
+        - Bug (V004-TIME-003): ALPHA/BUSY lagged behind saturn.annunc in SHUTDN.
+        - Fix: Flush annunc + lcd_core_present_if_dirty() on SHUTDN entry.
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Contrast levels 0..31 visibly lighten/darken LCD ink.
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast.
+   [ko->ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle:
+        - Bug (V003-PLL-001, V004-TIME-001, V004-TIME-002): Unthrottled CPU,
+          disjoint T2/audio/PLL clocks, and Win64 32-bit long overflow.
+        - Fix: Unified saturn_clock_ns + 500 Hz PI-DPLL (2 ms), deterministic
+          x48_period_seq, uint64_t timers & Win32 QPC wall time.
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping:
+        - Pure PC Shift + F1-F6=A-F verified (FE-KBD-001 closed in 0.0.2).
+   [ko->ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+        - Bug (FE-COLOR-001): Washed-out faceplate/key contrast across platforms.
+        - Fix: Sculpted 3D graphite chassis & high-contrast SX/GX key legends.
+   [ko->ok] 3.3 Focus-Out Stuck-Key Safety:
+        - Bug (V004-INPUT-001): Stuck shift/keys across Alt+Tab & pre-paste.
+        - Fix: x48_core_release_all_keys() on focus-out and paste start.
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->imp] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Resolved (FE-MENU-001, WIN-004): GLib.Menu Global Menu, 7-res Win32
+          PE icon/About icon, Per-Monitor V2 manifest, NSIS zlib AV hygiene.
+        - Minor Polish Pending (V004-EE-001 -> Beta 2): Embedded About showcase
+          refactored to zero-timer KEYSTATE/KEYBUFFER with clean interrupt &
+          RAM restore, but act pauses & plot flicker remain to be smoothed.
+   [ko->ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+        - Bug (FE-001): KWin ignored set_decorated(false) with libgtk-nocsd.
+        - Fix: Official gdk_wayland_window_announce_csd/ssd() + bezel drag.
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+        - Native MIN_SIZE | ASPECT resize & restore OK (FE-002/003 in 0.0.2).
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Crisp LCD, sharp PangoCairo legends, exact inverse hit-testing.
+   [ko->ok] 4.5 Offline Illustrated User Guide & 8-Language GResource i18n:
+        - Bug (V004-DOC-001/002): 58 PNGs missing in offline HTML guide and
+          banner matcher limited to 'alpha'.
+        - Fix: 58 PNGs + banner in GResource, x48_hal_open_uri, 101/101 strings.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ko->ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, OSS /dev/dsp) & Mute:
+        - Bug (V004-AUD-001..004): Truncated tones & slow beat on Linux;
+          dead click or half-frequency octave drop on Windows WinMM.
+        - Fix: Pure mono lock-free SPSC drivers locked to saturn_clock_ns +
+          x48_hal_audio_end_note() + 4-WAV reference kit matched to real 48SX.
+   [ko->ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command:
+        - Bug (V004-PASTE-001..006): Paste Numbers empty/truncated (12345->1234);
+          early timer/INTOFF Paste String broke on >> newlines, -56 SF & BSD.
+        - Fix: Zero-timer ROM KEYSTATE/KEYBUFFER handshake (x48_core_is_kbd_ready
+          + tail + 0x137 wakeup), just_closed_guil, auto-turbo/mute restore,
+          Unicode/Full-ASCII/Kermit, and uninterrupted normal paste.
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading:
+        - Drop .rom or .zip imports into roms/ and loads cleanly.
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences:
+        - Isolated hal/{Linux,BSD,Windows}/serial_*.c OK (UPSTREAM-002 in 0.0.1).
+
+================================================================================
+SESSION 3: FREEBSD — LABWC (wlroots Backend — FreeBSD 14.x / 15.x)
+  Status: [100.0% QUALIFIED — FROZEN] | 12 [ok] | 12 [ko->ok] | 1 [ko->imp]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session:
+        - Clean cold boot & full session stability (CORE-003/UPSTREAM in 0.0.1).
+   [ko->ok] 0.2 Native Wayland verification (zero XWayland, zero libX11):
+        - Bug (CORE-004, V004-BUILD-001): /usr/bin/checkrom conflict with x48
+          and non-uniform OS builders.
+        - Fix: Namespaced xway48-{checkrom,dump2rom,mkcard}; Gates 1-5 GREEN.
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ko->ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Import):
+        - Bug (V004-ROM-001): Stale ROM auto-load bypassed First-Run Wizard.
+        - Fix: Isolated <data_dir>/roms/ library + hpcalc.org/local Wizard.
+   [ko->ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Reset:
+        - Bug (V004-ROM-002): Switching SX/GX overwrote shared flat RAM dir.
+        - Fix: FNV-1a hashed per-ROM states/<sx|gx>-<hash>/ + Warm/Cold Reset.
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary):
+        - X48_STATE_VER=0.6.4 verified (CORE-002 closed in PRE-FAT 0.0.1).
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Copies rom/hp48/ram/port1/port2 read-only without modifying ~/.hp48/.
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence:
+        - Persists On-ROM-Switch, On-Exit, Frameless, Throttle, Mute; CLI OK.
+   [ko->ok] 1.6 3-OS Single-Instance Protection:
+        - Bug (V004-LOCK-001): Concurrent second launch risked RAM corruption.
+        - Fix: Kernel flock (POSIX) / CreateMutexW (Win32) + window focus raise.
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+        - Crisp pixels with zero tearing or clipped rows.
+   [ko->ok] 2.2 All 6 Top Annunciators (LEFT/RIGHT/ALPHA/BATT/BUSY/IO):
+        - Bug (V004-TIME-003): ALPHA/BUSY lagged behind saturn.annunc in SHUTDN.
+        - Fix: Flush annunc + lcd_core_present_if_dirty() on SHUTDN entry.
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Contrast levels 0..31 visibly lighten/darken LCD ink.
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast.
+   [ko->ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle:
+        - Bug (V003-PLL-001, V004-TIME-001, V004-TIME-002): Unthrottled CPU,
+          disjoint T2/audio/PLL clocks, and Win64 32-bit long overflow.
+        - Fix: Unified saturn_clock_ns + 500 Hz PI-DPLL (2 ms), deterministic
+          x48_period_seq, uint64_t timers & Win32 QPC wall time.
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping:
+        - Pure PC Shift + F1-F6=A-F verified (FE-KBD-001 closed in 0.0.2).
+   [ko->ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+        - Bug (FE-COLOR-001): Washed-out faceplate/key contrast across platforms.
+        - Fix: Sculpted 3D graphite chassis & high-contrast SX/GX key legends.
+   [ko->ok] 3.3 Focus-Out Stuck-Key Safety:
+        - Bug (V004-INPUT-001): Stuck shift/keys across Alt+Tab & pre-paste.
+        - Fix: x48_core_release_all_keys() on focus-out and paste start.
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->imp] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Resolved (FE-MENU-001, WIN-004): GLib.Menu Global Menu, 7-res Win32
+          PE icon/About icon, Per-Monitor V2 manifest, NSIS zlib AV hygiene.
+        - Minor Polish Pending (V004-EE-001 -> Beta 2): Embedded About showcase
+          refactored to zero-timer KEYSTATE/KEYBUFFER with clean interrupt &
+          RAM restore, but act pauses & plot flicker remain to be smoothed.
+   [ko->ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+        - Bug (FE-001): KWin ignored set_decorated(false) with libgtk-nocsd.
+        - Fix: Official gdk_wayland_window_announce_csd/ssd() + bezel drag.
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+        - Native MIN_SIZE | ASPECT resize & restore OK (FE-002/003 in 0.0.2).
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Crisp LCD, sharp PangoCairo legends, exact inverse hit-testing.
+   [ko->ok] 4.5 Offline Illustrated User Guide & 8-Language GResource i18n:
+        - Bug (V004-DOC-001/002): 58 PNGs missing in offline HTML guide and
+          banner matcher limited to 'alpha'.
+        - Fix: 58 PNGs + banner in GResource, x48_hal_open_uri, 101/101 strings.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ko->ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, OSS /dev/dsp) & Mute:
+        - Bug (V004-AUD-001..004): Truncated tones & slow beat on Linux;
+          dead click or half-frequency octave drop on Windows WinMM.
+        - Fix: Pure mono lock-free SPSC drivers locked to saturn_clock_ns +
+          x48_hal_audio_end_note() + 4-WAV reference kit matched to real 48SX.
+   [ko->ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command:
+        - Bug (V004-PASTE-001..006): Paste Numbers empty/truncated (12345->1234);
+          early timer/INTOFF Paste String broke on >> newlines, -56 SF & BSD.
+        - Fix: Zero-timer ROM KEYSTATE/KEYBUFFER handshake (x48_core_is_kbd_ready
+          + tail + 0x137 wakeup), just_closed_guil, auto-turbo/mute restore,
+          Unicode/Full-ASCII/Kermit, and uninterrupted normal paste.
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading:
+        - Drop .rom or .zip imports into roms/ and loads cleanly.
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences:
+        - Isolated hal/{Linux,BSD,Windows}/serial_*.c OK (UPSTREAM-002 in 0.0.1).
+
+================================================================================
+SESSION 4: WINDOWS (Win32 / DWM — Windows 7 <-> 11+ Zero-DLL)
+  Status: [100.0% QUALIFIED — FROZEN] | 11 [ok] | 13 [ko->ok] | 1 [ko->imp]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session:
+        - Clean cold boot & full session stability (CORE-003/UPSTREAM in 0.0.1).
+   [ko->ok] 0.2 Zero-DLL PE32+ verification (evergreen System32 DLLs only):
+        - Bug (V004-BUILD-001): Incomplete OS firewall gates across builders.
+        - Fix: 6-Gate HAL Purity Firewall enforced; evergreen System32 DLLs only.
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ko->ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Import):
+        - Bug (V004-ROM-001, WIN-002): Stale ROM bypassed Wizard; Win32 download
+          failed (missing gspawn-win64-helper.exe) and AV triggers.
+        - Fix: Isolated <data_dir>/roms/ + in-process WinHTTP & zlib extraction.
+   [ko->ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Reset:
+        - Bug (V004-ROM-002): Switching SX/GX overwrote shared flat RAM dir.
+        - Fix: FNV-1a hashed per-ROM states/<sx|gx>-<hash>/ + Warm/Cold Reset.
+   [ko->ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary):
+        - Bug (WIN-001): Win32 text-mode fopen truncated RAM & leaked FILE* lock.
+        - Fix: Binary 'rb'/'wb' I/O + explicit fclose(fp) across all loaders.
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Copies rom/hp48/ram/port1/port2 read-only without modifying ~/.hp48/.
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence:
+        - Persists On-ROM-Switch, On-Exit, Frameless, Throttle, Mute; CLI OK.
+   [ko->ok] 1.6 3-OS Single-Instance Protection:
+        - Bug (V004-LOCK-001): Concurrent second launch risked RAM corruption.
+        - Fix: Kernel flock (POSIX) / CreateMutexW (Win32) + window focus raise.
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+        - Crisp pixels with zero tearing or clipped rows.
+   [ko->ok] 2.2 All 6 Top Annunciators (LEFT/RIGHT/ALPHA/BATT/BUSY/IO):
+        - Bug (V004-TIME-003): ALPHA/BUSY lagged behind saturn.annunc in SHUTDN.
+        - Fix: Flush annunc + lcd_core_present_if_dirty() on SHUTDN entry.
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Contrast levels 0..31 visibly lighten/darken LCD ink.
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast.
+   [ko->ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle:
+        - Bug (V003-PLL-001, V004-TIME-001, V004-TIME-002): Unthrottled CPU,
+          disjoint T2/audio/PLL clocks, and Win64 32-bit long overflow.
+        - Fix: Unified saturn_clock_ns + 500 Hz PI-DPLL (2 ms), deterministic
+          x48_period_seq, uint64_t timers & Win32 QPC wall time.
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping:
+        - Pure PC Shift + F1-F6=A-F verified (FE-KBD-001 closed in 0.0.2).
+   [ko->ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+        - Bug (FE-COLOR-001): Washed-out faceplate/key contrast across platforms.
+        - Fix: Sculpted 3D graphite chassis & high-contrast SX/GX key legends.
+   [ko->ok] 3.3 Focus-Out Stuck-Key Safety:
+        - Bug (V004-INPUT-001): Stuck shift/keys across Alt+Tab & pre-paste.
+        - Fix: x48_core_release_all_keys() on focus-out and paste start.
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->imp] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Resolved (FE-MENU-001, WIN-004): GLib.Menu Global Menu, 7-res Win32
+          PE icon/About icon, Per-Monitor V2 manifest, NSIS zlib AV hygiene.
+        - Minor Polish Pending (V004-EE-001 -> Beta 2): Embedded About showcase
+          refactored to zero-timer KEYSTATE/KEYBUFFER with clean interrupt &
+          RAM restore, but act pauses & plot flicker remain to be smoothed.
+   [ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+        - Preferences -> Frameless & right-click LCD toggle cleanly; drag OK.
+   [ko->ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+        - Bug (WIN-003): GDK_HINT_MAX_SIZE collapsed Win32 Maximize to 240x483.
+        - Fix: Native MIN_SIZE | ASPECT hints only (zero MAX_SIZE).
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Crisp LCD, sharp PangoCairo legends, exact inverse hit-testing.
+   [ko->ok] 4.5 Offline Illustrated User Guide & 8-Language GResource i18n:
+        - Bug (V004-DOC-001/002, V004-WIN-001): 58 PNGs missing offline and
+          Win32 gspawn-win64-helper error on Help -> User Guide.
+        - Fix: 58 PNGs + banner in GResource, x48_hal_open_uri (ShellExecuteW),
+          101/101 strings across 8 languages.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ko->ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, WinMM SPSC) & Mute:
+        - Bug (V004-AUD-001..004): Truncated tones & slow beat on Linux;
+          dead click or half-frequency octave drop on Windows WinMM.
+        - Fix: Pure mono lock-free SPSC drivers locked to saturn_clock_ns +
+          x48_hal_audio_end_note() + 4-WAV reference kit matched to real 48SX.
+   [ko->ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command:
+        - Bug (V004-PASTE-001..006): Paste Numbers empty/truncated (12345->1234);
+          early timer/INTOFF Paste String broke on >> newlines, -56 SF & BSD.
+        - Fix: Zero-timer ROM KEYSTATE/KEYBUFFER handshake (x48_core_is_kbd_ready
+          + tail + 0x137 wakeup), just_closed_guil, auto-turbo/mute restore,
+          Unicode/Full-ASCII/Kermit, and uninterrupted normal paste.
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading:
+        - Drop .rom or .zip imports into roms/ and loads cleanly.
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences:
+        - Isolated hal/{Linux,BSD,Windows}/serial_*.c OK (UPSTREAM-002 in 0.0.1).
+
+================================================================================
+SESSION 5: LINUX — GNOME (Mutter Wayland Backend)
+  Status: [100.0% QUALIFIED — FROZEN] | 12 [ok] | 12 [ko->ok] | 1 [ko->imp]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session:
+        - Clean cold boot & full session stability (CORE-003/UPSTREAM in 0.0.1).
+   [ko->ok] 0.2 Native Wayland verification (zero XWayland, zero libX11):
+        - Bug (CORE-004, V004-BUILD-001): /usr/bin/checkrom conflict with x48
+          and non-uniform OS builders.
+        - Fix: Namespaced xway48-{checkrom,dump2rom,mkcard}; Gates 1-5 GREEN.
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ko->ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Import):
+        - Bug (V004-ROM-001): Stale ROM auto-load bypassed First-Run Wizard.
+        - Fix: Isolated <data_dir>/roms/ library + hpcalc.org/local Wizard.
+   [ko->ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Reset:
+        - Bug (V004-ROM-002): Switching SX/GX overwrote shared flat RAM dir.
+        - Fix: FNV-1a hashed per-ROM states/<sx|gx>-<hash>/ + Warm/Cold Reset.
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary):
+        - X48_STATE_VER=0.6.4 verified (CORE-002 closed in PRE-FAT 0.0.1).
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Copies rom/hp48/ram/port1/port2 read-only without modifying ~/.hp48/.
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence:
+        - Persists On-ROM-Switch, On-Exit, Frameless, Throttle, Mute; CLI OK.
+   [ko->ok] 1.6 3-OS Single-Instance Protection:
+        - Bug (V004-LOCK-001): Concurrent second launch risked RAM corruption.
+        - Fix: Kernel flock (POSIX) / CreateMutexW (Win32) + window focus raise.
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+        - Crisp pixels with zero tearing or clipped rows.
+   [ko->ok] 2.2 All 6 Top Annunciators (LEFT/RIGHT/ALPHA/BATT/BUSY/IO):
+        - Bug (V004-TIME-003): ALPHA/BUSY lagged behind saturn.annunc in SHUTDN.
+        - Fix: Flush annunc + lcd_core_present_if_dirty() on SHUTDN entry.
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Contrast levels 0..31 visibly lighten/darken LCD ink.
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast.
+   [ko->ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle:
+        - Bug (V003-PLL-001, V004-TIME-001, V004-TIME-002): Unthrottled CPU,
+          disjoint T2/audio/PLL clocks, and Win64 32-bit long overflow.
+        - Fix: Unified saturn_clock_ns + 500 Hz PI-DPLL (2 ms), deterministic
+          x48_period_seq, uint64_t timers & Win32 QPC wall time.
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping:
+        - Pure PC Shift + F1-F6=A-F verified (FE-KBD-001 closed in 0.0.2).
+   [ko->ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+        - Bug (FE-COLOR-001): Washed-out faceplate/key contrast across platforms.
+        - Fix: Sculpted 3D graphite chassis & high-contrast SX/GX key legends.
+   [ko->ok] 3.3 Focus-Out Stuck-Key Safety:
+        - Bug (V004-INPUT-001): Stuck shift/keys across Alt+Tab & pre-paste.
+        - Fix: x48_core_release_all_keys() on focus-out and paste start.
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->imp] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Resolved (FE-MENU-001, WIN-004): GLib.Menu Global Menu, 7-res Win32
+          PE icon/About icon, Per-Monitor V2 manifest, NSIS zlib AV hygiene.
+        - Minor Polish Pending (V004-EE-001 -> Beta 2): Embedded About showcase
+          refactored to zero-timer KEYSTATE/KEYBUFFER with clean interrupt &
+          RAM restore, but act pauses & plot flicker remain to be smoothed.
+   [ko->ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+        - Bug (FE-001): KWin ignored set_decorated(false) with libgtk-nocsd.
+        - Fix: Official gdk_wayland_window_announce_csd/ssd() + bezel drag.
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+        - Native MIN_SIZE | ASPECT resize & restore OK (FE-002/003 in 0.0.2).
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Crisp LCD, sharp PangoCairo legends, exact inverse hit-testing.
+   [ko->ok] 4.5 Offline Illustrated User Guide & 8-Language GResource i18n:
+        - Bug (V004-DOC-001/002): 58 PNGs missing in offline HTML guide and
+          banner matcher limited to 'alpha'.
+        - Fix: 58 PNGs + banner in GResource, x48_hal_open_uri, 101/101 strings.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ko->ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, PipeWire/PulseAudio) & Mute:
+        - Bug (V004-AUD-001..004): Truncated tones & slow beat on Linux;
+          dead click or half-frequency octave drop on Windows WinMM.
+        - Fix: Pure mono lock-free SPSC drivers locked to saturn_clock_ns +
+          x48_hal_audio_end_note() + 4-WAV reference kit matched to real 48SX.
+   [ko->ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command:
+        - Bug (V004-PASTE-001..006): Paste Numbers empty/truncated (12345->1234);
+          early timer/INTOFF Paste String broke on >> newlines, -56 SF & BSD.
+        - Fix: Zero-timer ROM KEYSTATE/KEYBUFFER handshake (x48_core_is_kbd_ready
+          + tail + 0x137 wakeup), just_closed_guil, auto-turbo/mute restore,
+          Unicode/Full-ASCII/Kermit, and uninterrupted normal paste.
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading:
+        - Drop .rom or .zip imports into roms/ and loads cleanly.
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences:
+        - Isolated hal/{Linux,BSD,Windows}/serial_*.c OK (UPSTREAM-002 in 0.0.1).
+
+================================================================================
+SESSION 6: LINUX — KDE PLASMA 6 (KWin Wayland Backend)
+  Status: [100.0% QUALIFIED — FROZEN] | 12 [ok] | 12 [ko->ok] | 1 [ko->imp]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session:
+        - Clean cold boot & full session stability (CORE-003/UPSTREAM in 0.0.1).
+   [ko->ok] 0.2 Native Wayland verification (zero XWayland, zero libX11):
+        - Bug (CORE-004, V004-BUILD-001): /usr/bin/checkrom conflict with x48
+          and non-uniform OS builders.
+        - Fix: Namespaced xway48-{checkrom,dump2rom,mkcard}; Gates 1-5 GREEN.
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ko->ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Import):
+        - Bug (V004-ROM-001): Stale ROM auto-load bypassed First-Run Wizard.
+        - Fix: Isolated <data_dir>/roms/ library + hpcalc.org/local Wizard.
+   [ko->ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Reset:
+        - Bug (V004-ROM-002): Switching SX/GX overwrote shared flat RAM dir.
+        - Fix: FNV-1a hashed per-ROM states/<sx|gx>-<hash>/ + Warm/Cold Reset.
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary):
+        - X48_STATE_VER=0.6.4 verified (CORE-002 closed in PRE-FAT 0.0.1).
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Copies rom/hp48/ram/port1/port2 read-only without modifying ~/.hp48/.
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence:
+        - Persists On-ROM-Switch, On-Exit, Frameless, Throttle, Mute; CLI OK.
+   [ko->ok] 1.6 3-OS Single-Instance Protection:
+        - Bug (V004-LOCK-001): Concurrent second launch risked RAM corruption.
+        - Fix: Kernel flock (POSIX) / CreateMutexW (Win32) + window focus raise.
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+        - Crisp pixels with zero tearing or clipped rows.
+   [ko->ok] 2.2 All 6 Top Annunciators (LEFT/RIGHT/ALPHA/BATT/BUSY/IO):
+        - Bug (V004-TIME-003): ALPHA/BUSY lagged behind saturn.annunc in SHUTDN.
+        - Fix: Flush annunc + lcd_core_present_if_dirty() on SHUTDN entry.
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Contrast levels 0..31 visibly lighten/darken LCD ink.
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast.
+   [ko->ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle:
+        - Bug (V003-PLL-001, V004-TIME-001, V004-TIME-002): Unthrottled CPU,
+          disjoint T2/audio/PLL clocks, and Win64 32-bit long overflow.
+        - Fix: Unified saturn_clock_ns + 500 Hz PI-DPLL (2 ms), deterministic
+          x48_period_seq, uint64_t timers & Win32 QPC wall time.
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping:
+        - Pure PC Shift + F1-F6=A-F verified (FE-KBD-001 closed in 0.0.2).
+   [ko->ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+        - Bug (FE-COLOR-001): Washed-out faceplate/key contrast across platforms.
+        - Fix: Sculpted 3D graphite chassis & high-contrast SX/GX key legends.
+   [ko->ok] 3.3 Focus-Out Stuck-Key Safety:
+        - Bug (V004-INPUT-001): Stuck shift/keys across Alt+Tab & pre-paste.
+        - Fix: x48_core_release_all_keys() on focus-out and paste start.
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->imp] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Resolved (FE-MENU-001, WIN-004): GLib.Menu Global Menu, 7-res Win32
+          PE icon/About icon, Per-Monitor V2 manifest, NSIS zlib AV hygiene.
+        - Minor Polish Pending (V004-EE-001 -> Beta 2): Embedded About showcase
+          refactored to zero-timer KEYSTATE/KEYBUFFER with clean interrupt &
+          RAM restore, but act pauses & plot flicker remain to be smoothed.
+   [ko->ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+        - Bug (FE-001): KWin ignored set_decorated(false) with libgtk-nocsd.
+        - Fix: Official gdk_wayland_window_announce_csd/ssd() + bezel drag.
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+        - Native MIN_SIZE | ASPECT resize & restore OK (FE-002/003 in 0.0.2).
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Crisp LCD, sharp PangoCairo legends, exact inverse hit-testing.
+   [ko->ok] 4.5 Offline Illustrated User Guide & 8-Language GResource i18n:
+        - Bug (V004-DOC-001/002): 58 PNGs missing in offline HTML guide and
+          banner matcher limited to 'alpha'.
+        - Fix: 58 PNGs + banner in GResource, x48_hal_open_uri, 101/101 strings.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ko->ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, PipeWire/PulseAudio) & Mute:
+        - Bug (V004-AUD-001..004): Truncated tones & slow beat on Linux;
+          dead click or half-frequency octave drop on Windows WinMM.
+        - Fix: Pure mono lock-free SPSC drivers locked to saturn_clock_ns +
+          x48_hal_audio_end_note() + 4-WAV reference kit matched to real 48SX.
+   [ko->ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command:
+        - Bug (V004-PASTE-001..006): Paste Numbers empty/truncated (12345->1234);
+          early timer/INTOFF Paste String broke on >> newlines, -56 SF & BSD.
+        - Fix: Zero-timer ROM KEYSTATE/KEYBUFFER handshake (x48_core_is_kbd_ready
+          + tail + 0x137 wakeup), just_closed_guil, auto-turbo/mute restore,
+          Unicode/Full-ASCII/Kermit, and uninterrupted normal paste.
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading:
+        - Drop .rom or .zip imports into roms/ and loads cleanly.
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences:
+        - Isolated hal/{Linux,BSD,Windows}/serial_*.c OK (UPSTREAM-002 in 0.0.1).
+
+================================================================================
+SESSION 7: LINUX — LABWC (wlroots Wayland Backend)
+  Status: [100.0% QUALIFIED — FROZEN] | 12 [ok] | 12 [ko->ok] | 1 [ko->imp]
+================================================================================
+
+0. CRASHES, FREEZES & NATIVE BACKEND VERIFICATION
+   [ok] 0.1 Zero crashes, freezes, or SIGSEGV during full test session:
+        - Clean cold boot & full session stability (CORE-003/UPSTREAM in 0.0.1).
+   [ko->ok] 0.2 Native Wayland verification (zero XWayland, zero libX11):
+        - Bug (CORE-004, V004-BUILD-001): /usr/bin/checkrom conflict with x48
+          and non-uniform OS builders.
+        - Fix: Namespaced xway48-{checkrom,dump2rom,mkcard}; Gates 1-5 GREEN.
+
+1. STARTUP, ROM WIZARD, SWITCH ROM, PREFERENCES & STATE PERSISTENCE
+   [ko->ok] 1.1 First-Run ROM Setup Wizard (hpcalc.org Auto-Install & Import):
+        - Bug (V004-ROM-001): Stale ROM auto-load bypassed First-Run Wizard.
+        - Fix: Isolated <data_dir>/roms/ library + hpcalc.org/local Wizard.
+   [ko->ok] 1.2 Switch ROM (HP 48GX <-> HP 48SX), Per-ROM Slots & Reset:
+        - Bug (V004-ROM-002): Switching SX/GX overwrote shared flat RAM dir.
+        - Fix: FNV-1a hashed per-ROM states/<sx|gx>-<hash>/ + Warm/Cold Reset.
+   [ok] 1.3 State Save & Resume on Clean Window Close (0.6.4 binary):
+        - X48_STATE_VER=0.6.4 verified (CORE-002 closed in PRE-FAT 0.0.1).
+   [ok] 1.4 Non-Destructive Read-Only Migration from Legacy ~/.hp48/:
+        - Copies rom/hp48/ram/port1/port2 read-only without modifying ~/.hp48/.
+   [ok] 1.5 File -> Preferences, CLI Options & Settings Persistence:
+        - Persists On-ROM-Switch, On-Exit, Frameless, Throttle, Mute; CLI OK.
+   [ko->ok] 1.6 3-OS Single-Instance Protection:
+        - Bug (V004-LOCK-001): Concurrent second launch risked RAM corruption.
+        - Fix: Kernel flock (POSIX) / CreateMutexW (Win32) + window focus raise.
+
+2. LIVE LCD DISPLAY, ANNUNCIATORS & REAL-TIME CLOCK
+   [ok] 2.1 131x64 LCD Pixel Fidelity (CAIRO_FILTER_NEAREST):
+        - Crisp pixels with zero tearing or clipped rows.
+   [ko->ok] 2.2 All 6 Top Annunciators (LEFT/RIGHT/ALPHA/BATT/BUSY/IO):
+        - Bug (V004-TIME-003): ALPHA/BUSY lagged behind saturn.annunc in SHUTDN.
+        - Fix: Flush annunc + lcd_core_present_if_dirty() on SHUTDN entry.
+   [ok] 2.3 Hardware Contrast Adjustment (ON + '+' / ON + '-'):
+        - Contrast levels 0..31 visibly lighten/darken LCD ink.
+   [ok] 2.4 Display Off / Idle SHUTDN CPU Usage:
+        - Right-Shift + ON blanks LCD and drops CPU near 0%; ON wakes fast.
+   [ko->ok] 2.5 Real-Time Clock (0.0 s Drift) & 500 Hz PI-DPLL Throttle:
+        - Bug (V003-PLL-001, V004-TIME-001, V004-TIME-002): Unthrottled CPU,
+          disjoint T2/audio/PLL clocks, and Win64 32-bit long overflow.
+        - Fix: Unified saturn_clock_ns + 500 Hz PI-DPLL (2 ms), deterministic
+          x48_period_seq, uint64_t timers & Win32 QPC wall time.
+
+3. KEYBOARD & 49-BUTTON FACEPLATE INPUT (HP 48SX & HP 48GX)
+   [ok] 3.1 Smart Hybrid PC Keyboard Mapping:
+        - Pure PC Shift + F1-F6=A-F verified (FE-KBD-001 closed in 0.0.2).
+   [ko->ok] 3.2 Full 49-Button Mouse Hit-Testing & PangoCairo Unicode Labels:
+        - Bug (FE-COLOR-001): Washed-out faceplate/key contrast across platforms.
+        - Fix: Sculpted 3D graphite chassis & high-contrast SX/GX key legends.
+   [ko->ok] 3.3 Focus-Out Stuck-Key Safety:
+        - Bug (V004-INPUT-001): Stuck shift/keys across Alt+Tab & pre-paste.
+        - Fix: x48_core_release_all_keys() on focus-out and paste start.
+
+4. WINDOWING, GLOBAL MENU, FRAMELESS MODE, HIDPI & EMBEDDED DOCS/I18N
+   [ko->imp] 4.1 Framed Global Menu (File/Edit/Help) & 3-Tab About Dialog:
+        - Resolved (FE-MENU-001, WIN-004): GLib.Menu Global Menu, 7-res Win32
+          PE icon/About icon, Per-Monitor V2 manifest, NSIS zlib AV hygiene.
+        - Minor Polish Pending (V004-EE-001 -> Beta 2): Embedded About showcase
+          refactored to zero-timer KEYSTATE/KEYBUFFER with clean interrupt &
+          RAM restore, but act pauses & plot flicker remain to be smoothed.
+   [ko->ok] 4.2 Live Frameless Mode Toggle, Bezel Drag & LCD Right-Click:
+        - Bug (FE-001): KWin ignored set_decorated(false) with libgtk-nocsd.
+        - Fix: Official gdk_wayland_window_announce_csd/ssd() + bezel drag.
+   [ok] 4.3 1:2 Aspect-Ratio Resize & Native Maximize / Restore:
+        - Native MIN_SIZE | ASPECT resize & restore OK (FE-002/003 in 0.0.2).
+   [ok] 4.4 Fractional / HiDPI Scaling (100%, 125%, 150%, 200%):
+        - Crisp LCD, sharp PangoCairo legends, exact inverse hit-testing.
+   [ko->ok] 4.5 Offline Illustrated User Guide & 8-Language GResource i18n:
+        - Bug (V004-DOC-001/002): 58 PNGs missing in offline HTML guide and
+          banner matcher limited to 'alpha'.
+        - Fix: 58 PNGs + banner in GResource, x48_hal_open_uri, 101/101 strings.
+
+5. AUDIO BEEPER, SERIAL, CLIPBOARD & DRAG-AND-DROP
+   [ko->ok] 5.1 HP 48 Beeper Audio (4-WAV Reference Kit, PipeWire/PulseAudio) & Mute:
+        - Bug (V004-AUD-001..004): Truncated tones & slow beat on Linux;
+          dead click or half-frequency octave drop on Windows WinMM.
+        - Fix: Pure mono lock-free SPSC drivers locked to saturn_clock_ns +
+          x48_hal_audio_end_note() + 4-WAV reference kit matched to real 48SX.
+   [ko->ok] 5.2 Clipboard Copy Level 1, Paste Numbers & Paste String / Command:
+        - Bug (V004-PASTE-001..006): Paste Numbers empty/truncated (12345->1234);
+          early timer/INTOFF Paste String broke on >> newlines, -56 SF & BSD.
+        - Fix: Zero-timer ROM KEYSTATE/KEYBUFFER handshake (x48_core_is_kbd_ready
+          + tail + 0x137 wakeup), just_closed_guil, auto-turbo/mute restore,
+          Unicode/Full-ASCII/Kermit, and uninterrupted normal paste.
+   [ok] 5.3 Drag-and-Drop ROM / .zip Loading:
+        - Drop .rom or .zip imports into roms/ and loads cleanly.
+   [ok] 5.4 Wire Serial PTY Link & Serial Info in Preferences:
+        - Isolated hal/{Linux,BSD,Windows}/serial_*.c OK (UPSTREAM-002 in 0.0.1).

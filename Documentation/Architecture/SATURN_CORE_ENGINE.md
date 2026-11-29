@@ -2,7 +2,7 @@
 
 > **Canonical Specification for Zone 1 — The 100% OS- & Display-Agnostic HP 48SX/48GX Saturn Emulator Core (`src/core/` ➔ `libx48core.a`)**  
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **ISA-88 Document Control & MOC:** `DOC-ARCH-CORE-002` • **Revision `2.2`** (`2026-11-28` • `MOC-0.0.4-CORE-002` — Per-ROM Persistent State Slots, Quit Save Policy, Atomic RAM Snapshot & Single-Instance Entry Guard)  
+> **ISA-88 Document Control & MOC:** `DOC-ARCH-CORE-002` • **Revision `2.3`** (`2026-11-29` • `MOC-0.0.4-TIME-001` — Unified Single Synchronized Saturn Clock, 500 Hz PI-DPLL, Exact 8192 Hz T2 / 16 Hz T1 Derivation, Deterministic End-of-Period & PLL-Lock Flags, Pure `x48_hal_wall_time()` in `timer.c`)  
 > **Companion Specifications:** [Master Architecture (`README.md`)](README.md) • [HAL_FRONTEND_GTK3.md](HAL_FRONTEND_GTK3.md) • [HAL_AUDIO_AND_IO.md](HAL_AUDIO_AND_IO.md)
 
 ---
@@ -73,8 +73,8 @@ Under **`MOC-0.0.1-HAL-001`**, all OS-specific calls inside Zone 1 have been pur
 
 | Core File | M3 Status (`v0.0.3`) | Zone 2 Contract Used |
 | :--- | :--- | :--- |
-| `emulate.c` | **Purified (ISO C11)** — 200 Hz PI-DPLL (`x48_pll_reset()`) | `x48_hal_monotonic_ns()`, `x48_hal_sleep_ns()`, `x48_hal_audio_set_level()` |
-| `timer.c` | **Purified (ISO C11)** — 8192 Hz wall-clock T1/T2 lock (`0.0 s` drift) | `x48_hal_wall_time(&sec, &usec)` |
+| `emulate.c` | **Purified (ISO C11)** — Single Synchronized Saturn Clock (`saturn_clock_ns`), 500 Hz (`T = 2 ms`) PI-DPLL, deterministic `x48_period_seq` & `x48_pll_locked` flags, synchronized T1/T2 | `x48_hal_monotonic_ns()`, `x48_hal_sleep_ns()`, `x48_hal_audio_set_level(level, saturn_ns)` |
+| `timer.c` | **Purified (ISO C11)** — Zero `gettimeofday()`, 8192 Hz wall-clock T1/T2 lock (`0.0 s` drift), Win64 LLP64 `uint64_t`/`int32_t` safe | `x48_hal_wall_time(&sec, &usec)` |
 | `config_paths.c` | **Purified (ISO C11)** — 100% read-only `~/.hp48/` migration | `x48_hal_mkdir_p()`, `x48_hal_get_legacy_hp48_dir()` |
 | `init.c`, `romio.c` | **Purified (ISO C11)** — binary `"rb"`/`"wb"` + `fclose(fp)` | `x48_hal_mkdir_p()`, `x48_fe_prompt_rom_file()` |
 | `main_xway48.c` | **Purified (ISO C11)** — zero `SIGALRM` / `setitimer` | `x48_hal_install_quit_signals()` |
@@ -118,8 +118,51 @@ stateDiagram-v2
 
 ### Critical Real-Time Clock Invariant (`actions.c:do_shutdown`)
 - `set_t1` stores the **initial** value of Timer 1 (`15` ticks = 1.0 s at 16 Hz) when `T1_TIMER` is restarted in `device.c`.
-- `ticks.t1_ticks` is the **cumulative elapsed** 16 Hz tick count.
-- Therefore `saturn.timer1 = set_t1 - ticks.t1_ticks;` MUST **NEVER** overwrite `set_t1` (doing so caused the historic 50× fast-clock defect fixed in M1).
+- `ticks.t1_ticks` is the **cumulative elapsed** 16 Hz tick count (`uint64_t` for Win64 LLP64 safety).
+- Therefore `saturn.timer1 = (char)(set_t1 - (int)ticks.t1_ticks);` MUST **NEVER** overwrite `set_t1` (doing so caused the historic 50× fast-clock defect fixed in M1).
+- On entry to `do_shutdown()` (and before `x48_fe_wait_event()` inside the idle loop), `device.display_touched`, `device.contrast_touched`, and `device.ann_touched` are flushed and `lcd_core_present_if_dirty()` is invoked so UI annunciators (`ALPHA`, `BUSY`) never lag behind `saturn.annunc` during `SHUTDN`.
+
+### 4.1 Unified Single Synchronized Saturn Clock, 500 Hz PI-DPLL & Deterministic Period Flags (`MOC-0.0.4-TIME-001`)
+
+To eliminate all competing clocks, Timer 2 calibration jumps, host-jitter audio distortion, and blind millisecond timers inside execution handshakes, XWay48 enforces a **Single Synchronized Time Domain**:
+
+```mermaid
+flowchart TD
+    subgraph HOST ["⏱️ Zone 3B/3C/3D: OS Monotonic & Anchored Wall Time"]
+        MONO["x48_hal_monotonic_ns (CLOCK_MONOTONIC / Win32 QPC)"]
+        WALL["x48_hal_wall_time (Unix gettimeofday / Win7-11 QPC-Interpolated Wall Clock)"]
+    end
+
+    subgraph MASTER ["🎛️ Zone 1 Master Timebase: emulate.c"]
+        CLK["saturn_clock_ns (GX: 10 us/instr = 100 kIPS, SX: 20 us/instr = 50 kIPS)"]
+        PID["500 Hz PI-DPLL (T = 2 ms: 200 instr GX / 100 instr SX, Lock Streak >= 3 within +/-1.5 ms)"]
+        FLAGS["Deterministic Loop Flags (x48_period_seq++ at End-of-Period, x48_pll_locked)"]
+        CLK --> PID --> FLAGS
+    end
+
+    MONO --> PID
+
+    subgraph CONSUMERS ["⚙️ All Subsystems Consume ONE Synchronized Clock"]
+        T2["Timer 2 (Exact 8192.000 Hz fractional accumulator from saturn_clock_ns)"]
+        T1["Timer 1 (Exact 16.000 Hz fractional accumulator from saturn_clock_ns)"]
+        AUD["Zone 2 Audio HAL (x48_hal_audio_set_level with saturn_ns + x48_hal_audio_end_note)"]
+        SH["SHUTDN Idle Loop (x48_pll_tick_idle + x48_core_mark_period + 2 ms lock / 10 ms idle)"]
+        UI["Zone 3A Paste & Demo (Zero-Timer KEYSTATE/KEYBUFFER: x48_core_is_kbd_ready + x48_core_get_kbd_tail + 0x137 wakeup)"]
+    end
+
+    CLK --> T2
+    CLK --> T1
+    CLK --> AUD
+    FLAGS --> SH
+    FLAGS --> UI
+    WALL -->|"Idle RTC Sync & >15 ms Stall Reconcile"| T2
+    WALL -->|"Idle RTC Sync"| T1
+```
+
+- **Why One Clock Fixes Everything:**
+  1. **Zero Timer 2 Boot Calibration Corruption:** During active execution (including HP 48SX/GX ROM warmstart calibration), `saturn.timer2` ticks smoothly at exact `8192.000 Hz` from `saturn_clock_ns` (no hardcoded `15`-instruction `SCHED_TIMER2` hack and no `8190`-instruction sudden wall-clock jumps). Wall-clock reconciliation in `schedule()` only intervenes in unthrottled turbo mode or after `> 15 ms` external OS stalls, while `do_shutdown()` locks the idle RTC to `x48_hal_wall_time()` (microsecond QPC-interpolated on Windows 7–11).
+  2. **OS-Independent Audio Pitch:** `OUT=C` bit-3 edges carry `saturn_clock_ns` directly across Zone 2 (`x48_hal_audio_set_level(level, saturn_ns)`). Linux PipeWire, FreeBSD OSS, and Windows WinMM `waveOut` (all **pure 1-channel mono**) compute identical Hz and durations with zero OS sleep jitter.
+  3. **Deterministic Loop Synchronization (`x48_period_seq` & `x48_pll_locked`):** The emulator loop increments `x48_period_seq` strictly at the end of each synchronized period (and on settled `SHUTDN` cycles). When time-critical sections of `EasterEgg.vala` enable the PI-DPLL, `x48_core_set_throttle(true)` resets the PLL and `EasterEgg` enters `WAIT_PLL_LOCK`, continuing as soon as `x48_core_is_pll_locked()` asserts (or after a hard `500 ms` stabilization timeout). Timers remain strictly outside the execution handshake (`VISUAL_HOLD` only).
 
 ---
 
@@ -127,6 +170,6 @@ stateDiagram-v2
 
 1. **Expansion Port NULL-Guards (`memory.c`):** On cold boot (`--initialize`), `saturn.port1` and `saturn.port2` are `NULL` when no expansion card is inserted. Every SX/GX read/write/CRC path guards `saturn.port1 ? ... : 0x00` and `if (port*_is_ram && saturn.port*)` (matching real open-bus hardware).
 2. **Binary State Format Compatibility (`init.c`):** Saved state files are always stamped with `X48_STATE_VER = 0.6.4` (`>= 0.4.0`), completely decoupled from XWay48's own application version (`0.0.1`, `0.1.0`, etc.), preventing `read_files()` from misinterpreting modern states as 1994 `0.3.x` structs and guaranteeing 100% binary interoperability with classic `x48`.
-3. **ROM Detection & Win32 CRT Binary I/O (`romio.c`, `init.c`, `dump2rom.c`, `mkcard.c`):** Fixed upstream assignment typo `four[1] = 0x49` $\rightarrow$ `four[1] == 0x49`. All binary `fopen()` calls strictly use `"rb"` / `"wb"` (preventing Win32 CRT `0x1A` EOF truncation and `0x0A` CRLF corruption) with balanced `fclose(fp)` (preventing Windows file-locking errors on `ram`).
-4. **64-Bit Timer & 200 Hz PI-DPLL Safety (`timer.c`, `emulate.c`):** Uses `llabs((long long)adj_time)` to prevent 32-bit truncation, locks `Timer 1`/`Timer 2` directly to 8192 Hz host wall time (`0.0 s` drift), and paces active execution via a 200 Hz sleep-controlled PI-DPLL (`x48_pll_reset()` on `SHUTDN` wake and hot ROM switch).
+3. **ROM Detection & Win32 CRT Binary I/O (`romio.c`, `init.c`, `dump2rom.c`, `mkcard.c`):** Fixed upstream assignment typo `four[1] = 0x49` → `four[1] == 0x49`. All binary `fopen()` calls strictly use `"rb"` / `"wb"` (preventing Win32 CRT `0x1A` EOF truncation and `0x0A` CRLF corruption) with balanced `fclose(fp)` (preventing Windows file-locking errors on `ram`).
+4. **64-Bit Timer & 500 Hz PI-DPLL Safety (`timer.c`, `emulate.c`):** Uses `llabs((long long)adj_time)` and fixed-width `uint64_t`/`int32_t` tick structs to prevent LLP64/32-bit truncation, purifies `timer.c` strictly onto `x48_hal_wall_time()`, derives active `Timer 1` (`16 Hz`) and `Timer 2` (`8192 Hz`) directly from `saturn_clock_ns`, and paces active execution via a 500 Hz (`T = 2 ms`) sleep-controlled PI-DPLL (`x48_pll_reanchor()` on `SHUTDN` wake, `x48_pll_reset()` on throttle toggle & hot ROM switch).
 5. **Per-ROM Content-Hashed State Slots & Non-Destructive Snapshots (`init.c`, `core_input.c`, `main_xway48.c`):** Every ROM is hashed (FNV-1a 64-bit over unpacked nibbles) to an isolated slot `<data_dir>/states/<sx|gx>-<hash>/{hp48,ram,port1,port2}` while keeping `<data_dir>/{rom,hp48,ram}` synced to the active ROM. Switching ROMs preserves each calculator's RAM independently and resyncs `Timer 1`/`Timer 2` to live host wall clock on restore. `main_xway48.c` acquires `x48_hal_acquire_single_instance()` before `init_emulator()` so concurrent launches cannot corrupt `ram`/`hp48`. `x48_core_snapshot_{save,restore}()` provides an atomic in-RAM save/restore barrier for the non-destructive Easter Egg.

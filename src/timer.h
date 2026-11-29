@@ -34,6 +34,7 @@
 #ifndef _TIMER_H
 #define _TIMER_H 1
 
+#include <stdint.h>
 #include "global.h"
 #include "hp48.h"
 
@@ -45,8 +46,8 @@
 #define IDLE_TIMER	3
 
 typedef struct t1_t2_ticks {
-  unsigned long t1_ticks;
-  unsigned long t2_ticks;
+  uint64_t t1_ticks;
+  int32_t  t2_ticks;
 } t1_t2_ticks;
 
 extern void        reset_timer    __ProtoType__((int timer));

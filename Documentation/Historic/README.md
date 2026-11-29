@@ -10,4 +10,4 @@
 
 | Document | Era Covered | Purpose |
 | :--- | :---: | :--- |
-| **[`x48_x11_to_wayland_report_en.md`](x48_x11_to_wayland_report_en.md)** | `v0.0` (Upstream `x48`) $\longrightarrow$ `v0.1.0` | Forensic codebase inventory, X11/Xlib/XShm/Xrm/Autotools coupling map, GCC 16 compiler findings, toolkit selection rationale (`Option B: GTK3 + Cairo`), and core-isolation plan. |
+| **[`x48_x11_to_wayland_report_en.md`](x48_x11_to_wayland_report_en.md)** | `v0.0` (Upstream `x48`) → `v0.1.0` | Forensic codebase inventory, X11/Xlib/XShm/Xrm/Autotools coupling map, GCC 16 compiler findings, toolkit selection rationale (`Option B: GTK3 + Cairo`), and core-isolation plan. |

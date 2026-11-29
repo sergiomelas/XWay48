@@ -21,7 +21,6 @@ echo "================================================================"
 
 echo "[Firewall] Running 6-Gate 3-Zone HAL Purity Firewall (Linux)..."
 
-
 # Gate 1: Zero X11 headers anywhere in Zone 1, Zone 2, Zone 3A, or Zone 3B
 if grep -rn '#include.*<X11/' src/core/ hal/Interfaces/ src/frontend/gtk3/ hal/Linux/ \
     src/actions.c src/debugger.c src/device.c src/disasm.c src/emulate.c \

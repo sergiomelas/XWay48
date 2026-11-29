@@ -1,13 +1,13 @@
 # XWay48 User Guide and Emulated HP 48SX / HP 48GX ROM Reference
 
 > **Author & Maintainer:** Sergio Melas (<sergiomelas@gmail.com>) © 2026  
-> **Release Version:** `v0.0.4` (`M4 Finalization` — Native Wayland & Multi-OS Saturn Emulator)  
+> **Release Version:** `v0.1.0` (`Beta 1` — Native Wayland & Multi-OS Saturn Emulator)  
 > **Supported Platforms (7):** Linux (`KWin`, `Mutter`, `Labwc`), FreeBSD 14.x/15.x & GhostBSD (`KWin`, `Mutter`, `Labwc`), Windows (`7 ⟷ 11+` Zero-DLL)  
 > **Upstream Heritage:** Modernized from classic `x48` (`0.6.4`) by Eddie C. Dost and G. Allen Morris III (GPL).  
 > **Scope, Copyright & Trademark Notice:** This document is the official user manual of the **XWay48 software emulator**. It explains how to configure and operate XWay48 and describes the capabilities exposed by user-supplied **HP 48SX** and **HP 48GX** ROM images running inside the emulator. All prose, examples, diagrams, and reference tables are independently and originally authored for XWay48. *HP*, *Hewlett-Packard*, *HP 48SX*, and *HP 48GX* are trademarks of HP Inc. XWay48 is an independent, non-commercial open-source project and does not distribute proprietary ROM images.  
 > **Visual Examples & Headless Capture Notice:** Every LCD figure under `Documentation/User Guide Generated Pictures/` is an original screen capture generated programmatically by running XWay48's open-source Saturn emulation core (`libx48core`) in headless mode against user-supplied ROM images — zero scans, illustrations, or graphic assets are reproduced from any HP manual.
 
-![XWay48 Alpha Release Banner](../Alpha%20Release%20Pic%20-%20github.png)
+![XWay48 Beta 1 Release Banner](../Beta%20Release%20Pic%20-%20github.png)
 
 ---
 
@@ -16,7 +16,7 @@
 ### Part 1 — XWay48 Multi-OS Emulator
 1. [Installation and First Launch](#1-installation-and-first-launch)
 2. [ROM Management, Per-ROM RAM Slots and Storage Paths](#2-rom-management-per-rom-ram-slots-and-storage-paths)
-3. [Global Menu, Preferences, Localization and Display](#3-global-menu-preferences-localization-and-display)
+3. [Global Menu, Clipboard Paste, Preferences, Localization and Display](#3-global-menu-clipboard-paste-preferences-localization-and-display)
 4. [Host Keyboard Mapping and Hardware Combos](#4-host-keyboard-mapping-and-hardware-combos)
 5. [CLI Utilities, Expansion Cards, ROM Dumping and Debugger](#5-cli-utilities-expansion-cards-rom-dumping-and-debugger)
 
@@ -129,25 +129,39 @@ If classic `x48` files exist in `~/.hp48/` (`%USERPROFILE%\.hp48\` on Windows) o
 
 ---
 
-## 3. Global Menu, Preferences, Localization and Display
+## 3. Global Menu, Clipboard Paste, Preferences, Localization and Display
 
 ### Streamlined Global Menu (`File | Edit | Help`)
 - **`File`:** `Save State`, `Switch ROM ▸`, `Warm Reset`, `Cold Reset (Initialize Memory)`, **`Preferences…`**, `Open State Folder`, `Quit`.
-- **`Edit`:** `Copy Stack Level 1` (copies Level 1 to host clipboard), `Paste Numbers` (injects numeric clipboard contents into the calculator).
-- **`Help`:** `User Guide…` (opens this embedded multilingual handbook), `Keyboard Shortcuts`, `About XWay48` (`About | Credits | License` 3-tab dialog).
+- **`Edit`:** `Copy Stack Level 1` (copies Level 1 to host clipboard), `Paste Numbers` (injects numeric clipboard contents onto the stack), `Paste String / Command` (injects formulas, commands, or full User RPL programs into the command line).
+- **`Help`:** `User Guide…` (opens this embedded multilingual handbook), `Keyboard Shortcuts…`, `Report a Bug Online...` (opens the GitHub Issues tracker in your browser), `About XWay48` (`About | Credits | License` 3-tab dialog).
+
+### Clipboard Copy, Paste Numbers & Paste String / Command
+XWay48 provides deterministic, zero-timer hardware clipboard injection driven directly by the Saturn keyboard matrix (`KEYSTATE`/`KEYBUFFER` handshake). During injection, XWay48 temporarily accelerates the CPU and mutes key clicks so even long User RPL programs load in under half a second, then automatically restores your previous CPU throttle and audio mute settings.
+
+- **`Edit → Copy Stack Level 1`:** Copies the object currently on Stack Level 1 directly to your host clipboard.
+- **`Edit → Paste Numbers`:** Best for numeric data — handles positive and negative values (`-123.45`), scientific notation (`1.5e-3`, `6.022E23`), space-separated values, and multi-line lists (each newline presses `ENTER` to push the value onto the stack).
+- **`Edit → Paste String / Command`:** Injects algebraic expressions, HP 48 commands, and complete **User RPL programs** directly into the calculator's edit line.
+  - **Try Examples Directly from This User Guide:** Highlight any formula, command sequence, or RPL program block in the chapters and Cookbook below, press `Ctrl+C` (or right-click → **Copy**), switch to XWay48, and choose **`Edit → Paste String / Command`**. Review the code on the LCD, then press **`Enter`** (`ENTER`) to push or compile the program onto Stack Level 1 — from there you can press **`EVAL`** (`O` in normal mode / `EVAL` key) to run it immediately, or type `'MYPROG' STO` to save it into your `VAR` menu.
+  - **Automatic Notation Translation:** Paste String automatically translates all three common HP 48 text notations outside `"..."` string literals:
+    - **Unicode:** `« ... »`, `→`, `π`, `√`, `∂`, `−`, `×`, `÷`
+    - **Full ASCII:** `<< ... >>`, `->`
+    - **Classic HP 48 / Kermit ASCII:** `\<< ... \>>`, `\->`
+  - **Literal Strings Preserved:** Characters inside double quotes `"..."` are kept literal so text banners and prompts paste faithfully.
+  - **Uninterrupted Transfer:** Accidental keypresses during injection are ignored so your paste completes cleanly without truncation.
 
 ### Compact Single-Card `File → Preferences…` Dialog
 All runtime settings are consolidated into one compact desktop dialog:
 1. **State & RAM Persistence:** `On ROM switch` and `On exit` policies (`Save automatically` / `Ask every time` / `Discard unsaved changes`).
 2. **Display, CPU & Audio:**
    - **Frameless mode:** hides titlebar/menubar (also toggleable live by **right-clicking anywhere on the LCD**; drag any non-button bezel area to move the window).
-   - **Throttle CPU (200 Hz real hardware PLL):** paces the Saturn CPU with a monotonic 200 Hz PI-DPLL (`x48_hal_monotonic_ns` / `x48_hal_sleep_ns`) matching authentic HP 48SX/GX timing. Uncheck for full-speed unthrottled computation during heavy numerical integration or 3D surface plotting.
+   - **Throttle CPU (500 Hz real hardware PLL):** paces the Saturn CPU with a monotonic 500 Hz PI-DPLL (`x48_hal_monotonic_ns` / `x48_hal_sleep_ns`) matching authentic HP 48SX/GX timing. Uncheck for full-speed unthrottled computation during heavy numerical integration or 3D surface plotting.
    - **Mute beeper audio:** silences the synthesized piezoelectric speaker (`BEEP` and error tones).
 3. **Serial / Wire I/O:** Displays selectable monospace paths for the active **Wire PTY** (e.g., `/dev/pts/4`) and **IR Device**.
 
 ### Display Scaling and Monolithic Localization
 - **HiDPI Vector Faceplate:** Drag any window edge/corner for smooth locked 1:2 aspect scaling. The 131×64 LCD renders pixel-sharp (`CAIRO_FILTER_NEAREST`) while faceplate labels use PangoCairo vector typography at `100%`, `125%`, `150%`, and `200%` display scales.
-- **8-Language Monolithic Localization:** All UI translations are embedded directly in the single executable via GLib `GResource` (zero external `/usr/share/locale` files): **English**, **Italiano**, **Español**, **Français**, **Català**, **Deutsch**, **Українська**, and **简体中文**.
+- **9-Language Monolithic Localization:** All UI translations are embedded directly in the single executable via GLib `GResource` (zero external `/usr/share/locale` files): **English**, **Italiano**, **Español**, **Français**, **Català**, **Deutsch**, **Українська**, **Русский**, and **简体中文**.
 
 ---
 
@@ -255,7 +269,7 @@ Try typing this right now inside XWay48 (either by clicking keys or using your P
 - **Pressed the wrong operator by mistake?** Press **`◀ UNDO`** (`Left-Shift + ←`, i.e. `[` then `BackSpace`) — the entire stack jumps straight back to before your mistake!
 
 ### Hands-On Lesson 3: Using Scientific Functions and Variables
-1. **Compute $\sqrt{3^2 + 4^2}$ (hypotenuse):**
+1. **Compute √(3² + 4²) (hypotenuse):**
    - `3` `[◀ x²]` → `9`
    - `4` `[◀ x²]` → Level 2: `9`, Level 1: `16`
    - `[+]` → `25`
@@ -352,13 +366,13 @@ In RPN, you push operands onto the stack **before** invoking the operator. Becau
 
 - **Single-argument operator** (`√x`, `SIN`, `1/x`, `LN`, `NEG`): replaces Level 1 with its output.
 - **Two-argument operator** (`+`, `-`, `×`, `÷`, `y^x`): takes Level 2 as left operand and Level 1 as right operand, leaving the result in Level 1.
-- **Example — Compute $(18 + 6) \div (9 - 3)$:**
+- **Example — Compute (18 + 6) ÷ (9 − 3):**
   ```text
   18 [ENTER] 6 [+]     → Level 1: 24
   9  [ENTER] 3 [-]     → Level 2: 24, Level 1: 6
   [÷]                  → Level 1: 4
   ```
-- **Example — Parallel Impedance $R_{\parallel} = (R_1^{-1} + R_2^{-1})^{-1}$ for `470 Ω` and `1000 Ω`:**
+- **Example — Parallel Impedance R∥ = (R₁⁻¹ + R₂⁻¹)⁻¹ for `470 Ω` and `1000 Ω`:**
   ```text
   470 [1/x] 1000 [1/x] [+] [1/x]   → 319.727891156
   ```
@@ -488,7 +502,7 @@ Algebraics enclosed in single quotes `'...'` represent symbolic **expressions** 
 | :--- | :--- | :--- |
 | **Powers & Roots** | `1/x`, `√x`, `x²`, `y^x`, `XROOT` (`x√y`) | `64 3 XROOT` → `4` |
 | **Rational Approx** | `→Q`, `→Qπ` | `.375 →Q` → `'3/8'`; `1.0471975512 →Qπ` → `'1/3*π'` |
-| **Exp & Log** | `EXP`, `LN`, `ALOG` (`10^x`), `LOG`, `EXPM`, `LNP1` | `EXPM` ($e^x-1$) & `LNP1` ($\ln(1+x)$) prevent cancellation loss for tiny `|x|` |
+| **Exp & Log** | `EXP`, `LN`, `ALOG` (`10^x`), `LOG`, `EXPM`, `LNP1` | `EXPM` (eˣ − 1) & `LNP1` (ln(1 + x)) prevent cancellation loss for tiny `|x|` |
 | **Hyperbolic** | `SINH`, `COSH`, `TANH`, `ASINH`, `ACOSH`, `ATANH` | Accept real, complex, or symbolic inputs |
 | **Percent** | `%`, `%CH`, `%T` | `250 15 %` → `37.5`; `80 100 %CH` → `25` |
 | **Trigonometry** | `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN` | Governed by `DEG`, `RAD`, or `GRAD` mode |
@@ -508,10 +522,10 @@ Algebraics enclosed in single quotes `'...'` represent symbolic **expressions** 
 ## 12. Complex Numbers and 2D and 3D Vectors
 
 ### Complex Numbers
-- **Rectangular (`RECT`):** `(3, -4)` represents $3 - 4i$.
-- **Polar (`POLAR`):** `(5, ∠-53.1301)` represents $5\angle -53.13^\circ$ (include `∠` on entry to supply polar form in any mode).
+- **Rectangular (`RECT`):** `(3, -4)` represents 3 − 4i.
+- **Polar (`POLAR`):** `(5, ∠-53.1301)` represents 5∠−53.13° (include `∠` on entry to supply polar form in any mode).
 - **Commands:** `R→C` `( x y → (x,y) )`, `C→R` `( (x,y) → x y )`, `RE`, `IM`, `ABS` (modulus), `ARG` (phase angle), `CONJ` (conjugate), `SIGN` (unit phasor).
-- Transcendental functions (`√x`, `LN`, `SIN`, `ASIN`, `y^x`) automatically produce complex outputs when needed (e.g., `-9 √x` → `(0, 3)`). Inside algebraics, `i` represents $\sqrt{-1}$: `'(3+4*i)/(1-2*i)' EVAL` → `(-1, 2)`.
+- Transcendental functions (`√x`, `LN`, `SIN`, `ASIN`, `y^x`) automatically produce complex outputs when needed (e.g., `-9 √x` → `(0, 3)`). Inside algebraics, `i` represents √(−1): `'(3+4*i)/(1-2*i)' EVAL` → `(-1, 2)`.
 
 ### 2D and 3D Vectors
 - **Syntax:** 2D `[ x y ]` or `[ r ∠θ ]`; 3D `[ x y z ]`, cylindrical `[ r ∠θ z ]` (`CYLIN`), or spherical `[ ρ ∠θ ∠φ ]` (`SPHERE`).
@@ -621,7 +635,7 @@ The **EquationWriter** (`◀ EQUATION`) renders formulas in standard textbook 2D
 
 ## 17. HP Solve Numerical Root Finder
 
-**HP Solve** finds real numerical roots $f(x) = 0$ (or balances $LHS(x) = RHS(x)$) for any algebraic equation, expression, or User RPL program stored in the reserved variable **`EQ`**.
+**HP Solve** finds real numerical roots f(x) = 0 (or balances LHS(x) = RHS(x)) for any algebraic equation, expression, or User RPL program stored in the reserved variable **`EQ`**.
 
 ### Core Solving Workflow
 1. Store your equation in `EQ` (e.g., `'V=I*R+I*R2' STEQ`, or via the `SOLVE` menu).
@@ -640,9 +654,9 @@ The HP Solve root finder combines secant, bisection, and quadratic interpolation
 
 | Result Message | Meaning |
 | :--- | :--- |
-| `Zero` | Exact root found where $LHS - RHS = 0$ within 12-digit precision |
+| `Zero` | Exact root found where LHS − RHS = 0 within 12-digit precision |
 | `Sign Reversal` | Sign changes between two adjacent 12-digit representable numbers (exact root or vertical asymptote — check `EXPR=`) |
-| `Extremum` | Found a local minimum or maximum of $|LHS - RHS|$ that does not touch zero (no real root nearby) |
+| `Extremum` | Found a local minimum or maximum of |LHS − RHS| that does not touch zero (no real root nearby) |
 | `Bad Guess(es)` | Function undefined (e.g., `√(-1)` or `/0`) at initial guesses |
 | `Constant?` | Function value did not change across trial points |
 
@@ -685,7 +699,7 @@ All 2D plot geometry lives in the reserved 7-element list **`PPAR`**:
 | :--- | :--- | :--- |
 | **`FUNCTION`** | `'f(X)'` or `'LHS(X)=RHS(X)'` (list `{ f1 f2 }` plots multiple curves) | `'SIN(X)/X'` |
 | **`CONIC`** | Implicit quadratic in `X` and `Y` | `'X^2/16+Y^2/9=1'` |
-| **`POLAR`** | Radius $r(\theta)$ vs independent angle (`RAD` recommended) | `'SIN(5*X)'` (5-petal rose) |
+| **`POLAR`** | Radius r(θ) vs independent angle (`RAD` recommended) | `'SIN(5*X)'` (5-petal rose) |
 | **`PARAMETRIC`** | Complex-valued curve `'x(t) + i*y(t)'` | `'SIN(3*X)+(0,1)*COS(4*X)'` (Lissajous) |
 | **`TRUTH`** | Boolean inequality in `X` and `Y` (set `RES = #2d` for fast rendering) | `'COS(2*√(X^2+Y^2))>0'` (ripples) |
 | **`BAR` / `HISTOGRAM` / `SCATTER`** | Columns of statistical matrix `ΣDAT` | Dataset distribution & trend |
@@ -717,10 +731,10 @@ Once a graph is drawn (or opened via `PICTURE`), move the crosshair with arrow k
 - **`FCN` (Numerical Function Analysis — `FUNCTION` plots):**
   - **`ROOT`:** finds a root near the crosshair and pushes it onto the stack
   - **`ISECT`:** finds the intersection of two plotted curves near the crosshair
-  - **`SLOPE`:** computes numerical derivative $dy/dx$ at the cursor
+  - **`SLOPE`:** computes numerical derivative dy/dx at the cursor
   - **`AREA`:** integrates between the marked point (`MARK`) and cursor, shading the region
   - **`EXTR`:** locates a local minimum or maximum near the cursor
-  - **`F(X)` / `F'`:** evaluates $f(x)$ or plots the symbolic derivative curve directly
+  - **`F(X)` / `F'`:** evaluates f(x) or plots the symbolic derivative curve directly
 
 ### `PICT` and Graphics Objects (`GROB`)
 The screen canvas is stored in the reserved graphics object **`PICT`** (default 131×64 pixels, resizable with `PDIM` up to available RAM for scrollable large plots).
@@ -766,20 +780,20 @@ The built-in **MatrixWriter** (`Right-Shift + ENTER`) is a spreadsheet-style edi
   ```
   `ARRY→` reverses the operation, pushing all elements in row-major order followed by `{ r c }`.
 - **Standard Generators & Redimensioning:**
-  - `3 IDN` → $3 \times 3$ identity matrix `[[ 1 0 0 ] [ 0 1 0 ] [ 0 0 1 ]]`.
-  - `{ 2 4 } 0 CON` → $2 \times 4$ zero matrix (pass any constant scalar `x` to fill).
+  - `3 IDN` → 3 × 3 identity matrix `[[ 1 0 0 ] [ 0 1 0 ] [ 0 0 1 ]]`.
+  - `{ 2 4 } 0 CON` → 2 × 4 zero matrix (pass any constant scalar `x` to fill).
   - `M { 3 2 } RDM` → reshapes `M` to `3 × 2` (padding extra cells with `0` or truncating excess elements).
   - `M SIZE` → returns `{ rows cols }` (or `{ len }` for a vector).
 
 ### Indexing, Submatrices and Algebraic Array Expressions
 All HP 48 array indices are **1-based** (`row = 1..m`, `col = 1..n`):
 - **Single Element Access (`GET` / `PUT`):**
-  - `M { 2 3 } GET` → reads element $m_{2,3}$.
-  - `M { 2 3 } 99 PUT` → returns a copy of `M` with $m_{2,3}$ replaced by `99`.
+  - `M { 2 3 } GET` → reads element m₂,₃.
+  - `M { 2 3 } 99 PUT` → returns a copy of `M` with m₂,₃ replaced by `99`.
   - Flat sequential index works too: on a 2×3 matrix, `M 5 GET` reads element 5 (`row 2, col 2`).
 - **Loop Traversal (`GETI` / `PUTI`):** Read or update the element at index `k` and automatically increment `k` to the next cell; when wrapping past the final cell back to `1`, the ROM sets **System Flag `-64`** (`-64 FS?`), making full-matrix loops effortless in User RPL!
 - **Submatrix Extraction and Replacement (`SUB` / `REPL`):**
-  - `M { 1 2 } { 2 3 } SUB` extracts the $2 \times 2$ block from `(row 1, col 2)` through `(row 2, col 3)`.
+  - `M { 1 2 } { 2 3 } SUB` extracts the 2 × 2 block from `(row 1, col 2)` through `(row 2, col 3)`.
   - `M { 2 1 } B REPL` overwrites a slice of `M` starting at `(row 2, col 1)` with submatrix `B`.
 - **Using Matrix Elements Inside Algebraics:** If a matrix is stored in variable `M`, you can reference any cell symbolically inside formulas and equations: `'M(1,1)*X + M(1,2)*Y = 10'`.
 
@@ -789,23 +803,23 @@ All HP 48 array indices are **1-based** (`row = 1..m`, `col = 1..n`):
 | :--- | :--- | :--- |
 | **`+`**, **`-`** | `( A B → A±B )` | Element-wise sum or difference (requires identical dimensions) |
 | **`*`** | `( A B → A·B )` or `( A k → k·A )` | Matrix-matrix / matrix-vector product (inner dims must match) or scalar scaling |
-| **`/`** (`÷`) | `( B A → A⁻¹·B )` or `( A k → A/k )` | Solves linear system $A \cdot X = B$ via LU pivoting (or divides by scalar `k`) |
+| **`/`** (`÷`) | `( B A → A⁻¹·B )` or `( A k → A/k )` | Solves linear system A · X = B via LU pivoting (or divides by scalar `k`) |
 | **`1/x`** (`INV`) | `( A → A⁻¹ )` | Exact inverse of square non-singular matrix `A` |
 | **`DET`** | `( A → det(A) )` | Determinant of square real or complex matrix `A` |
 | **`TRN`** | `( A → Aᴴ )` | Transpose of real matrix; **conjugate (Hermitian) transpose** of complex matrix! |
 | **`CONJ`** | `( A → A* )` | Element-wise complex conjugate *(combine `TRN CONJ` for plain non-conjugated transpose!)* |
 | **`RE`** / **`IM`** | `( A → Re(A) / Im(A) )` | Real or imaginary part matrix of a complex array |
 | **`R→C`** / **`C→R`** | `( R I → R+iI )` / `( C → R I )` | Combine two real matrices into a complex matrix, or split a complex matrix |
-| **`ABS`** | `( A → ‖A‖_F )` | Frobenius norm $\sqrt{\sum |a_{ij}|^2}$ (Euclidean length for vectors) |
-| **`RNRM`** / **`CNRM`** | `( A → norm )` | Row-sum norm ($\max_i \sum_j |a_{ij}|$) and column-sum norm ($\max_j \sum_i |a_{ij}|$) |
+| **`ABS`** | `( A → ‖A‖_F )` | Frobenius norm √(∑ |aᵢⱼ|²) (Euclidean length for vectors) |
+| **`RNRM`** / **`CNRM`** | `( A → norm )` | Row-sum norm (maxᵢ ∑ⱼ |aᵢⱼ|) and column-sum norm (maxⱼ ∑ᵢ |aᵢⱼ|) |
 | **`IDN`** / **`CON`** | `( n → I_n )` / `( {r c} x → M )` | Identity matrix and constant-filled array generators |
 | **`RDM`** / **`SIZE`** | `( A {r c} → B )` / `( A → {r c} )` | Reshape array dimensions or query dimensions |
 | **`GET`** / **`PUT`** | `( A pos → val )` / `( A pos v → A' )` | Read or replace an element by `{ r c }` or flat 1-based index |
 | **`SUB`** / **`REPL`** | `( A p1 p2 → S )` / `( A p S → A' )` | Extract or overwrite rectangular submatrix slice |
 | **`RSD`** | `( B A X → B - A·X )` | Computes solution residual using **15-digit extended internal accumulation** |
 
-### Solving Linear Systems ($A \cdot X = B$), Residuals and Ill-Conditioning
-To solve any square linear system $A \cdot X = B$ (with vector $B$ for one system, **or an $n \times k$ matrix $B$ to solve $k$ right-hand sides simultaneously!**), push `B` to Level 2, square matrix `A` to Level 1, and press **`÷`**:
+### Solving Linear Systems (A · X = B), Residuals and Ill-Conditioning
+To solve any square linear system A · X = B (with vector B for one system, **or an n × k matrix B to solve k right-hand sides simultaneously!**), push `B` to Level 2, square matrix `A` to Level 1, and press **`÷`**:
 
 ```text
 Example 1 — 2×2 System:
@@ -838,11 +852,11 @@ When running an **HP 48GX ROM** in XWay48, the matrix engine adds a complete num
   - **`RSWP`** `( A i j → A' )` swaps rows `i` and `j`; **`RCI`** `( A c i → A' )` multiplies row `i` by scalar `c`; **`RCIJ`** `( A c i j → A' )` adds `c × row_i` into `row_j`.
   - **`ROW+` / `ROW-` / `COL+` / `COL-` / `CSWP` / `ROW→` / `→ROW` / `COL→` / `→COL` / `DIAG→` / `→DIAG`:** build, split, insert, or remove rows, columns, and diagonals cleanly.
 - **Matrix Characterizations & Conversions:**
-  - **`RANK`** (numerical rank), **`COND`** ($1$-norm condition number $\kappa_1(A)$ — large values warn of ill-conditioning!), **`TRACE`** ($\sum a_{ii}$), **`SNRM`** (largest singular value), **`SRAD`** (spectral radius $\max |\lambda_i|$), **`AXL`** (matrix ↔ nested list), **`RANM`** (random test matrix).
+  - **`RANK`** (numerical rank), **`COND`** (1-norm condition number κ₁(A) — large values warn of ill-conditioning!), **`TRACE`** (∑ aᵢᵢ), **`SNRM`** (largest singular value), **`SRAD`** (spectral radius max |λᵢ|), **`AXL`** (matrix ↔ nested list), **`RANM`** (random test matrix).
 - **Factorizations, Eigenvalues and Overdetermined Least-Squares:**
   - **`EGV` / `EGVL`:** eigenvectors & eigenvalues (`[[ 4 1 ] [ 2 3 ]] EGVL` → `[ 5 2 ]`).
   - **`LU`** (`A → L U P`), **`QR`** (`A → Q R P`), **`LQ`** (`A → L Q P`), **`SCHUR`** (`A → Q T`), **`SVD` / `SVL`** (`A → U V [σ]`).
-  - **`LSQ`** `( B A → X )`: computes the minimum-norm least-squares solution to overdetermined ($m > n$) or underdetermined ($m < n$) systems $A \cdot X \approx B$!
+  - **`LSQ`** `( B A → X )`: computes the minimum-norm least-squares solution to overdetermined (m > n) or underdetermined (m < n) systems A · X ≈ B!
 
 ---
 
@@ -860,19 +874,19 @@ Statistical calculations operate on the reserved matrix **`ΣDAT`** (one row per
 | Metric | Commands | Description |
 | :--- | :--- | :--- |
 | **Central Tendency** | `MEAN`, `TOT` | Column arithmetic means and column sums |
-| **Spread (Sample)** | `SDEV`, `VAR` | Unbiased sample standard deviation ($n-1$) and variance |
-| **Spread (Population)** | `PSDEV`, `PVAR` | Population standard deviation ($n$) and variance |
+| **Spread (Sample)** | `SDEV`, `VAR` | Unbiased sample standard deviation (n − 1) and variance |
+| **Spread (Population)** | `PSDEV`, `PVAR` | Population standard deviation (n) and variance |
 | **Extrema & Sums** | `MINΣ`, `MAXΣ`, `ΣX`, `ΣY`, `ΣX2`, `ΣY2`, `ΣXY` | Column extrema and raw summation registers |
-| **Bivariate Models** | `LINFIT`, `LOGFIT`, `EXPFIT`, `PWRFIT`, `BESTFIT` | Linear ($y=b+mx$), logarithmic, exponential, power, or automatic best-$R^2$ fit |
-| **Regression Output** | `LR`, `PREDV` / `PREDY`, `CORR`, `COV`, `PCOV` | Intercept & slope, predicted `y` from `x`, Pearson $r$, sample/pop covariance |
+| **Bivariate Models** | `LINFIT`, `LOGFIT`, `EXPFIT`, `PWRFIT`, `BESTFIT` | Linear (y = b + mx), logarithmic, exponential, power, or automatic best-R² fit |
+| **Regression Output** | `LR`, `PREDV` / `PREDY`, `CORR`, `COV`, `PCOV` | Intercept & slope, predicted `y` from `x`, Pearson r, sample/pop covariance |
 | **Frequency Bins** | `BINS` | `( x_min width count → counts out_of_range )` for histograms |
 
 ### Upper-Tail Probability Distributions
-All four built-in distribution functions compute the **upper-tail probability** $P(X > x)$:
+All four built-in distribution functions compute the **upper-tail probability** P(X > x):
 - **`UTPN`** (Normal): `( mean variance x → P )` — e.g., `0 1 1.96 UTPN` → `.0249978951482`
-- **`UTPT`** (Student's $t$): `( df t → P )`
-- **`UTPC`** (Chi-Square $\chi^2$): `( df x → P )`
-- **`UTPF`** (Snedecor's $F$): `( df1 df2 F → P )`
+- **`UTPT`** (Student's t): `( df t → P )`
+- **`UTPC`** (Chi-Square χ²): `( df x → P )`
+- **`UTPF`** (Snedecor's F): `( df1 df2 F → P )`
 
 | Stage 1: `LINFIT`, `LR` & `CORR` (`r = 0.9988`) | Stage 2: `SCATRPLOT` of `ΣDAT` | Probability Tails (`UTPN`, `UTPT`, `UTPC`) |
 | :---: | :---: | :---: |
@@ -1275,12 +1289,12 @@ The HP 48GX ROM adds **six 2-variable 3D / field plot engines** controlled by th
 
 | 3D / Field Plot Type | Mathematical Form | Visual Rendering |
 | :--- | :--- | :--- |
-| **`WIREFRAME`** | $z = f(x, y)$ | Perspective 3D hidden-line mesh viewed from camera `EYEPT = (Xeye, Yeye, Zeye)` |
-| **`YSLICE`** | $z = f(x, y)$ | Animated sequential cross-sections slicing along the $Y$ axis |
-| **`PCONTOUR`** | $z = f(x, y)$ | Pseudo-contour top-down elevation bands shaded by height $z$ |
-| **`GRIDMAP`** | Complex $w = f(z)$ | Conformal mapping of an $(x, y)$ coordinate grid into the complex plane |
-| **`PARSURFACE`** | Parametric $S(u, v) = [x, y, z]$ | 3D parametric surface mesh (spheres, tori, helicoids) |
-| **`SLOPEFIELD`** | ODE $y' = f(x, y)$ | 2D tangent direction-field arrows showing differential equation trajectories |
+| **`WIREFRAME`** | z = f(x, y) | Perspective 3D hidden-line mesh viewed from camera `EYEPT = (Xeye, Yeye, Zeye)` |
+| **`YSLICE`** | z = f(x, y) | Animated sequential cross-sections slicing along the Y axis |
+| **`PCONTOUR`** | z = f(x, y) | Pseudo-contour top-down elevation bands shaded by height z |
+| **`GRIDMAP`** | Complex w = f(z) | Conformal mapping of an (x, y) coordinate grid into the complex plane |
+| **`PARSURFACE`** | Parametric S(u, v) = [x, y, z] | 3D parametric surface mesh (spheres, tori, helicoids) |
+| **`SLOPEFIELD`** | ODE y′ = f(x, y) | 2D tangent direction-field arrows showing differential equation trajectories |
 
 **Worked Example — 3D Hyperbolic Paraboloid Saddle (`WIREFRAME`) in XWay48 (HP 48GX ROM):**
 1. Switch to `RAD` mode.
@@ -1309,12 +1323,12 @@ Unlike the 48SX (which required a separate ROM card), the HP 48GX ROM builds the
 ### Specialized Solvers (`◀ SOLVE`)
 Pressing `◀ SOLVE` (`◀ 7`) on an HP 48GX ROM presents **five dedicated solver applications**:
 1. **Solve Equation:** Input-form wrapper around HP Solve (`ROOT` / `SOLVR`).
-2. **Solve Diff Eq (`DIFFEQ` / `RKF`):** Solves first-order, higher-order, vector-valued, and **stiff** initial-value ordinary differential equations $y' = f(t, y)$ using adaptive Runge-Kutta-Fehlberg (`RKF`, `RKFSTEP`, `RKFERR`) or Rosenbrock (`RRK`, `RRKSTEP`, `RSBERR`), and plots solutions or 2D **phase-plane** trajectories directly!
+2. **Solve Diff Eq (`DIFFEQ` / `RKF`):** Solves first-order, higher-order, vector-valued, and **stiff** initial-value ordinary differential equations y′ = f(t, y) using adaptive Runge-Kutta-Fehlberg (`RKF`, `RKFSTEP`, `RKFERR`) or Rosenbrock (`RRK`, `RRKSTEP`, `RSBERR`), and plots solutions or 2D **phase-plane** trajectories directly!
 3. **Solve Poly (`PROOT`, `PCOEF`, `PEVAL`):** Finds **all real and complex roots** of a polynomial from its coefficient vector `[ a_n ... a_1 a_0 ]`:
    - `[ 1 -3 2 ] PROOT` → `[ 1 2 ]`
    - `[ 1 0 1 ] PROOT` → `[ (0,-1) (0,1) ]`
    - `PCOEF` reconstructs polynomial coefficients from roots; `PEVAL` evaluates via Horner's method.
-4. **Solve Lin Sys (`SOLVE LIN`):** Guided MatrixWriter form solving $A \cdot X = B$ (including overdetermined least-squares via `LSQ`).
+4. **Solve Lin Sys (`SOLVE LIN`):** Guided MatrixWriter form solving A · X = B (including overdetermined least-squares via `LSQ`).
 5. **Solve Finance (`TVM`):** Interactive Time Value of Money solver (`N`, `I%YR`, `PV`, `PMT`, `FV`, `P/YR`, `END`/`BEG` mode) with built-in **`AMORT`** amortization schedules (`Principal`, `Interest`, `Remaining Balance`).
 
 | Stage 1: `TVM` Finance Solver Menu (`12 P/YR`, `END`) | Stage 2: 30-Year 6% \$200,000 Mortgage Solved (`PMT: -1199.10`) |
@@ -1330,13 +1344,13 @@ The HP 48GX ROM expands the matrix engine with numerical linear algebra routines
 | **`LU`** | `A → L U P` | Crout LU factorization with permutation matrix |
 | **`QR` / `LQ`** | `A → Q R P` / `A → L Q P` | Orthogonal-triangular decompositions |
 | **`SVD` / `SVL`** | `A → U V [σ]` / `A → [σ]` | Singular Value Decomposition & singular values |
-| **`LSQ`** | `B A → X` | Minimum-norm least-squares solution to $A \cdot X \approx B$ |
+| **`LSQ`** | `B A → X` | Minimum-norm least-squares solution to A · X ≈ B |
 | **`RANK` / `COND`** | `A → r` / `A → κ` | Numerical rank and 1-norm condition number |
 | **`TRACE` / `SCHUR`** | `A → tr(A)` / `A → Q T` | Matrix trace and Schur decomposition |
 | **`RREF`** | `A → R` | Reduced Row Echelon Form (Gauss-Jordan elimination) |
 | **`RSWP` / `RCI` / `RCIJ`** | Row ops on `A` | Elementary row swap, row scale, row linear combination |
 | **`CSWP` / `ROW+` / `ROW-` / `COL+` / `COL-`** | Structure ops | Insert, remove, or swap rows and columns |
-| **`FFT` / `IFFT`** | `[ x_0 ... x_{N-1} ]` | Radix-2 Fast Fourier Transform & Inverse FFT ($N = 2^k$, real or complex) |
+| **`FFT` / `IFFT`** | `[ x_0 ... x_{N-1} ]` | Radix-2 Fast Fourier Transform & Inverse FFT (N = 2ᵏ, real or complex) |
 
 ![HP 48GX PROOT, Eigenvalues EGVL and FFT Results](User%20Guide%20Generated%20Pictures/ch27_gx_proot_egvl_fft.png)
 *Figure 27.6 — Real & complex polynomial roots (`PROOT`), matrix eigenvalues (`EGVL`), and 4-point `FFT` (`[ 0 2 0 2 ]`).*
@@ -1628,9 +1642,9 @@ Every command below is verified directly against the official **HP 48SX** (`sxro
 | **`INV`** | `SX+GX` | `( x → 1/x )` | Reciprocal of number, algebraic, unit, or inverse of square matrix |
 | **`NEG`** | `SX+GX` | `( x → -x )` | Arithmetic negation |
 | **`ABS`** | `SX+GX` | `( x → |x| )` | Absolute value (real), modulus (complex), Euclidean norm (vector), Frobenius norm (matrix) |
-| **`SIGN`** | `SX+GX` | `( x → sgn )` | Returns `-1`, `0`, or `+1` for reals; unit phasor $z/|z|$ for complex |
+| **`SIGN`** | `SX+GX` | `( x → sgn )` | Returns `-1`, `0`, or `+1` for reals; unit phasor z / |z| for complex |
 | **`IP` / `FP`** | `SX+GX` | `( x → int / frac )` | Integer part (`-3.7 IP` → `-3`) and fractional part (`-3.7 FP` → `-.7`) |
-| **`FLOOR` / `CEIL`** | `SX+GX` | `( x → n )` | Greatest integer $\le x$ (`-3.2 FLOOR` → `-4`); least integer $\ge x$ (`3.2 CEIL` → `4`) |
+| **`FLOOR` / `CEIL`** | `SX+GX` | `( x → n )` | Greatest integer ≤ x (`-3.2 FLOOR` → `-4`); least integer ≥ x (`3.2 CEIL` → `4`) |
 | **`RND` / `TRNC`** | `SX+GX` | `( x n → x' )` | Round or truncate `x` to `n` decimal places (`n >= 0`) or `|n|` significant digits (`n < 0`) |
 | **`MOD`** | `SX+GX` | `( x y → rem )` | Modulo remainder with sign of `y` (`17 5 MOD` → `2`) |
 | **`MIN` / `MAX`** | `SX+GX` | `( x y → m )` | Lesser or greater of two reals or compatible unit objects |
@@ -1646,10 +1660,10 @@ Every command below is verified directly against the official **HP 48SX** (`sxro
 | **`D→R` / `R→D`** | `SX+GX` | `( deg → rad )` / `( rad → deg )` | Converts angles between degrees and radians (`180 D→R` → `3.14159265359`) |
 | **`→HMS` / `HMS→`** | `SX+GX` | `( dec → h.ms )` / `( h.ms → dec )` | Converts decimal hours/degrees to and from `HH.MMSS` format |
 | **`HMS+` / `HMS-`** | `SX+GX` | `( t1 t2 → t )` | Adds or subtracts two values in `HH.MMSS` sexagesimal format |
-| **`%` / `%CH` / `%T`** | `SX+GX` | `( x y → p )` | `x y %` = $x \cdot y/100$; `%CH` = $100(y-x)/x$; `%T` = $100 y / x$ |
-| **`DEG` / `RAD` / `GRAD`** | `SX+GX` | `( → )` | Selects degrees (360), radians ($2\pi$), or gradians (400) angle mode |
+| **`%` / `%CH` / `%T`** | `SX+GX` | `( x y → p )` | `x y %` = x · y / 100; `%CH` = 100(y − x) / x; `%T` = 100y / x |
+| **`DEG` / `RAD` / `GRAD`** | `SX+GX` | `( → )` | Selects degrees (360), radians (2π), or gradians (400) angle mode |
 | **`STD` / `FIX` / `SCI` / `ENG`** | `SX+GX` | `( → )` or `( n → )` | Selects Standard, Fixed (`n`), Scientific (`n`), or Engineering (`n`) display format |
-| **`π`, `e`, `i`, `MAXR`, `MINR`** | `SX+GX` | `( → const )` | Built-in symbolic/numeric constants ($\pi$, $e$, $\sqrt{-1}$, $9.99999999999\times 10^{499}$, $10^{-499}$) |
+| **`π`, `e`, `i`, `MAXR`, `MINR`** | `SX+GX` | `( → const )` | Built-in symbolic/numeric constants (π, e, √(−1), 9.99999999999 × 10⁴⁹⁹, 10⁻⁴⁹⁹) |
 
 ---
 
@@ -1668,7 +1682,7 @@ Every command below is verified directly against the official **HP 48SX** (`sxro
 | **`V→`** | `SX+GX` | `( [ ... ] → x y [z] )` | Unpacks 2D or 3D vector (or complex number) into scalar components |
 | **`DOT`** | `SX+GX` | `( u v → s )` | Inner (dot) product of two vectors of equal length |
 | **`CROSS`** | `SX+GX` | `( u v → w )` | 3D cross product of two 3-element (or 2-element) vectors |
-| **`FFT` / `IFFT`** | `GX` | `( vec → spec )` | Radix-2 Fast Fourier Transform & Inverse FFT on length-$2^k$ real or complex arrays |
+| **`FFT` / `IFFT`** | `GX` | `( vec → spec )` | Radix-2 Fast Fourier Transform & Inverse FFT on length-2ᵏ real or complex arrays |
 
 ---
 
@@ -1680,14 +1694,14 @@ Every command below is verified directly against the official **HP 48SX** (`sxro
 | **`→ARRY`** | `SX+GX` | `( e_1 ... e_k { dims } → A )` | Builds a vector or matrix from `k` elements and `{ rows cols }` |
 | **`AXL`** | `GX` | `( array ↔ list )` | Converts between a nested list `{ { 1 2 } { 3 4 } }` and a matrix `[[ 1 2 ] [ 3 4 ]]` |
 | **`CON`** | `SX+GX` | `( { r c } x → M )` | Builds an array of shape `{ r c }` filled with constant `x` |
-| **`IDN`** | `SX+GX` | `( n / A → I_n )` | Creates an $n \times n$ identity matrix (or same size as square matrix `A`) |
+| **`IDN`** | `SX+GX` | `( n / A → I_n )` | Creates an n × n identity matrix (or same size as square matrix `A`) |
 | **`RANM`** | `GX` | `( { r c } → M )` | Creates a random integer matrix (`-9..9`) of shape `{ r c }` |
 | **`RDM`** | `SX+GX` | `( A { r c } → B )` | Redimensions array `A` to `{ r c }` (padding with `0` or truncating) |
 | **`TRN`** | `SX+GX` | `( A → Aᴴ )` | Matrix transpose (conjugate/Hermitian transpose for complex matrices) |
 | **`DET`** | `SX+GX` | `( A → d )` | Determinant of a square real or complex matrix |
 | **`TRACE`** | `GX` | `( A → tr )` | Sum of main-diagonal elements of square matrix `A` |
-| **`RNRM` / `CNRM`** | `SX+GX` | `( A → norm )` | Row norm ($\infty$-norm) and column norm ($1$-norm) |
-| **`SNRM` / `SRAD`** | `GX` | `( A → norm / ρ )` | Spectral norm (largest singular value) and spectral radius (largest $|\lambda|$) |
+| **`RNRM` / `CNRM`** | `SX+GX` | `( A → norm )` | Row norm (∞-norm) and column norm (1-norm) |
+| **`SNRM` / `SRAD`** | `GX` | `( A → norm / ρ )` | Spectral norm (largest singular value) and spectral radius (largest |λ|) |
 | **`RSD`** | `SX+GX` | `( B A X → B-A·X )` | Computes residual with extended 15-digit internal accumulation |
 | **`COND` / `RANK`** | `GX` | `( A → κ / r )` | 1-norm condition number (square `A`) and numerical rank |
 | **`DIAG→` / `→DIAG`** | `GX` | `( A → [d] )` / `( [d] { r c } → A )` | Extracts main diagonal vector or constructs a diagonal matrix |
@@ -1703,7 +1717,7 @@ Every command below is verified directly against the official **HP 48SX** (`sxro
 | **`SCHUR`** | `GX` | `( A → Q T )` | Schur decomposition (`A = Q·T·Qᴴ`) |
 | **`EGV` / `EGVL`** | `GX` | `( A → V [λ] )` / `( A → [λ] )` | Eigenvectors and eigenvalues of square matrix `A` |
 | **`SVD` / `SVL`** | `GX` | `( A → U V [σ] )` / `( A → [σ] )` | Singular Value Decomposition (`A = U·Σ·Vᴴ`) and singular values |
-| **`LSQ`** | `GX` | `( B A → X )` | Minimum-norm least-squares solution to $A \cdot X \approx B$ (any shape) |
+| **`LSQ`** | `GX` | `( B A → X )` | Minimum-norm least-squares solution to A · X ≈ B (any shape) |
 
 ---
 
@@ -1802,8 +1816,8 @@ Every command below is verified directly against the official **HP 48SX** (`sxro
 | **`RCLΣ` / `STOΣ` / `SCLΣ`** | `SX+GX` | `( → M )` / `( M → )` / `( ... )` | Recalls `ΣDAT`, stores matrix into `ΣDAT`, or autoscales plot range to `ΣDAT` |
 | **`NΣ` / `COLΣ` / `XCOL` / `YCOL`** | `SX+GX` | `( → n )` / `( c1 [c2] → )` | Row count of `ΣDAT`, and column selection for `X` and `Y` |
 | **`MEAN` / `TOT`** | `SX+GX` | `( → val/[vec] )` | Column arithmetic means and column totals of `ΣDAT` |
-| **`SDEV` / `VAR`** | `SX+GX` | `( → val/[vec] )` | Sample standard deviation ($n-1$) and sample variance |
-| **`PSDEV` / `PVAR`** | `SX+GX` | `( → val/[vec] )` | Population standard deviation ($n$) and population variance |
+| **`SDEV` / `VAR`** | `SX+GX` | `( → val/[vec] )` | Sample standard deviation (n − 1) and sample variance |
+| **`PSDEV` / `PVAR`** | `SX+GX` | `( → val/[vec] )` | Population standard deviation (n) and population variance |
 | **`MINΣ` / `MAXΣ`** | `SX+GX` | `( → val/[vec] )` | Minimum and maximum values in each column of `ΣDAT` |
 | **`ΣX`, `ΣY`, `ΣX2`, `ΣY2`, `ΣXY`** | `SX+GX` | `( → sum )` | Raw column sums, sums of squares, and cross-product sum |
 | **`LINFIT` / `LOGFIT` / `EXPFIT` / `PWRFIT` / `BESTFIT`** | `SX+GX` | `( → )` | Selects regression model (or picks best correlation automatically) |
@@ -1811,11 +1825,11 @@ Every command below is verified directly against the official **HP 48SX** (`sxro
 | **`PREDV` / `PREDX` / `PREDY`** | `SX+GX` | `( x → y )` / `( y → x )` | Predicts dependent or independent variable from current regression model |
 | **`CORR` / `COV` / `PCOV`** | `SX+GX` | `( → r / cov )` | Pearson correlation coefficient, sample covariance, and population covariance |
 | **`BINS`** | `SX+GX` | `( min width n → [cnt] [oob] )` | Computes histogram bin frequencies and out-of-range counts |
-| **`!` / `FACT`** | `SX+GX` | `( n → n! )` | Factorial (also Gamma function $\Gamma(x+1)$ for non-integers) |
-| **`COMB` / `PERM`** | `SX+GX` | `( n r → k )` | Combinations $\binom{n}{r}$ and permutations $P(n,r)$ |
-| **`RAND` / `RDZ`** | `SX+GX` | `( → u )` / `( seed → )` | Uniform pseudo-random number in $[0,1)$; `0 RDZ` reseeds from RTC clock |
+| **`!` / `FACT`** | `SX+GX` | `( n → n! )` | Factorial (also Gamma function Γ(x + 1) for non-integers) |
+| **`COMB` / `PERM`** | `SX+GX` | `( n r → k )` | Combinations C(n, r) and permutations P(n, r) |
+| **`RAND` / `RDZ`** | `SX+GX` | `( → u )` / `( seed → )` | Uniform pseudo-random number in [0, 1); `0 RDZ` reseeds from RTC clock |
 | **`NDIST`** | `GX` | `( μ σ² x → pdf )` | Normal probability density function value at `x` |
-| **`UTPN` / `UTPT` / `UTPC` / `UTPF`** | `SX+GX` | `( params... x → P )` | Upper-tail probabilities $P(X > x)$ for Normal, Student-$t$, $\chi^2$, and $F$ |
+| **`UTPN` / `UTPT` / `UTPC` / `UTPF`** | `SX+GX` | `( params... x → P )` | Upper-tail probabilities P(X > x) for Normal, Student-t, χ², and F |
 | **`RATIO` / `RECN`** | `GX` | `( ... )` | Statistical test helpers (`RECN` = reciprocal of sample size/weights) |
 
 ---

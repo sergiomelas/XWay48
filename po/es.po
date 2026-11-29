@@ -6,10 +6,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: xway48 0.0.4\n"
+"Project-Id-Version: xway48 0.1.0\n"
 "Report-Msgid-Bugs-To: sergiomelas@gmail.com\n"
-"POT-Creation-Date: 2026-11-28 15:51+0100\n"
-"PO-Revision-Date: 2026-11-28 15:51+0100\n"
+"POT-Creation-Date: 2026-12-05 15:23+0100\n"
+"PO-Revision-Date: 2026-12-05 15:23+0100\n"
 "Last-Translator: Sergio Melas <sergiomelas@gmail.com>\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
@@ -18,93 +18,93 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/frontend/gtk3/AboutDialog.vala:89 src/frontend/gtk3/AboutDialog.vala:169
+#: src/frontend/gtk3/AboutDialog.vala:95 src/frontend/gtk3/AboutDialog.vala:175
 msgid "Lead Architect/Programmer"
 msgstr "Arquitecto/Programador principal"
 
-#: src/frontend/gtk3/AboutDialog.vala:91
+#: src/frontend/gtk3/AboutDialog.vala:97
 msgid "Translated by"
 msgstr "Traducido por"
 
-#: src/frontend/gtk3/AboutDialog.vala:160
-#: src/frontend/gtk3/AboutDialog.vala:173
+#: src/frontend/gtk3/AboutDialog.vala:166
+#: src/frontend/gtk3/AboutDialog.vala:179
 msgid "Documented & Packaged by"
 msgstr "Documentado y empaquetado por"
 
-#: src/frontend/gtk3/AboutDialog.vala:224
+#: src/frontend/gtk3/AboutDialog.vala:230
 #, c-format
 msgid "About %s"
 msgstr "Acerca de %s"
 
-#: src/frontend/gtk3/AboutDialog.vala:281
+#: src/frontend/gtk3/AboutDialog.vala:287
 #, c-format
 msgid "%s — Native Wayland & Multi-OS HP 48SX / HP 48GX Saturn Emulator.\n"
 msgstr ""
 "%s — Emulador Saturn HP 48SX / HP 48GX nativo Wayland y Multi-OS.\n"
 ""
 
-#: src/frontend/gtk3/AboutDialog.vala:282
+#: src/frontend/gtk3/AboutDialog.vala:288
 #, c-format
 msgid "Supported operating systems: %s\n"
 msgstr ""
 "Sistemas operativos compatibles: %s\n"
 ""
 
-#: src/frontend/gtk3/AboutDialog.vala:283
+#: src/frontend/gtk3/AboutDialog.vala:289
 #, c-format
 msgid "Fully supported compositors: %s\n"
 msgstr ""
 "Compositores totalmente compatibles: %s\n"
 ""
 
-#: src/frontend/gtk3/AboutDialog.vala:284
+#: src/frontend/gtk3/AboutDialog.vala:290
 #, c-format
 msgid "Partially supported compositors: %s"
 msgstr "Compositores parcialmente compatibles: %s"
 
-#: src/frontend/gtk3/AboutDialog.vala:294
+#: src/frontend/gtk3/AboutDialog.vala:300
 msgid "Website"
 msgstr "Sitio web"
 
-#: src/frontend/gtk3/AboutDialog.vala:316
+#: src/frontend/gtk3/AboutDialog.vala:322
 msgid "This program comes with absolutely no warranty."
 msgstr "Este programa viene sin ninguna garantía."
 
-#: src/frontend/gtk3/AboutDialog.vala:317
+#: src/frontend/gtk3/AboutDialog.vala:323
 msgid "GNU General Public License, version 3 or later"
 msgstr "Licencia Pública General de GNU, versión 3 o posterior"
 
-#: src/frontend/gtk3/AboutDialog.vala:334
+#: src/frontend/gtk3/AboutDialog.vala:340
 msgid "About"
 msgstr "Acerca de"
 
-#: src/frontend/gtk3/AboutDialog.vala:371
+#: src/frontend/gtk3/AboutDialog.vala:377
 msgid "Original x48 Author"
 msgstr "Autor original de x48"
 
-#: src/frontend/gtk3/AboutDialog.vala:374
+#: src/frontend/gtk3/AboutDialog.vala:380
 msgid "Upstream Maintainer"
 msgstr "Mantenedor upstream"
 
-#: src/frontend/gtk3/AboutDialog.vala:376
+#: src/frontend/gtk3/AboutDialog.vala:382
 msgid "Upstream Tribute"
 msgstr "Tributo upstream"
 
-#: src/frontend/gtk3/AboutDialog.vala:377
+#: src/frontend/gtk3/AboutDialog.vala:383
 msgid ""
 "Modernized for native Wayland, FreeBSD & Windows from the classic X11 x48 "
 "project (GPL)."
 msgstr "Modernizado para Wayland nativo, FreeBSD y Windows desde el clásico proyecto X11 x48 (GPL)."
 
-#: src/frontend/gtk3/AboutDialog.vala:390
+#: src/frontend/gtk3/AboutDialog.vala:396
 msgid "Credits"
 msgstr "Créditos"
 
-#: src/frontend/gtk3/AboutDialog.vala:442
+#: src/frontend/gtk3/AboutDialog.vala:448
 msgid "License"
 msgstr "Licencia"
 
-#: src/frontend/gtk3/AboutDialog.vala:456
+#: src/frontend/gtk3/AboutDialog.vala:462
 #: src/frontend/gtk3/PreferencesDialog.vala:192
 msgid "_Close"
 msgstr "_Cerrar"
@@ -188,9 +188,9 @@ msgid "Download HP 48 ROMs from hpcalc.org"
 msgstr "Descargar ROMs HP 48 desde hpcalc.org"
 
 #: src/frontend/gtk3/RomManager.vala:216 src/frontend/gtk3/RomManager.vala:321
-#: src/frontend/gtk3/XWay48Frontend.vala:486
-#: src/frontend/gtk3/XWay48Frontend.vala:526
-#: src/frontend/gtk3/XWay48Frontend.vala:697
+#: src/frontend/gtk3/XWay48Frontend.vala:544
+#: src/frontend/gtk3/XWay48Frontend.vala:585
+#: src/frontend/gtk3/XWay48Frontend.vala:1353
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -265,95 +265,103 @@ msgstr ""
 msgid "Embedded User Guide resource missing: %s"
 msgstr "Falta el recurso de la Guía de Usuario integrada: %s"
 
-#: src/frontend/gtk3/UserGuide.vala:532
+#: src/frontend/gtk3/UserGuide.vala:533
 #, c-format
 msgid "Unable to open User Guide: %s"
 msgstr "No se puede abrir la Guía de Usuario: %s"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:234
+#: src/frontend/gtk3/XWay48Frontend.vala:285
 msgid "_Save State"
 msgstr "_Guardar estado"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:239
+#: src/frontend/gtk3/XWay48Frontend.vala:290
 msgid "S_witch ROM"
 msgstr "Ca_mbiar ROM"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:243
+#: src/frontend/gtk3/XWay48Frontend.vala:294
 msgid "_Warm Reset"
 msgstr "Reinicio en _caliente"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:244
+#: src/frontend/gtk3/XWay48Frontend.vala:295
 msgid "_Cold Reset (Initialize Memory)"
 msgstr "Reinicio en _frío (Inicializar memoria)"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:248
+#: src/frontend/gtk3/XWay48Frontend.vala:299
 msgid "_Preferences…"
 msgstr "_Preferencias…"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:249
+#: src/frontend/gtk3/XWay48Frontend.vala:300
 msgid "_Open State Folder"
 msgstr "_Abrir carpeta de estado"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:250
+#: src/frontend/gtk3/XWay48Frontend.vala:301
 msgid "_Quit"
 msgstr "_Salir"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:252
+#: src/frontend/gtk3/XWay48Frontend.vala:303
 msgid "_File"
 msgstr "_Archivo"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:256
+#: src/frontend/gtk3/XWay48Frontend.vala:307
 msgid "_Copy Stack Level 1"
 msgstr "_Copiar nivel 1 de la pila"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:257
+#: src/frontend/gtk3/XWay48Frontend.vala:308
 msgid "_Paste Numbers"
 msgstr "_Pegar números"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:258
+#: src/frontend/gtk3/XWay48Frontend.vala:309
+msgid "Paste _String / Command"
+msgstr "Pegar _cadena / comando"
+
+#: src/frontend/gtk3/XWay48Frontend.vala:310
 msgid "_Edit"
 msgstr "_Editar"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:262
+#: src/frontend/gtk3/XWay48Frontend.vala:314
 msgid "_User Guide…"
 msgstr "_Guía de Usuario…"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:263
+#: src/frontend/gtk3/XWay48Frontend.vala:315
 msgid "_Keyboard Shortcuts…"
 msgstr "_Atajos de teclado…"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:264
+#: src/frontend/gtk3/XWay48Frontend.vala:316
+msgid "Report a _Bug Online..."
+msgstr "Informar de un _error en línea..."
+
+#: src/frontend/gtk3/XWay48Frontend.vala:317
 msgid "_About XWay48"
 msgstr "_Acerca de XWay48"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:265
+#: src/frontend/gtk3/XWay48Frontend.vala:318
 msgid "_Help"
 msgstr "_Ayuda"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:482
+#: src/frontend/gtk3/XWay48Frontend.vala:540
 msgid "Save calculator RAM state before quitting?"
 msgstr "¿Guardar el estado de la RAM de la calculadora antes de salir?"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:485
+#: src/frontend/gtk3/XWay48Frontend.vala:543
 #, c-format
 msgid ""
 "Your current %s RAM and registers will be preserved for the next launch and "
 "across ROM switches."
 msgstr "La RAM y los registros actuales de %s se conservarán para el próximo inicio y al cambiar de ROM."
 
-#: src/frontend/gtk3/XWay48Frontend.vala:487
+#: src/frontend/gtk3/XWay48Frontend.vala:545
 msgid "_Quit Without Saving"
 msgstr "_Salir sin guardar"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:488
+#: src/frontend/gtk3/XWay48Frontend.vala:546
 msgid "_Save & Quit"
 msgstr "_Guardar y salir"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:517
+#: src/frontend/gtk3/XWay48Frontend.vala:576
 msgid "Switch ROM?"
 msgstr "¿Cambiar de ROM?"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:521
+#: src/frontend/gtk3/XWay48Frontend.vala:580
 #, c-format
 msgid ""
 "Target ROM: %s\n"
@@ -367,7 +375,7 @@ msgstr ""
 "Se encontró un estado de RAM guardado para esta ROM y se restaurará automáticamente.\n"
 "¿Desea guardar la RAM actual antes de cambiar?"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:524
+#: src/frontend/gtk3/XWay48Frontend.vala:583
 #, c-format
 msgid ""
 "Target ROM: %s\n"
@@ -380,19 +388,19 @@ msgstr ""
 "Aún no existe un estado guardado para esta ROM (iniciará desde cero).\n"
 "¿Desea guardar la RAM actual antes de cambiar?"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:527
+#: src/frontend/gtk3/XWay48Frontend.vala:586
 msgid "_Don't Save & Switch"
 msgstr "_Cambiar sin guardar"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:528
+#: src/frontend/gtk3/XWay48Frontend.vala:587
 msgid "_Save & Switch"
 msgstr "_Guardar y cambiar"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:543
+#: src/frontend/gtk3/XWay48Frontend.vala:602
 msgid "Failed to load HP 48 ROM image"
 msgstr "Error al cargar la imagen ROM HP 48"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:545
+#: src/frontend/gtk3/XWay48Frontend.vala:604
 #, c-format
 msgid ""
 "The file could not be parsed as a valid HP 48SX or HP 48GX ROM:\n"
@@ -401,106 +409,106 @@ msgstr ""
 "El archivo no es una ROM HP 48SX o HP 48GX válida:\n"
 "%s"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:573
+#: src/frontend/gtk3/XWay48Frontend.vala:632
 msgid "Installed ROMs"
 msgstr "ROMs instaladas"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:577
+#: src/frontend/gtk3/XWay48Frontend.vala:636
 msgid "_Download ROMs from hpcalc.org…"
 msgstr "_Descargar ROMs desde hpcalc.org…"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:578
+#: src/frontend/gtk3/XWay48Frontend.vala:637
 msgid "_Import Local ROM File…"
 msgstr "_Importar archivo ROM local…"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:604
+#: src/frontend/gtk3/XWay48Frontend.vala:664
 msgid "Cold Reset (Initialize Memory)?"
 msgstr "¿Realizar reinicio en frío (inicializar memoria)?"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:606
+#: src/frontend/gtk3/XWay48Frontend.vala:666
 msgid ""
 "This clears calculator RAM and reboots from the loaded ROM (same as --"
 "initialize)."
 msgstr "Borra la RAM de la calculadora y reinicia desde la ROM cargada (igual que --initialize)."
 
-#: src/frontend/gtk3/XWay48Frontend.vala:659
+#: src/frontend/gtk3/XWay48Frontend.vala:1315
 msgid "XWay48 Keyboard Shortcuts"
 msgstr "Atajos de teclado de XWay48"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:662
+#: src/frontend/gtk3/XWay48Frontend.vala:1318
 msgid "0–9, . + - * /   Digits & operators (PC Shift stays pure)\n"
 msgstr ""
 "0–9, . + - * /   Dígitos y operadores (Shift PC puro)\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:663
+#: src/frontend/gtk3/XWay48Frontend.vala:1319
 msgid "Enter / Return   ENTER\n"
 msgstr ""
 "Enter / Intro    ENTER\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:664
+#: src/frontend/gtk3/XWay48Frontend.vala:1320
 msgid "BackSpace / Del  DROP/BS and DEL\n"
 msgstr ""
 "Retroceso / Supr DROP/BS y DEL\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:665
+#: src/frontend/gtk3/XWay48Frontend.vala:1321
 msgid "Escape           ON / CANCEL\n"
 msgstr ""
 "Escape           ON / CANCEL\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:666
+#: src/frontend/gtk3/XWay48Frontend.vala:1322
 msgid "F1 – F6          Soft menu keys A – F\n"
 msgstr ""
 "F1 – F6          Teclas de menú A – F\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:667
+#: src/frontend/gtk3/XWay48Frontend.vala:1323
 msgid "Arrow Keys       Cursor Up / Down / Left / Right\n"
 msgstr ""
 "Flechas          Cursor Arriba / Abajo / Izq / Der\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:668
+#: src/frontend/gtk3/XWay48Frontend.vala:1324
 msgid "Tab              NXT\n"
 msgstr ""
 "Tab              NXT\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:669
+#: src/frontend/gtk3/XWay48Frontend.vala:1325
 msgid "[ or Left Ctrl   Orange / Purple Left-Shift\n"
 msgstr ""
 "[ o Ctrl izq.    Left-Shift naranja / violeta\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:670
+#: src/frontend/gtk3/XWay48Frontend.vala:1326
 msgid "] or Right Ctrl  Blue / Green Right-Shift\n"
 msgstr ""
 "] o Ctrl der.   Right-Shift azul / verde\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:671
+#: src/frontend/gtk3/XWay48Frontend.vala:1327
 msgid "Alt              Alpha (then A–Z to type)\n"
 msgstr ""
 "Alt              Alpha (luego A–Z para escribir)\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:672
+#: src/frontend/gtk3/XWay48Frontend.vala:1328
 msgid "Right-Click LCD  Toggle Frameless Mode\n"
 msgstr ""
 "Clic der. LCD    Alternar modo sin bordes\n"
 ""
 
-#: src/frontend/gtk3/XWay48Frontend.vala:673
+#: src/frontend/gtk3/XWay48Frontend.vala:1329
 msgid "Ctrl+Shift+Q     Save state & quit"
 msgstr "Ctrl+Shift+Q     Guardar estado y salir"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:696
+#: src/frontend/gtk3/XWay48Frontend.vala:1352
 msgid "Select HP 48SX or HP 48GX ROM Image (e.g. sxrom-j / gxrom-r)"
 msgstr "Seleccionar imagen ROM HP 48SX o HP 48GX (ej. sxrom-j / gxrom-r)"
 
-#: src/frontend/gtk3/XWay48Frontend.vala:697
+#: src/frontend/gtk3/XWay48Frontend.vala:1353
 msgid "_Open"
 msgstr "_Abrir"
